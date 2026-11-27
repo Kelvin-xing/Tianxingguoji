@@ -224,10 +224,9 @@ export class PostgresqlCaseDashboardProjectionRepository
     });
 
     const capturedAt = await transaction.query<CapturedAtRow>({
-      text: `SELECT extract(epoch FROM coalesce(max(updated_at), transaction_timestamp())) * 1000 AS captured_at_ms
-        FROM cases_service_cases
-       WHERE organization_id = $1`,
-      values: [input.organizationId],
+      // This projection is read live; its capture time is not the last case edit.
+      text: `SELECT extract(epoch FROM transaction_timestamp()) * 1000 AS captured_at_ms`,
+      values: [],
     });
 
     const source: CaseDashboardProjectionSource = {

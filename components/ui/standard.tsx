@@ -180,3 +180,21 @@ export function ConfirmForm({ children, onSubmit, confirmation, ...props }: Comp
     }}>{confirmation}</Confirm>}
   </>;
 }
+
+/** Confirmation is presentation-only: the caller retains authorization and command handling. */
+export function ConfirmButton({ confirmation, confirmationDetail, onClick, ...props }: ComponentPropsWithRef<typeof Button> & { confirmation: string; confirmationDetail?: ReactNode }) {
+  const [asking, setAsking] = useState(false);
+  const event = useRef<React.MouseEvent<HTMLButtonElement> | null>(null);
+  return <>
+    <Button {...props} onClick={value => { event.current = value; setAsking(true); }} />
+    {asking && <Confirm title={confirmation} onCancel={() => setAsking(false)} onConfirm={() => {
+      setAsking(false);
+      if (!props.disabled && event.current) onClick?.(event.current);
+    }} confirmDisabled={props.disabled}>{confirmationDetail}</Confirm>}
+  </>;
+}
+
+export function StateNotice({ title, detail, warning = false, onRetry }: { title: string; detail?: string; warning?: boolean; onRetry?: () => void }) {
+  const { t } = useTranslation();
+  return <Notice warning={warning}><strong>{title}</strong>{detail && <p>{detail}</p>}{onRetry && <Button onClick={onRetry}>{t('schoolDirectory.reload')}</Button>}</Notice>;
+}

@@ -302,5 +302,16 @@
     "profile": "Account details",
     "userId": "Account ID",
     "collapse": "Collapse"
+  },
+  "adminUi": {
+    "memberCount": "{{count}} employees",
+    "recordCount": "{{count}} records loaded",
+    "recordVersion": "Record version",
+    "provider": "Delivery provider",
+    "customized": "Custom template",
+    "keyLocation": "Enter the new key under System data at the bottom, then save all settings together.",
+    "confirmSettings": "Confirm saving email settings",
+    "reload": "Reload",
+    "taskSummary": "Review the tasks currently assigned to you."
   }
 }
