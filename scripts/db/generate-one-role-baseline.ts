@@ -11,9 +11,9 @@ import {
 export const ONE_ROLE_BASELINE_ID = "tianxing-one-role-v1" as const;
 export const ONE_ROLE_TRANSFORM_VERSION = "one-role-transform-v3" as const;
 export const ONE_ROLE_CANONICAL_ROLE = "tianxing_app" as const;
-export const ONE_ROLE_SOURCE_COUNT = 76;
+export const ONE_ROLE_SOURCE_COUNT = 77;
 export const ONE_ROLE_SOURCE_MANIFEST_SHA256 =
-  "d68cc41a71a9da03cf159f11aa1b8b801dcaaefe10ccafd70f3c1f713f6dd030";
+  "4e1bba4695b79d34130980569f96bd01e242789166b55648112345414e2006da";
 export const ONE_ROLE_BASELINE_DIRECTORY = "db/baselines/one-role";
 export const ONE_ROLE_GENERATED_DIRECTORY = `${ONE_ROLE_BASELINE_DIRECTORY}/generated`;
 export const ONE_ROLE_MANIFEST_PATH = `${ONE_ROLE_BASELINE_DIRECTORY}/manifest.json`;

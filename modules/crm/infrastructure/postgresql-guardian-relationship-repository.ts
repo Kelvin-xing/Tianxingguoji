@@ -462,7 +462,8 @@ async function assertActiveGuardianManager(
   input: {organizationId:string;actorUserId:string;studentId:string},
 ): Promise<readonly string[]|null> {
   const {organizationId,actorUserId}=input;
-  const scope=await resolveTrialStudentAuthorization(tenantTransaction,input);
+  const authorization=await resolveTrialStudentAuthorization(tenantTransaction,input);
+  const scope={...authorization,studentIds:authorization.categoryStudentIds??authorization.studentIds};
   if(scope.enrolled){
     if(scope.studentIds!==null&&!scope.studentIds.includes(input.studentId))throw error("GUARDIAN_RELATIONSHIP_FORBIDDEN");
     return scope.studentIds;

@@ -10,10 +10,20 @@ test("parses only the frozen JSON aggregate and server command context", async (
     student: {
       displayName: "Synthetic Student",
       dateOfBirth: "2013-06-18",
+      gender: null,
+      warningToken: undefined,
       contactEmail: null,
       contactPhone: null,
     },
     primaryGuardian: {
+      kind: "new",
+      dateOfBirth: null,
+      gender: null,
+      relationshipDescription: null,
+      isEmergencyContact: false,
+      isBillingContact: false,
+      notificationConsent: false,
+      warningToken: null,
       displayName: "Synthetic Guardian",
       email: "guardian@example.invalid",
       phone: null,
@@ -30,12 +40,13 @@ test("rejects unknown identity, organization, authorization and relationship fie
     { ...validBody(), organization_id: "61000000-0000-4000-8000-000000000001" },
     { ...validBody(), actor_user_id: "61000000-0000-4000-8000-000000000002" },
     { ...validBody(), role: "advisor" },
+    { ...validBody(), created_by_user_id: "61000000-0000-4000-8000-000000000002" },
     { ...validBody(), student: { ...validBody().student, status: "active" } },
     { ...validBody(), primary_guardian: { ...validBody().primary_guardian, is_primary_contact: true } },
   ]) await rejects(body, "INVALID_REQUEST");
   await rejects({
     ...validBody(),
-    primary_guardian: { ...validBody().primary_guardian, relationship_type: "parent" },
+    primary_guardian: { ...validBody().primary_guardian, relationship_type: "not-a-relationship" },
   }, "VALIDATION_FAILED");
 });
 
@@ -63,6 +74,10 @@ function validBody() {
       contact_phone: null,
     },
     primary_guardian: {
+      kind: "new",
+      is_emergency_contact: false,
+      is_billing_contact: false,
+      notification_consent: false,
       display_name: "Synthetic Guardian",
       email: "guardian@example.invalid",
       phone: null,

@@ -33,7 +33,7 @@ test("trial enrollment cannot fall back to a historical creator role", async () 
           user_id:I.actor,organization_id:I.organization,level,categories:level==='l2'?['international_school']:[],active,record_version:1,
         }] as Row[],rowCount:1};
         if(query.text.includes("FROM identity_users")){
-          assert.deepEqual(query.values?.[2],['l1'],'a missing actual L1 binding cannot fall back to advisor');
+          assert.deepEqual(query.values?.[2],[level],'a missing actual trial binding cannot fall back to advisor');
           return {rows:[],rowCount:0};
         }
         throw new Error('Denied creator reached persistence');

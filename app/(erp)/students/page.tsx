@@ -5,12 +5,21 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { Page, PageHeader, Card, Search, Select, Table, Tag, Empty, Button, SystemData, TranslatedText } from '@/components/ui/standard'
 import { Icon } from '@/components/workspace/Icon'
-import { ApiClientError } from '@/lib/api/client'
+import { decodeWorkspaceAuth } from '@/components/layout/workspace-navigation'
+import { ApiClientError, requestApi } from '@/lib/api/client'
 import { listStudents, type StudentListItemDto } from '@/components/crm/f2-contract'
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'error' | 'unavailable' | 'denied'
 
 export default function StudentsPage() {
+  const [canCreate, setCanCreate] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    requestApi({path:'/api/v1/auth/me',signal:controller.signal},decodeWorkspaceAuth)
+      .then(auth=> {if(!controller.signal.aborted)setCanCreate(auth.capabilities.includes('students.create'))})
+      .catch(()=> {if(!controller.signal.aborted)setCanCreate(false)})
+    return ()=>controller.abort()
+  },[])
   const [students, setStudents] = useState<readonly StudentListItemDto[]>([])
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<'active' | 'pending_delete' | ''>('active')
@@ -36,7 +45,7 @@ export default function StudentsPage() {
   useEffect(() => { queueMicrotask(load) }, [load])
 
   return <Page>
-    <PageHeader title="學生與監護人" description="使用姓名或聯絡方式搜尋學生。" action={<Link href="/students/new" className="ui-button ui-primary"><Icon name="plus" size={16} />建立學生</Link>} />
+    <PageHeader title="學生與監護人" description="使用姓名或聯絡方式搜尋學生。" action={canCreate ? <Link href="/students/new" className="ui-button ui-primary"><Icon name="plus" size={16} />建立學生</Link> : undefined} />
     <Card>
       <div className="ui-filters">
         <Search label="搜尋學生" placeholder="姓名、電郵或電話" value={search} onChange={event => setSearch(event.target.value)} />
