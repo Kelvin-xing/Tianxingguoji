@@ -277,5 +277,24 @@
     "countPrefix": "共",
     "countSuffix": "筆",
     "sourceId": "來源編號"
+  },
+  "workUi": {
+    "edit": "編輯資料",
+    "confirmAction": "確認執行這次操作？",
+    "task": "任務",
+    "due": "到期時間",
+    "status": "狀態",
+    "count": "共 {{count}} 項",
+    "overdue": "已逾期",
+    "dueToday": "今天到期",
+    "backTasks": "返回任務清單",
+    "taskId": "任務編號",
+    "version": "資料版本",
+    "notification": "通知",
+    "date": "時間",
+    "actions": "操作",
+    "profile": "帳戶資料",
+    "userId": "帳戶編號",
+    "collapse": "收起"
   }
 }

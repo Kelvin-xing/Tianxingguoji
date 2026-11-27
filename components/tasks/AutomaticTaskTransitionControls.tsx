@@ -1,4 +1,5 @@
 "use client";
+import { Button, FieldSelect, TextArea, FieldInput, EditableCard, ConfirmForm } from "@/components/ui/standard";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -294,16 +295,15 @@ export function AutomaticTaskTransitionControls({
   if (selectableActions.length === 0) return null;
 
   return (
-    <section className="workspace-section space-y-4" aria-labelledby="automatic-task-transition-heading">
+    <EditableCard title="處理自動任務">
       <div>
-        <h3 id="automatic-task-transition-heading" className="section-title">處理自動任務</h3>
         <p className="section-detail">可用操作會隨任務狀態更新。</p>
       </div>
       {selectableActions.length > 0 ? (
-        <form onSubmit={submit} className="space-y-4" aria-busy={pending}>
+        <ConfirmForm confirmation={<p>{task.title} · {selectedAction ? actionLabels[selectedAction] : ""}</p>} onSubmit={submit} className="space-y-4" aria-busy={pending}>
           <label className="field-label" htmlFor={`automatic-task-action-${task.id}`}>
             操作
-            <select
+            <FieldSelect
               ref={actionSelect}
               id={`automatic-task-action-${task.id}`}
               value={selectedAction}
@@ -318,13 +318,13 @@ export function AutomaticTaskTransitionControls({
             >
               <option value="">選擇操作</option>
               {selectableActions.map((action) => <option value={action} key={action}>{actionLabels[action]}</option>)}
-            </select>
+            </FieldSelect>
           </label>
 
           {selectedAction === "reject" || selectedAction === "cancel" || selectedAction === "reassign" ? (
             <label className="field-label" htmlFor={`automatic-task-reason-${task.id}`}>
               原因 <span aria-hidden="true">*</span>
-              <textarea
+              <TextArea
                 id={`automatic-task-reason-${task.id}`}
                 value={reason}
                 maxLength={4_000}
@@ -339,7 +339,7 @@ export function AutomaticTaskTransitionControls({
           {selectedAction === "reassign" ? (
             <label className="field-label" htmlFor={`automatic-task-assignee-${task.id}`}>
               新的負責人 <span aria-hidden="true">*</span>
-              <select
+              <FieldSelect
                 id={`automatic-task-assignee-${task.id}`}
                 value={nextAssigneeId}
                 disabled={pending || assigneesLoading}
@@ -351,7 +351,7 @@ export function AutomaticTaskTransitionControls({
                   .map((assignee) => (
                   <option value={assignee.id} key={assignee.id}>{assignee.label} · {taskAssigneeRoleLabel(assignee.role)}</option>
                 ))}
-              </select>
+              </FieldSelect>
             </label>
           ) : null}
 
@@ -379,15 +379,15 @@ export function AutomaticTaskTransitionControls({
               <legend className="section-title px-1">面試支援完成記錄</legend>
               <p className="section-detail">只記錄本次支援工作，不會更改學校申請結果。時間按香港時間填寫。</p>
               <label className="field-label" htmlFor={`interview-completed-${task.id}`}>完成時間
-                <input id={`interview-completed-${task.id}`} name="completed_at" type="datetime-local" required disabled={pending} value={completedAt}
+                <FieldInput id={`interview-completed-${task.id}`} name="completed_at" type="datetime-local" required disabled={pending} value={completedAt}
                   onChange={event => { commandChanged(); setCompletedAt(event.target.value); }} />
               </label>
               <label className="field-label" htmlFor={`interview-method-${task.id}`}>面試方式
-                <input id={`interview-method-${task.id}`} name="interview_method" required disabled={pending} value={interviewMethod}
+                <FieldInput id={`interview-method-${task.id}`} name="interview_method" required disabled={pending} value={interviewMethod}
                   onChange={event => { commandChanged(); setInterviewMethod(event.target.value); }} />
               </label>
               <label className="field-label" htmlFor={`interview-summary-${task.id}`}>輔導摘要
-                <textarea id={`interview-summary-${task.id}`} name="coaching_summary" rows={4} required disabled={pending} value={coachingSummary}
+                <TextArea id={`interview-summary-${task.id}`} name="coaching_summary" rows={4} required disabled={pending} value={coachingSummary}
                   onChange={event => { commandChanged(); setCoachingSummary(event.target.value); }} />
               </label>
             </fieldset>
@@ -395,21 +395,21 @@ export function AutomaticTaskTransitionControls({
 
           {selectedAction ? (
             <label className="flex items-start gap-3 text-sm">
-              <input name="command_confirmed" type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => { attempt.current!.rotate(); setNotice(null); setConfirmed(event.target.checked); }} />
+              <FieldInput name="command_confirmed" type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => { attempt.current!.rotate(); setNotice(null); setConfirmed(event.target.checked); }} />
               <span>我確認執行「{actionLabels[selectedAction]}」，並儲存這次處理記錄。</span>
             </label>
           ) : null}
 
           <AutomaticTransitionNotice notice={notice} validationDetail={validationDetail} />
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button type="button" className="secondary-button justify-center" disabled={pending} onClick={() => { attempt.current!.complete(); resetForm(null); }}>重設</button>
-            <button type="submit" className="primary-button justify-center min-w-36" disabled={pending || selectedAction === ""} aria-busy={pending}>
+            <Button type="button" variant="secondary" disabled={pending} onClick={() => { attempt.current!.complete(); resetForm(null); }}>重設</Button>
+            <Button type="submit" variant="secondary" disabled={pending || selectedAction === ""} aria-busy={pending}>
               <Icon name={pending ? "clock" : "check"} size={15} />{pending ? "正在更新" : "確認更新"}
-            </button>
+            </Button>
           </div>
-        </form>
+        </ConfirmForm>
       ) : null}
-    </section>
+    </EditableCard>
   );
 }
 
@@ -438,34 +438,34 @@ function ApplicationCompletionFields({ taskId, taskOnly, values, pending, onChan
       <legend className="section-title px-1">申請提交記錄</legend>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="field-label" htmlFor={`task-submitted-at-${taskId}`}>提交時間 <span aria-hidden="true">*</span>
-          <input id={`task-submitted-at-${taskId}`} name="submitted_at" type="datetime-local" value={values.submittedAt} disabled={pending} required onInput={(event) => onChange("submittedAt", event.currentTarget.value)} onBlur={(event) => onChange("submittedAt", event.currentTarget.value)} onChange={(event) => onChange("submittedAt", event.target.value)} />
+          <FieldInput id={`task-submitted-at-${taskId}`} name="submitted_at" type="datetime-local" value={values.submittedAt} disabled={pending} required onInput={(event) => onChange("submittedAt", event.currentTarget.value)} onBlur={(event) => onChange("submittedAt", event.currentTarget.value)} onChange={(event) => onChange("submittedAt", event.target.value)} />
         </label>
         <label className="field-label" htmlFor={`task-submission-channel-${taskId}`}>提交渠道 <span aria-hidden="true">*</span>
-          <select id={`task-submission-channel-${taskId}`} name="submission_channel" value={values.submissionChannel} disabled={pending} required onChange={(event) => onChange("submissionChannel", event.target.value)}>
+          <FieldSelect id={`task-submission-channel-${taskId}`} name="submission_channel" value={values.submissionChannel} disabled={pending} required onChange={(event) => onChange("submissionChannel", event.target.value)}>
             {Object.entries(CHANNEL_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-          </select>
+          </FieldSelect>
         </label>
       </div>
       <label className="flex items-start gap-3 text-sm">
-        <input name="checklist_complete" type="checkbox" checked={values.checklistComplete} disabled={pending} required onChange={(event) => onChange("checklistComplete", event.target.checked)} />
+        <FieldInput name="checklist_complete" type="checkbox" checked={values.checklistComplete} disabled={pending} required onChange={(event) => onChange("checklistComplete", event.target.checked)} />
         <span>所有必需申請資料已完成並核對。</span>
       </label>
       <label className="field-label" htmlFor={`task-checklist-confirmed-at-${taskId}`}>核對完成時間 <span aria-hidden="true">*</span>
-        <input id={`task-checklist-confirmed-at-${taskId}`} name="confirmed_at" type="datetime-local" value={values.confirmedAt} disabled={pending} required onInput={(event) => onChange("confirmedAt", event.currentTarget.value)} onBlur={(event) => onChange("confirmedAt", event.currentTarget.value)} onChange={(event) => onChange("confirmedAt", event.target.value)} />
+        <FieldInput id={`task-checklist-confirmed-at-${taskId}`} name="confirmed_at" type="datetime-local" value={values.confirmedAt} disabled={pending} required onInput={(event) => onChange("confirmedAt", event.currentTarget.value)} onBlur={(event) => onChange("confirmedAt", event.currentTarget.value)} onChange={(event) => onChange("confirmedAt", event.target.value)} />
       </label>
       <label className="field-label" htmlFor={`task-official-reference-${taskId}`}>學校官方提交編號
-        <input id={`task-official-reference-${taskId}`} name="official_reference" type="text" value={values.officialReference} disabled={pending || values.noReferenceDeclared} onChange={(event) => onChange("officialReference", event.target.value)} />
+        <FieldInput id={`task-official-reference-${taskId}`} name="official_reference" type="text" value={values.officialReference} disabled={pending || values.noReferenceDeclared} onChange={(event) => onChange("officialReference", event.target.value)} />
       </label>
       <label className="flex items-start gap-3 text-sm">
-        <input name="no_reference_declared" type="checkbox" checked={values.noReferenceDeclared} disabled={pending} onChange={(event) => onChange("noReferenceDeclared", event.target.checked)} />
+        <FieldInput name="no_reference_declared" type="checkbox" checked={values.noReferenceDeclared} disabled={pending} onChange={(event) => onChange("noReferenceDeclared", event.target.checked)} />
         <span>學校沒有提供官方提交編號。</span>
       </label>
       <label className="field-label" htmlFor={`task-evidence-reference-${taskId}`}>
         {taskOnly?"提交憑證":"證據文件識別碼"}{values.noReferenceDeclared ? <span aria-hidden="true"> *</span> : null}
-        {taskOnly?<select id={`task-evidence-reference-${taskId}`} name="evidence_reference" value={values.evidenceReference} disabled={pending||filesUnavailable} required={values.noReferenceDeclared} onChange={event=>onChange("evidenceReference",event.target.value)}>
+        {taskOnly?<FieldSelect id={`task-evidence-reference-${taskId}`} name="evidence_reference" value={values.evidenceReference} disabled={pending||filesUnavailable} required={values.noReferenceDeclared} onChange={event=>onChange("evidenceReference",event.target.value)}>
           <option value="">{filesUnavailable?"暫時無法載入憑證":"請選擇已授權的憑證"}</option>
           {files.map(file=><option key={file.document_id} value={file.document_id}>{file.display_name}</option>)}
-        </select>:<input id={`task-evidence-reference-${taskId}`} name="evidence_reference" type="text" value={values.evidenceReference} disabled={pending} required={values.noReferenceDeclared} inputMode="text" autoComplete="off" onChange={(event) => onChange("evidenceReference", event.target.value)} />}
+        </FieldSelect>:<FieldInput id={`task-evidence-reference-${taskId}`} name="evidence_reference" type="text" value={values.evidenceReference} disabled={pending} required={values.noReferenceDeclared} inputMode="text" autoComplete="off" onChange={(event) => onChange("evidenceReference", event.target.value)} />}
         <small>沒有官方編號時，必須選用一份已授權且掃描通過的文件。</small>
       </label>
       <div className="inline-callout">

@@ -1,4 +1,5 @@
 "use client";
+import { Button, FieldSelect, TextArea, FieldInput, EditableCard, ConfirmForm } from "@/components/ui/standard";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -152,15 +153,14 @@ export function TaskTransitionControls({
   }
 
   return (
-    <section className="workspace-section space-y-4" aria-labelledby="task-transition-heading">
+    <EditableCard title="更新任務">
       <div>
-        <h3 id="task-transition-heading" className="section-title">更新任務</h3>
         <p className="section-detail">可用操作會按目前任務和帳戶權限更新。</p>
       </div>
-      <form onSubmit={submit} className="space-y-4" aria-busy={pending}>
+      <ConfirmForm confirmation={<p>{task.title} · {selected ? transitionLabel(selected.to) : ""}</p>} onSubmit={submit} className="space-y-4" aria-busy={pending}>
         <label className="field-label" htmlFor={`task-transition-${task.id}`}>
           操作
-          <select
+          <FieldSelect
             ref={actionSelect}
             id={`task-transition-${task.id}`}
             value={selectedTo}
@@ -175,13 +175,13 @@ export function TaskTransitionControls({
           >
             <option value="">選擇操作</option>
             {task.available_transitions.map((transition) => <option value={transition.to} key={transition.to}>{transitionLabel(transition.to)}</option>)}
-          </select>
+          </FieldSelect>
         </label>
 
         {selected?.requires_assignee ? (
           <label className="field-label" htmlFor={`task-assignee-${task.id}`}>
             新的負責人
-            <select
+            <FieldSelect
               id={`task-assignee-${task.id}`}
               value={nextAssigneeId}
               disabled={pending || optionsLoading}
@@ -190,14 +190,14 @@ export function TaskTransitionControls({
             >
               <option value="">{optionsLoading ? "正在載入負責人" : "選擇負責人"}</option>
               {assignees.map((assignee) => <option value={assignee.id} key={assignee.id}>{assignee.label} · {taskAssigneeRoleLabel(assignee.role)}</option>)}
-            </select>
+            </FieldSelect>
           </label>
         ) : null}
 
         {selected ? (
           <label className="field-label" htmlFor={`task-reason-${task.id}`}>
             原因{selected.requires_reason ? <span aria-hidden="true"> *</span> : null}
-            <textarea
+            <TextArea
               id={`task-reason-${task.id}`}
               value={reason}
               maxLength={4_000}
@@ -211,20 +211,20 @@ export function TaskTransitionControls({
 
         {selected ? (
           <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => { attempt.current!.rotate(); setNotice(null); setConfirmed(event.target.checked); }} />
+            <FieldInput type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => { attempt.current!.rotate(); setNotice(null); setConfirmed(event.target.checked); }} />
             <span>我確認執行「{transitionLabel(selected.to)}」，並保留任務的既有處理紀錄。</span>
           </label>
         ) : null}
 
         <TransitionNotice notice={notice} />
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button type="button" className="secondary-button justify-center" disabled={pending} onClick={() => { attempt.current!.complete(); resetForm(null); }}>取消</button>
-          <button type="submit" className="primary-button justify-center min-w-36" disabled={pending || selected === null} aria-busy={pending}>
+          <Button type="button" variant="secondary" disabled={pending} onClick={() => { attempt.current!.complete(); resetForm(null); }}>取消</Button>
+          <Button type="submit" variant="secondary" disabled={pending || selected === null} aria-busy={pending}>
             <Icon name={pending ? "clock" : "check"} size={15} />{pending ? "正在更新" : "確認更新"}
-          </button>
+          </Button>
         </div>
-      </form>
-    </section>
+      </ConfirmForm>
+    </EditableCard>
   );
 }
 

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/workspace/Icon";
+import { useTranslation } from 'react-i18next';
+import { Page, PageHeader, Card, DataList, SystemData, Tag } from '@/components/ui/standard';
 import { getWorkspaceAccessSnapshot } from "@/modules/access/client";
 import {
   classifyTaskFailure,
@@ -19,6 +21,7 @@ import { taskAssigneeRoleLabel, TaskAudienceNotice, TaskKindPill, TaskPageState,
 type LoadState = "loading" | "ready" | "assignment_ended" | "unauthenticated" | "denied" | "not_found" | "unavailable";
 
 export function TaskDetailView({ taskId }: { readonly taskId: string }) {
+  const { t } = useTranslation();
   const mounted = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const [state, setState] = useState<LoadState>("loading");
@@ -80,7 +83,7 @@ export function TaskDetailView({ taskId }: { readonly taskId: string }) {
             : ["任務服務暫時不可用", "請稍後重試。"];
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <TaskPageState title={content[0]} detail={content[1]} login={state === "unauthenticated"} onRetry={state === "unavailable" ? () => void load() : undefined} />
+        <TaskPageState standard title={content[0]} detail={content[1]} login={state === "unauthenticated"} onRetry={state === "unavailable" ? () => void load() : undefined} />
         {state === "assignment_ended" ? <div className="flex justify-center"><Link href="/tasks" className="primary-button">返回任務清單</Link></div> : null}
       </div>
     );
@@ -89,36 +92,21 @@ export function TaskDetailView({ taskId }: { readonly taskId: string }) {
   const task = result.task;
   const internal = result.audience === "case_workspace";
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
-        <Link href="/tasks" className="quiet-link">任務</Link><Icon name="chevron-right" size={14} /><span>任務詳情</span>
-      </div>
+    <Page>
+      <Link href="/tasks" className="ui-link">← {t('workUi.backTasks')}</Link>
+      <PageHeader title={task.title}>
+        <div className="ui-actions"><TaskKindPill kind={task.task_kind} />{task.is_overdue && <Tag tone="warning">已逾期</Tag>}<TaskStatePill state={task.state} /></div>
+      </PageHeader>
       <TaskAudienceNotice audience={result.audience} />
-      <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b pb-5" style={{ borderColor: "var(--border)" }}>
-        <div className="min-w-0">
-          <div className="eyebrow">任務詳情</div>
-          <h2 className="page-title break-words">{task.title}</h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <TaskKindPill kind={task.task_kind} />
-          {task.is_overdue ? <span className="status-pill status-warning">已逾期</span> : null}
-          <TaskStatePill state={task.state} />
-        </div>
-      </header>
-      <section aria-labelledby="task-brief-heading" className="space-y-4">
-        <div>
-          <h3 id="task-brief-heading" className="section-title">工作內容</h3>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6" style={{ color: "var(--text-secondary)" }}>{task.task_brief}</p>
-        </div>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-y py-4" style={{ borderColor: "var(--border)" }}>
-          <Info label="到期時間" value={formatTaskDate(task.due_at)} />
-          <Info label="最後更新" value={formatTaskDate(task.updated_at)} />
-          <Info label="任務類型" value={task.task_kind === "application_prepare_submit" ? "準備並提交申請" : task.task_kind === "interview_support" ? "面試支援" : "手工任務"} />
-          {task.current_assignment ? <Info label="目前指派" value={`${taskAssigneeRoleLabel(task.current_assignment.assignee_role)} · ${taskStateLabel(task.current_assignment.status)}`} /> : null}
-          {internal ? <Info label="負責人" value={result.task.assignee.label} /> : null}
-          {internal ? <div><dt className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>案件</dt><dd className="mt-1"><Link href={`/cases/${result.task.case_id}`} className="quiet-link">{result.task.case_number}</Link></dd></div> : null}
-        </dl>
-      </section>
+      <Card title="工作內容">
+        {task.task_brief && <p>{task.task_brief}</p>}
+        <DataList items={[
+          { label: '到期時間', value: formatTaskDate(task.due_at) },
+          { label: '最後更新', value: formatTaskDate(task.updated_at) },
+          ...(task.current_assignment ? [{ label: '目前指派', value: `${taskAssigneeRoleLabel(task.current_assignment.assignee_role)} · ${taskStateLabel(task.current_assignment.status)}` }] : []),
+          ...(internal ? [{ label: '負責人', value: result.task.assignee.label }, { label: '案件', value: <Link href={`/cases/${result.task.case_id}`} className="ui-link">{result.task.case_number}</Link> }] : []),
+        ]} />
+      </Card>
       {transitionOutcome ? (
         <div className="inline-callout" role="status">
           <Icon name={transitionOutcome === "target_pending" ? "clock" : "check-circle"} size={15} />
@@ -172,10 +160,7 @@ export function TaskDetailView({ taskId }: { readonly taskId: string }) {
           }}
         />
       ) : null}
-    </div>
+      <SystemData><DataList items={[{ label: t('workUi.taskId'), value: task.id }, { label: t('workUi.version'), value: task.record_version }]} /></SystemData>
+    </Page>
   );
-}
-
-function Info({ label, value }: { readonly label: string; readonly value: string }) {
-  return <div><dt className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>{label}</dt><dd className="mt-1 break-words text-sm" style={{ color: "var(--text-primary)" }}>{value}</dd></div>;
 }

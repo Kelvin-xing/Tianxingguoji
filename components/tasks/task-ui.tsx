@@ -13,12 +13,9 @@ import type { TaskState } from "@/modules/tasks/public";
 export type TaskViewItem = CaseWorkspaceTask | AssignedTask;
 
 export function TaskStatePill({ state }: { readonly state: TaskState }) {
-  const tone = state === "approved" || state === "completed"
-    ? "status-success"
-    : state === "rejected" || state === "cancelled" || state === "overdue"
-      ? "status-warning"
-      : "";
-  return <span className={`status-pill ${tone}`}>{taskStateLabel(state)}</span>;
+  const tone = state === "approved" || state === "completed" ? "primary"
+    : ["assigned", "awaiting_reassignment", "rejected", "overdue"].includes(state) ? "warning" : "neutral";
+  return <Tag tone={tone}>{taskStateLabel(state)}</Tag>;
 }
 
 export function TaskAudienceNotice({ audience }: { readonly audience: TaskAudience }) {
@@ -35,7 +32,7 @@ export function TaskKindPill({ kind }: { readonly kind: TaskKind }) {
   const label = kind === "application_prepare_submit" ? "申請提交"
     : kind === "interview_support" ? "面試支援"
       : "手工任務";
-  return <span className="status-pill">{label}</span>;
+  return <Tag>{label}</Tag>;
 }
 
 export function TaskListItem({ task, standard = false }: { readonly task: TaskViewItem; readonly standard?: boolean }) {
