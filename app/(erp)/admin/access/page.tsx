@@ -218,7 +218,7 @@ function UserTable({ uncertainResends, users, total, onEdit, canInviteUsers, res
     readonly resendingInviteId: string | null;
     readonly onResend: (inviteId: string) => void;
 }) {
-    return (<div>
+    return (<div className="min-w-0">
 
       <Table headings={["使用者", "狀態", "員工類型", "目前角色", "更新", "操作"]}>
             {users.map((user) => (<tr key={user.user_id} className="data-row">
