@@ -119,7 +119,7 @@ function LevelEditor({ member, bootstrap, onCancel, onSaved }: {
             setSaving(false);
         }
     }
-    return <Card aria-labelledby="level-editor-title">
+    return <Card editing aria-labelledby="level-editor-title">
     <h3 id="level-editor-title" tabIndex={-1} ref={heading} className="ui-card-title">設定 {member.name} 的權限</h3>
     <label className="block mt-4">員工等級<FieldSelect className="block w-full mt-2" value={level} disabled={saving || bootstrap} onChange={(e) => { setLevel(e.target.value as TrialLevel); setMessage(null); }}>
       {Object.entries(levelNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</FieldSelect></label>

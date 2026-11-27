@@ -108,13 +108,13 @@ export default function AccessPage() {
     return (<Page>
       <PageHeader title="身份與權限" description="查看使用者，維護員工資料與目前基礎角色。" action={canInviteUsers ? <Button variant="primary" onClick={() => setInviteOpen(true)}>邀請使用者</Button> : undefined}/>
 
-      {canInviteUsers && <Card><h3 className="ui-card-title">員工等級與業務分類</h3><p className="section-detail mt-2">設定創始人、L1、L2、L3，以及 L2 可負責的國際學校或本地學校業務。</p><Link className="ui-button ui-secondary" href="/admin/access/levels">管理員工等級</Link></Card>}
+      {canInviteUsers && <Card><h3 className="ui-card-title">員工等級與業務分類</h3><p className="ui-muted mt-2">設定創始人、L1、L2、L3，以及 L2 可負責的國際學校或本地學校業務。</p><div className="ui-actions"><Link className="ui-button ui-secondary" href="/admin/access/levels">管理員工等級</Link></div></Card>}
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="ui-card-title">使用者列表</h3>
-            <p className="section-detail">{invitationModel === 'trial' ? '只有創始人可以邀請同事及管理員工等級。' : 'Founder 和 Admin 可以管理歷史使用者角色。'}</p>
+            <p className="ui-muted">{invitationModel === 'trial' ? '只有創始人可以邀請同事及管理員工等級。' : 'Founder 和 Admin 可以管理歷史使用者角色。'}</p>
           </div>
           <div className="flex flex-wrap gap-2">
 
@@ -206,7 +206,7 @@ function InviteUserEditor({ model, onClose, onSaved }: {
     }
     return <Confirm title="邀請使用者" onCancel={onClose} onConfirm={() => void save()} cancelDisabled={saving} confirmDisabled={saving || denied || (!uncertain && invalid)} confirmLabel={saving ? '處理中' : uncertain ? '確認邀請結果' : '發送邀請'}>
     <p>對方會收到一次性確認連結，再設定密碼和暱稱。</p>
-      <fieldset disabled={saving || uncertain || denied} className="mt-5 space-y-4"><label className="block"><span className="text-sm font-medium">公司電郵</span><FieldInput className="mt-2 w-full" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label className="block"><span className="text-sm font-medium">暱稱（可稍後由對方設定）</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => setDisplayName(event.target.value)}/></label><label className="block"><span className="text-sm font-medium">{model === 'trial' ? '員工等級' : '角色'}</span><FieldSelect aria-label={model === 'trial' ? '員工等級' : '角色'} className="mt-2 w-full" value={role} onChange={(event) => { setRole(event.target.value as Role); setCategories([]); }}>{(model === 'trial' ? ['founder', 'l1', 'l2', 'l3'] as const : EDITABLE_ROLES).map((item) => <option key={item} value={item}>{roleLabel(item)}</option>)}</FieldSelect></label>{model === 'trial' && role === 'l2' && <fieldset><legend className="text-sm font-medium">業務分類</legend><div className="mt-2 grid gap-2">{(['international_school', 'local_school'] as const).map(category => <label key={category} className="ui-choice-card"><FieldInput type="checkbox" checked={categories.includes(category)} onChange={() => setCategories(current => current.includes(category) ? current.filter(item => item !== category) : [...current, category])}/><span>{category === 'international_school' ? '國際學校' : '本地學校'}</span></label>)}</div><p className="form-help mt-2">可選多項；未選分類時，L2 無法查看任何案件。</p></fieldset>}<fieldset><legend className="text-sm font-medium">員工類型</legend><div className="mt-2 grid grid-cols-2 gap-2">{(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="invite-employment-type" checked={employmentType === value} onChange={() => setEmploymentType(value)}/><span className="selection-mark" aria-hidden="true"/><span><strong>{value === 'FULL_TIME' ? '正式員工' : '兼職'}</strong></span></label>)}</div></fieldset>{message && <div className="form-error" role="alert"><Icon name="shield" size={15}/><span>{message}</span></div>}</fieldset>
+      <fieldset disabled={saving || uncertain || denied} className="mt-5 space-y-4"><label className="block"><span className="text-sm font-medium">公司電郵</span><FieldInput className="mt-2 w-full" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label className="block"><span className="text-sm font-medium">暱稱（可稍後由對方設定）</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => setDisplayName(event.target.value)}/></label><label className="block"><span className="text-sm font-medium">{model === 'trial' ? '員工等級' : '角色'}</span><FieldSelect aria-label={model === 'trial' ? '員工等級' : '角色'} className="mt-2 w-full" value={role} onChange={(event) => { setRole(event.target.value as Role); setCategories([]); }}>{(model === 'trial' ? ['founder', 'l1', 'l2', 'l3'] as const : EDITABLE_ROLES).map((item) => <option key={item} value={item}>{roleLabel(item)}</option>)}</FieldSelect></label>{model === 'trial' && role === 'l2' && <fieldset><legend className="text-sm font-medium">業務分類</legend><div className="mt-2 grid gap-2">{(['international_school', 'local_school'] as const).map(category => <label key={category} className="ui-choice-card"><FieldInput type="checkbox" checked={categories.includes(category)} onChange={() => setCategories(current => current.includes(category) ? current.filter(item => item !== category) : [...current, category])}/><span>{category === 'international_school' ? '國際學校' : '本地學校'}</span></label>)}</div><p className="form-help mt-2">可選多項；未選分類時，L2 無法查看任何案件。</p></fieldset>}<fieldset><legend className="text-sm font-medium">員工類型</legend><div className="mt-2 grid grid-cols-2 gap-2">{(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="invite-employment-type" checked={employmentType === value} onChange={() => setEmploymentType(value)}/><span><strong>{value === 'FULL_TIME' ? '正式員工' : '兼職'}</strong></span></label>)}</div></fieldset>{message && <div className="form-error" role="alert"><Icon name="shield" size={15}/><span>{message}</span></div>}</fieldset>
   </Confirm>;
 }
 function UserTable({ uncertainResends, users, total, onEdit, canInviteUsers, resendingInviteId, onResend }: {
@@ -222,11 +222,11 @@ function UserTable({ uncertainResends, users, total, onEdit, canInviteUsers, res
 
       <Table headings={["使用者", "狀態", "員工類型", "目前角色", "更新", "操作"]}>
             {users.map((user) => (<tr key={user.user_id} className="data-row">
-                <td><div className="table-primary">{user.display_name ?? '未設定暱稱'}</div><div className="table-secondary">{user.email}</div></td>
+                <td><div className="font-semibold">{user.display_name ?? '未設定暱稱'}</div><div className="ui-muted">{user.email}</div></td>
                 <td><StatusPill value={user.user_status}/></td>
-                <td className="table-muted">{employmentLabel(user.employment_type)}</td>
-                <td><div className="flex flex-wrap gap-1">{user.roles.length > 0 ? user.roles.map((role) => <RolePill key={role.role} role={role.role}/>) : <span className="table-muted">未分配角色</span>}</div></td>
-                <td className="table-muted">{formatDate(user.updated_at)}</td>
+                <td className="ui-muted">{employmentLabel(user.employment_type)}</td>
+                <td><div className="flex flex-wrap gap-1">{user.roles.length > 0 ? user.roles.map((role) => <RolePill key={role.role} role={role.role}/>) : <span className="ui-muted">未分配角色</span>}</div></td>
+                <td className="ui-muted">{formatDate(user.updated_at)}</td>
         <td><div className="flex items-center justify-end gap-2">{canInviteUsers && user.pending_invite_id ? <ConfirmButton confirmation="重發邀請" confirmationDetail={<p>{user.display_name || user.email} · {user.email}</p>} type="button" variant="secondary" onClick={() => onResend(user.pending_invite_id!)} disabled={resendingInviteId === user.pending_invite_id}><Icon name="mail" size={15}/>{resendingInviteId === user.pending_invite_id ? '發送中' : uncertainResends.includes(user.pending_invite_id!) ? '確認重發結果' : '重發邀請'}</ConfirmButton> : null}<Button type="button" variant="text" title="編輯員工資料與角色" aria-label={`編輯 ${user.display_name ?? user.email}`} disabled={user.trial_level !== null} onClick={() => onEdit(user)}><Icon name="settings" size={16}/></Button></div></td>
               </tr>))}
       </Table>
@@ -284,7 +284,7 @@ function MemberEditor({ user, onClose, onSaved }: {
           <label className="block"><span className="text-sm font-medium">暱稱</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => { setDisplayName(event.target.value); setMessage(null); }}/></label>
 
           <fieldset><legend className="text-sm font-medium">員工類型</legend><div className="mt-2 grid grid-cols-2 gap-2">
-            {(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="employment-type" checked={employmentType === value} onChange={() => { setEmploymentType(value); setMessage(null); }}/><span className="selection-mark" aria-hidden="true"/><span><strong>{value === 'FULL_TIME' ? '正式員工' : '兼職'}</strong></span></label>)}
+            {(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="employment-type" checked={employmentType === value} onChange={() => { setEmploymentType(value); setMessage(null); }}/><span><strong>{value === 'FULL_TIME' ? '正式員工' : '兼職'}</strong></span></label>)}
           </div></fieldset>
 
           <fieldset><legend className="text-sm font-medium">目前角色</legend><div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">

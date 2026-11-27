@@ -128,7 +128,7 @@ export default function EmailTemplatesPage() {
 
     {state === 'ready' && template ? <>
       <Card title="範本內容" editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
-        <Tag tone="primary">{template.customized ? t('adminUi.customized') : '系統預設'}</Tag>
+        <div className="ui-row"><Tag tone="primary">{template.customized ? t('adminUi.customized') : '系統預設'}</Tag></div>
         <p className="ui-muted">確認連結、有效期和按鈕由系統自動加入。</p>
         {!editing ? <FilledData items={[
                     { label: '郵件主旨', value: template.subject, filled: Boolean(template.subject) },
@@ -153,7 +153,7 @@ export default function EmailTemplatesPage() {
           <p className="ui-muted">主旨</p><strong>{subject.trim() || '尚未填寫郵件主旨'}</strong>
           <p className="ui-preserve-lines">{bodyText.trim() || '尚未填寫正文說明'}</p>
           <p>請在邀請有效期前完成帳戶設定。</p>
-          <Tag tone="primary">確認並設定帳戶</Tag>
+          <div className="ui-row"><Tag tone="primary">確認並設定帳戶</Tag></div>
         </div>
       </Card>
       <SystemData><p>{t('adminUi.recordVersion')}: {template.recordVersion}</p><p>{template.templateKind}</p></SystemData>

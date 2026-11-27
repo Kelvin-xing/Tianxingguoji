@@ -134,7 +134,7 @@ export default function EmailSettingsPage() {
 
     {state === 'ready' && settings ? <>
       <Card title="發送服務" editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
-        <Tag tone={settings.configured ? 'primary' : 'warning'}>{settings.configured ? '已設定' : '未設定'}</Tag>
+        <div className="ui-row"><Tag tone={settings.configured ? 'primary' : 'warning'}>{settings.configured ? '已設定' : '未設定'}</Tag></div>
         {!editing ? <FilledData items={[
                     { label: '發件電郵', value: settings.fromEmail, filled: Boolean(settings.fromEmail) },
                     { label: '發件名稱', value: settings.fromName, filled: Boolean(settings.fromName) },
