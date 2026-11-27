@@ -103,7 +103,7 @@ export function TaskDetailView({ taskId }: { readonly taskId: string }) {
         <DataList items={[
           { label: '到期時間', value: formatTaskDate(task.due_at) },
           { label: '最後更新', value: formatTaskDate(task.updated_at) },
-          ...(task.current_assignment ? [{ label: '目前指派', value: `${taskAssigneeRoleLabel(task.current_assignment.assignee_role)} · ${taskStateLabel(task.current_assignment.status)}` }] : []),
+          ...(task.current_assignment ? [{ label: '目前指派', value: `${task.current_assignment.assignee_label ?? taskAssigneeRoleLabel(task.current_assignment.assignee_role)} · ${taskStateLabel(task.current_assignment.status)}` }] : []),
           ...(internal ? [{ label: '負責人', value: result.task.assignee.label }, { label: '案件', value: <Link href={`/cases/${result.task.case_id}`} className="ui-link">{result.task.case_number}</Link> }] : []),
         ]} />
       </Card>

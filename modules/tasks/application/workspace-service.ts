@@ -23,7 +23,7 @@ export interface AvailableTaskTransitionView {
 export type WorkspaceTaskKind = "application_prepare_submit" | "interview_support" | "manual";
 export type WorkspaceTaskAction = "accept" | "reject" | "reassign" | "complete" | "cancel" | "revoke_access";
 export interface CurrentTaskAssignmentView {
-  readonly id: string; readonly assigneeUserId: string; readonly assigneeRole: TaskAssigneeRole; readonly status: string;
+  readonly id: string; readonly assigneeUserId: string; readonly assigneeRole: TaskAssigneeRole; readonly assigneeLabel?: string; readonly status: string;
 }
 export interface TaskBaseView {
   readonly id: string; readonly title: string; readonly taskBrief: string; readonly dueAt: string;

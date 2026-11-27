@@ -9,7 +9,7 @@ import { CaseDashboardRuntimeUnavailable } from "./case-dashboard-runtime.ts";
 export interface CaseDashboardGetDependencies {
   readonly getSessionSecret: () => Promise<string | null>;
   readonly requireSession: (cookieSecret: string) => Promise<CaseDashboardActor>;
-  readonly getDashboardService: () => CaseDashboardProjectionService;
+  readonly getDashboardService: () => Pick<CaseDashboardProjectionService, "getDashboard">;
 }
 
 export class CaseDashboardAuthenticationError extends Error {

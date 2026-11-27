@@ -78,7 +78,10 @@ export function compatibilityRoleForRepository(
 export function trialWorkspaceCapabilities(principal: TrialPrincipal): readonly WorkspaceCapability[] {
   if (!principal.active) return Object.freeze([]);
   return principal.level === "founder" ? WORKSPACE_CAPABILITIES
-    : Object.freeze([...workspaceCapabilitiesForRole(principal.level), "school_directory.manage" as const]);
+    : Object.freeze([...workspaceCapabilitiesForRole(principal.level), "school_directory.manage" as const,
+      // Opens only the trial task-only Today surface; resource policy still rejects full cases.
+      ...(principal.level === "l3" ? ["today.read" as const] : []),
+    ]);
 }
 
 export interface AccessResolutionFacts {

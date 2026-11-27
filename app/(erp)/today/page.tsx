@@ -1,5 +1,7 @@
 'use client'
 import Link from 'next/link'
+import { TaskStatePill } from '@/components/tasks/task-ui'
+import { TASK_STATES, type TaskState } from '@/modules/tasks/public'
 import { decodeWorkspaceAuth } from '@/components/layout/workspace-navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +20,10 @@ interface DashboardCase {
   readonly tasks?: { readonly open_count: number }
   readonly communications?: { readonly unread_count: number }
 }
+interface DashboardTask { readonly id: string; readonly title: string; readonly due_at: string; readonly state: TaskState; readonly assignee_label: string | null }
 interface DashboardData {
+  readonly audience?: "case_workspace" | "assigned_task"
+  readonly visible_tasks?: readonly DashboardTask[]
   readonly source_captured_at_ms: number
   readonly stale: boolean
   readonly cases: readonly DashboardCase[]
@@ -100,7 +105,7 @@ function TodayContent() {
     const controller = new AbortController()
     setState({ status: 'loading' })
     requestApi({ path: '/api/v1/dashboard/cases', signal: controller.signal }, decodeDashboardData)
-      .then((data) => setState(data.cases.length === 0 ? { status: 'empty' } : data.stale ? { status: 'stale' } : { status: 'ready', data }))
+      .then((data) => setState(data.cases.length === 0 && data.visible_tasks === undefined ? { status: 'empty' } : data.stale ? { status: 'stale' } : { status: 'ready', data }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         const apiError = error instanceof ApiClientError ? error : null
@@ -136,7 +141,10 @@ function TodayContent() {
 }
 function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly displayName: string; readonly data: DashboardData; readonly onRefresh: () => void; readonly focus: TodayFocus; readonly onFocus: (focus: TodayFocus) => void }) {
   const blockers = data.cases.reduce((total, item) => total + (item.summary?.blocker_count ?? 0), 0)
-  const tasks = data.cases.reduce((total, item) => total + (item.tasks?.open_count ?? 0), 0)
+  const taskOnly = data.audience === 'assigned_task'
+  const tasks = data.visible_tasks === undefined
+    ? data.cases.reduce((total, item) => total + (item.tasks?.open_count ?? 0), 0)
+    : data.visible_tasks.filter(task => !['completed', 'cancelled', 'rejected'].includes(task.state)).length
   const unread = data.cases.reduce((total, item) => total + (item.communications?.unread_count ?? 0), 0)
   const visibleCases = data.cases.filter((item) => {
     if (focus === 'blockers') return (item.summary?.blocker_count ?? 0) > 0
@@ -151,18 +159,21 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
     <Hero>
       <div><p>{new Intl.DateTimeFormat('zh-HK', { dateStyle: 'full', timeZone: 'Asia/Hong_Kong' }).format(new Date())}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t('ui.todaySummary')}</p></div>
       <div className="ui-metrics">
-        {[['cases', '可查看案件', data.cases.length], ['tasks', '未完成任務', tasks], ['blockers', '待處理阻礙', blockers]].map(([key, label, count]) => <button className="ui-metric" key={String(key)} onClick={() => onFocus(key as TodayFocus)}><strong>{count}</strong><span>{label}</span></button>)}
+        {(taskOnly ? [['tasks', t('todayTrial.assignedTasks'), data.visible_tasks?.length ?? 0]] : [['cases', '可查看案件', data.cases.length], ['tasks', '未完成任務', tasks], ['blockers', '待處理阻礙', blockers]]).map(([key, label, count]) => <button className="ui-metric" key={String(key)} onClick={() => onFocus(key as TodayFocus)}><strong>{count}</strong><span>{label}</span></button>)}
       </div>
     </Hero>
     <div className="ui-actions"><Button onClick={onRefresh}>重新載入</Button></div>
-    <Chips
+    {!taskOnly && <Chips
       label="工作摘要"
       value={focus}
       onChange={v => onFocus(v as TodayFocus)}
-      items={Object.entries(FOCUS_VIEW).map(([value, v]) => ({ value, label: v.title }))} />
+      items={Object.entries(FOCUS_VIEW).map(([value, v]) => ({ value, label: v.title }))} />}
     <div className="ui-columns">
-      <Card title={t('ui.todayNext')}>
-        {next.length ? <><div className="ui-next">
+      <Card title={t(data.visible_tasks === undefined ? 'ui.todayNext' : 'todayTrial.visibleTasks')}>
+        {data.visible_tasks !== undefined ? (data.visible_tasks.length ? data.visible_tasks.map(task => <div className="ui-task-row" key={task.id}>
+          <div><strong>{task.title}</strong><TaskStatePill state={task.state} /><p className="ui-muted">{task.assignee_label}</p><p className="ui-muted">{formatDate(Date.parse(task.due_at))}</p></div>
+          <Link className="ui-link" href={`/tasks/${task.id}`}>{t('todayTrial.openTask')}</Link>
+        </div>) : <Empty title={t('todayTrial.noTasks')} />) : next.length ? <><div className="ui-next">
           <span className="ui-tag primary">{t('ui.nextUp')}</span>
           <h2>{next[0].summary?.next_action_due_at_ms ? formatDate(next[0].summary.next_action_due_at_ms) : t('ui.noDueTime')}</h2>
           <h2>{actionLabel(next[0].summary!.next_action!)}</h2>
@@ -177,7 +188,7 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
         </div>)}</> : <Empty title={t('ui.noNextAction')} />}
         <p className="ui-muted">資料時間：{formatDate(data.source_captured_at_ms)}</p>
       </Card>
-      <div className="ui-stack">
+      {!taskOnly && <div className="ui-stack">
         <div className="ui-row"><h2>{view.title}</h2><Tag>{unread} 未讀通知</Tag><Link href={view.href} className="ui-link">查看全部</Link></div>
         {visibleCases.map(item => <Link href={`/cases/${item.case_id}`} key={item.case_id}>
           <Card>
@@ -190,7 +201,7 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
           </Card>
         </Link>)}
         {!visibleCases.length && <Empty title={view.empty} />}
-      </div>
+      </div>}
     </div>
   </Page>
 }
@@ -211,7 +222,21 @@ function decodeDashboardData(value: unknown): DashboardData {
     const communications = candidate.communications === undefined ? undefined : { unread_count: decodeCount(candidate.communications, 'unread_count') }
     return { case_id: caseId, summary, tasks, communications }
   })
-  return { source_captured_at_ms: record.source_captured_at_ms, stale: record.stale, cases }
+  const audience = record.audience
+  if (audience !== undefined && audience !== 'case_workspace' && audience !== 'assigned_task') throw new TypeError('Invalid dashboard audience.')
+  const visibleTasks = record.visible_tasks === undefined ? undefined : (() => {
+    if (!Array.isArray(record.visible_tasks)) throw new TypeError('Invalid dashboard tasks.')
+    return record.visible_tasks.map(value => {
+      const task = expectRecord(value)
+      const due = expectString(task.due_at)
+      if (!Number.isFinite(Date.parse(due))) throw new TypeError('Invalid task date.')
+      if (!(TASK_STATES as readonly string[]).includes(String(task.state))) throw new TypeError('Invalid task state.')
+      return { id: expectString(task.id), title: expectString(task.title), due_at: due,
+        state: task.state as TaskState, assignee_label: task.assignee_label === null ? null : expectString(task.assignee_label) }
+    })
+  })()
+  if (audience === 'assigned_task' && cases.length !== 0) throw new TypeError('Task-only dashboard must not contain cases.')
+  return { source_captured_at_ms: record.source_captured_at_ms, stale: record.stale, cases, audience, visible_tasks: visibleTasks }
 }
 function decodeSummary(value: unknown): DashboardCase['summary'] {
   const record = expectRecord(value)
