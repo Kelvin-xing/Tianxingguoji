@@ -34,6 +34,7 @@ function taskData(value:TaskView,audience:TaskCollectionView["audience"]):JsonVa
   record_version:value.recordVersion,updated_at:value.updatedAt,available_transitions:value.availableTransitions.map((item)=>({to:item.to,requires_reason:item.requiresReason,requires_assignee:item.requiresAssignee})),
   task_kind:value.taskKind,school_target_id:value.schoolTargetId,is_overdue:value.isOverdue,current_assignment:value.currentAssignment ? {
     id:value.currentAssignment.id,assignee_user_id:value.currentAssignment.assigneeUserId,assignee_role:value.currentAssignment.assigneeRole,status:value.currentAssignment.status,
+    ...(value.currentAssignment.assigneeLabel ? { assignee_label: value.currentAssignment.assigneeLabel } : {}),
   } : null,allowed_actions:[...value.allowedActions]};
   if(audience==="assigned_task")return base;const internal=value as TaskView&{caseId:string;caseNumber:string;assignee:TaskAssigneeView};return{id:base.id,case_id:internal.caseId,
     case_number:internal.caseNumber,title:base.title,task_brief:base.task_brief,due_at:base.due_at,state:base.state,assignee:assigneeData(internal.assignee),record_version:base.record_version,

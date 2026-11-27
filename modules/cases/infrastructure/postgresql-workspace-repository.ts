@@ -390,7 +390,7 @@ async function assertCurrentCaseCreator(
   await assertCurrentWorkspaceActor(transaction, input);
 }
 
-async function assertCurrentWorkspaceActor(
+export async function assertCurrentWorkspaceActor(
   transaction: PostgreSqlTransaction,
   input: Readonly<{
     organizationId: string;
@@ -437,7 +437,7 @@ async function assertCurrentWorkspaceActor(
 }
 
 /** Apply the scope in SQL, before materializing any student or case data. */
-function caseReadScope(
+export function caseReadScope(
   input: Readonly<{ actorRole: string; actorUserId: string }>,
   principal: TrialPrincipal | null,
 ): Readonly<{ condition: string; values: readonly unknown[] }> {

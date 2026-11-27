@@ -278,6 +278,12 @@
     "countSuffix": "records",
     "sourceId": "Referral source ID"
   },
+  "todayTrial": {
+    "visibleTasks": "Visible tasks",
+    "assignedTasks": "Currently assigned tasks",
+    "openTask": "View task",
+    "noTasks": "No visible tasks at present."
+  },
   "workUi": {
     "edit": "Edit details",
     "confirmAction": "Confirm this action?",

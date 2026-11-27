@@ -36,6 +36,7 @@ interface TaskRow extends Record<string, unknown> {
   current_assignment_id: string | null; current_assignment_user_id: string | null;
   current_assignment_role: TaskAssigneeRole | null; current_assignment_status: string | null;
   is_overdue: boolean;
+  assignee_display_name?: string | null;
 }
 interface RuleRow extends Record<string, unknown> { from_state: TaskState; to_state: TaskState; actor_kind: "assignee" | "approver" | "owner"; allowed_actor_roles: TaskActorRole[]; requires_reason: boolean; requires_different_actor: boolean }
 interface ActorRow extends Record<string, unknown> { role: string }
@@ -49,7 +50,7 @@ interface CaseRow extends Record<string, unknown> {
   business_category: K12BusinessCategory | null;
 }
 interface TaskLocationRow extends Record<string, unknown> { service_case_id: string }
-interface AssigneeRow extends Record<string, unknown> { id: string; user_id: string; role: TaskAssigneeRole }
+interface AssigneeRow extends Record<string, unknown> { id: string; user_id: string; role: TaskAssigneeRole; display_name?: string | null }
 
 export interface TaskRepositoryTestHooks { readonly failBeforeCommit?: (operation: "create" | "transition" | "revoke_assignment") => void }
 
@@ -85,11 +86,13 @@ export class PostgresqlTaskWorkspaceRepository implements TaskWorkspaceRepositor
       await assertActor(tx, input); if (isTaskOnly(input)) forbidden();
       const serviceCase = await lockCase(tx, input, input.caseId, false); if (!serviceCase) return null;
       if (!isWritableCase(serviceCase) || !canCreateForCase(serviceCase, input)) return null;
-      const result = await tx.query<AssigneeRow>(`SELECT binding.id,binding.user_id,binding.role
+      const result = await tx.query<AssigneeRow>(`SELECT binding.id,binding.user_id,binding.role,profile.display_name
         FROM access_role_bindings AS binding
         JOIN access_organization_memberships AS membership ON membership.id=binding.membership_id
           AND membership.organization_id=binding.organization_id AND membership.user_id=binding.user_id
         JOIN identity_users AS actor ON actor.id=binding.user_id
+        LEFT JOIN access_employee_profiles profile ON profile.membership_id=membership.id
+          AND profile.organization_id=membership.organization_id
         WHERE (($1::boolean AND binding.role='l3' AND EXISTS (
             SELECT 1 FROM access_trial_members t WHERE t.user_id=binding.user_id AND t.organization_id=binding.organization_id
               AND t.level='l3' AND t.status='active')) OR (NOT $1::boolean AND binding.role IN ('advisor','contractor')))
@@ -274,6 +277,7 @@ async function locateTaskCase(tx: Db, taskId: string): Promise<string | null> {
 }
 async function selectVisibleTasks(tx: Db, input: TaskActorContext, caseId: string | null, taskId: string | null, update: boolean): Promise<readonly TaskRow[]> {
   const result = await tx.query<TaskRow>(`SELECT task.id,task.service_case_id,service_case.case_number,task.title,
+      assignee_profile.display_name AS assignee_display_name,
       task.school_target_id,task.task_kind,task.task_brief,task.due_at,task.state,task.assignee_user_id,task.assignee_role,
       task.assignee_redaction_profile,COALESCE(assignee_binding.id,task.assignee_user_id) AS assignee_binding_id,task.owner_user_id,
       service_case.primary_user_id,service_case.primary_role,task.record_version,task.updated_at,
@@ -288,6 +292,9 @@ async function selectVisibleTasks(tx: Db, input: TaskActorContext, caseId: strin
     LEFT JOIN access_role_bindings AS assignee_binding ON assignee_binding.user_id=task.assignee_user_id
       AND assignee_binding.organization_id=task.organization_id AND assignee_binding.role=task.assignee_role
       AND assignee_binding.status='active'
+    LEFT JOIN access_employee_profiles assignee_profile
+      ON assignee_profile.membership_id=assignee_binding.membership_id
+      AND assignee_profile.organization_id=task.organization_id
     LEFT JOIN LATERAL (
       SELECT assignment.id,assignment.assignee_user_id,assignment.assignee_role,assignment.status
         FROM tasks_task_assignments AS assignment
@@ -397,6 +404,7 @@ function view(row: TaskRow, actor: TaskActorContext, rules: readonly TaskTransit
   const currentAssignment = row.current_assignment_id ? Object.freeze({
     id: row.current_assignment_id,
     assigneeUserId: row.current_assignment_user_id ?? row.assignee_user_id,
+    assigneeLabel: assigneeView({ id: row.assignee_binding_id, user_id: row.assignee_user_id, role: row.assignee_role, display_name: row.assignee_display_name }).label,
     assigneeRole: row.current_assignment_role ?? row.assignee_role,
     status: row.current_assignment_status ?? "assigned",
   }) : null;
@@ -422,7 +430,7 @@ function view(row: TaskRow, actor: TaskActorContext, rules: readonly TaskTransit
     currentAssignment, allowedActions:permittedActions };
   if (isTaskOnly(actor)) return Object.freeze(base);
   return Object.freeze({ ...base,caseId: row.service_case_id,caseNumber: row.case_number,
-    assignee: assigneeView({ id: row.assignee_binding_id,user_id: row.assignee_user_id,role: row.assignee_role }) });
+    assignee: assigneeView({ id: row.assignee_binding_id,user_id: row.assignee_user_id,role: row.assignee_role, display_name: row.assignee_display_name }) });
 }
 
 function canActorUseRule(
@@ -442,7 +450,7 @@ function canActorUseRule(
 }
 function isTaskOnly(actor: TaskActorContext): boolean { return actor.actorRole === "contractor" || actor.actorRole === "l3"; }
 function assigneeView(row: AssigneeRow) { return Object.freeze({ id: row.user_id,role: row.role,
-  label: `${row.role === "advisor" ? "Advisor" : row.role === "contractor" ? "Contractor" : row.role.toUpperCase()} · ${row.id.slice(-8)}` }); }
+  label: row.display_name?.trim() || `${row.role === "advisor" ? "Advisor" : row.role === "contractor" ? "Contractor" : row.role.toUpperCase()} · ${row.id.slice(-8)}` }); }
 function compareAssigneeViews(left: TaskAssigneeView, right: TaskAssigneeView) {
   return left.role.localeCompare(right.role) ||
     left.label.localeCompare(right.label) ||

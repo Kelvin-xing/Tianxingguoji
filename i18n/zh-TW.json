@@ -278,6 +278,12 @@
     "countSuffix": "筆",
     "sourceId": "來源編號"
   },
+  "todayTrial": {
+    "visibleTasks": "可查看任務",
+    "assignedTasks": "目前指派任務",
+    "openTask": "查看任務",
+    "noTasks": "目前沒有可查看的任務。"
+  },
   "workUi": {
     "edit": "編輯資料",
     "confirmAction": "確認執行這次操作？",

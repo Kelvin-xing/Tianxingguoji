@@ -11,6 +11,7 @@ import {
   classifyTaskFailure,
   listTasks,
   type TaskListResult,
+  type CaseWorkspaceTask,
 } from "@/modules/tasks/client";
 import { TASK_STATES, type TaskState } from "@/modules/tasks/public";
 import {
@@ -89,7 +90,7 @@ export function TasksDirectory() {
         {state === "ready" && tasks.length === 0 ? <TaskPageState standard title="目前沒有任務" detail="此篩選條件下沒有可顯示的任務。" /> : null}
         {state === "ready" && tasks.length > 0 ? <Table headings={[t('workUi.task'), t('workUi.due'), t('workUi.status')]}>
           {tasks.map(task => <tr key={task.id}>
-            <td><Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link><p className="ui-muted">{task.task_brief}</p></td>
+            <td><Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link><p className="ui-muted">{task.task_brief}</p><p className="ui-muted">{"assignee" in task ? (task as CaseWorkspaceTask).assignee.label : task.current_assignment?.assignee_label}</p></td>
             <td><time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time>{taskDueLabel(task.due_at, task.state) && <Tag tone="warning">{t(`workUi.${taskDueLabel(task.due_at, task.state)}`)}</Tag>}</td>
             <td><div className="ui-actions"><TaskKindPill kind={task.task_kind} /><TaskStatePill state={task.state} /></div></td>
           </tr>)}

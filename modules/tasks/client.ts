@@ -37,6 +37,7 @@ export interface AvailableTaskTransition {
 }
 
 export interface CurrentTaskAssignment {
+  readonly assignee_label?: string;
   readonly id: string;
   readonly assignee_user_id: string;
   readonly assignee_role: TaskAssigneeRole;
@@ -514,9 +515,11 @@ function decodeAssignedTask(value: unknown): AssignedTask {
 
 function decodeCurrentTaskAssignment(value: unknown): CurrentTaskAssignment | null {
   if (value === null) return null;
-  const record = exactRecord(value, ["id", "assignee_user_id", "assignee_role", "status"]);
+  const raw = expectRecord(value);
+  const record = exactRecord(value, ["id", "assignee_user_id", "assignee_role", "status", ...(raw.assignee_label === undefined ? [] : ["assignee_label"])]);
   return Object.freeze({
     id: uuid(record.id, "assignment.id"),
+    ...(record.assignee_label === undefined ? {} : { assignee_label: boundedText(record.assignee_label, "assignment.assignee_label", 200) }),
     assignee_user_id: uuid(record.assignee_user_id, "assignment.assignee_user_id"),
     assignee_role: oneOf(record.assignee_role, ASSIGNEE_ROLES, "assignment.assignee_role"),
     status: boundedText(record.status, "assignment.status", 100),

@@ -1,4 +1,7 @@
 import "server-only";
+import { loadTrialPrincipal } from "../../access/server.ts";
+import { assertCurrentWorkspaceActor, caseReadScope } from "../../cases/server.ts";
+import { CaseDashboardProjectionError } from "../domain/case-dashboard-projection.ts";
 
 import type {
   CaseDashboardProjectionRepository,
@@ -58,6 +61,34 @@ export class PostgresqlCaseDashboardProjectionRepository
     transaction: TenantTransaction,
     input: CaseDashboardProjectionRepositoryInput,
   ): Promise<CaseDashboardProjectionTransactionResult> {
+    const adapted = { query: async <Row extends Record<string, unknown>>(text: string, values?: readonly unknown[]) => {
+      const result = await transaction.query<Row>({ text, values });
+      return { ...result, rowCount: result.rowCount ?? result.rows.length };
+    } };
+    const principal = await loadTrialPrincipal(adapted, {
+      userId: input.actorUserId, organizationId: input.organizationId, lock: true,
+    });
+    if ((principal && (!principal.active || principal.level !== input.actorRole)) ||
+        (!principal && input.trialPrincipal)) {
+      throw new CaseDashboardProjectionError("CASE_DASHBOARD_FORBIDDEN");
+    }
+    let trialScope: ReturnType<typeof caseReadScope> | null = null;
+    if (principal) {
+      if (principal.level === "l3") {
+        // Task-only members never query or materialize case summaries.
+        return {
+          projection: buildCaseDashboardProjection({
+            schemaVersion: "case_dashboard_source_v1", sourceSnapshotId: "task-only",
+            sourceCapturedAtMs: input.nowMs, organizationId: input.organizationId, cases: [],
+          }), authority: { kind: "advisor", assignedCaseIds: [] }, stale: false,
+        };
+      }
+      const current = await assertCurrentWorkspaceActor(adapted, {
+        organizationId: input.organizationId, actorUserId: input.actorUserId,
+        actorRole: input.actorRole!,
+      }, true);
+      trialScope = caseReadScope({ actorUserId: input.actorUserId, actorRole: input.actorRole! }, current);
+    }
     const roleResult = await transaction.query<RoleRow>({
       text: `SELECT binding.role
         FROM identity_users AS actor
@@ -81,7 +112,7 @@ export class PostgresqlCaseDashboardProjectionRepository
     const roles = new Set(roleResult.rows.map((row) => row.role));
 
     let authority: CaseDashboardProjectionTransactionResult["authority"];
-    if (roles.has("founder")) {
+    if (principal || roles.has("founder")) {
       authority = { kind: "founder" };
     } else if (roles.has("advisor")) {
       const assignments = await transaction.query<{ service_case_id: string }>({
@@ -177,7 +208,7 @@ export class PostgresqlCaseDashboardProjectionRepository
         JOIN crm_students AS student
           ON student.id = service_case.student_id
          AND student.organization_id = service_case.organization_id
-         AND student.status = 'active'
+         AND ( $3::boolean OR student.status = 'active')
         LEFT JOIN LATERAL (
           SELECT assessment.id, assessment.organization_id, assessment.manifest_id
             FROM cases_assessments AS assessment
@@ -187,8 +218,9 @@ export class PostgresqlCaseDashboardProjectionRepository
            LIMIT 1
         ) AS assessment ON true
        WHERE service_case.organization_id = $2
+         AND ${trialScope ? trialScope.condition.replace(/\$(\d+)/g, (_, n) => `$${Number(n) + 3}`) : "true"}
        ORDER BY service_case.id`,
-      values: [input.actorUserId, input.organizationId],
+      values: [input.actorUserId, input.organizationId, !!principal, ...(trialScope?.values ?? [])],
     });
 
     const capturedAt = await transaction.query<CapturedAtRow>({

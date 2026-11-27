@@ -4,6 +4,7 @@ import type {
   CollaboratorCapability,
   CollaboratorScope,
   OrganizationRole,
+  TrialPrincipal,
   ScopeGrantStatus,
 } from "../../access/public.ts";
 import { COLLABORATOR_CAPABILITIES, COLLABORATOR_SCOPES } from "../../access/public.ts";
@@ -87,12 +88,15 @@ export interface CaseDashboardActor {
   readonly userId: string;
   readonly organizationId: string;
   readonly role: OrganizationRole;
+  readonly trialPrincipal?: TrialPrincipal;
 }
 
 export interface CaseDashboardProjectionRepositoryInput {
   readonly actorUserId: string;
   readonly organizationId: string;
   readonly nowMs: number;
+  readonly actorRole?: OrganizationRole;
+  readonly trialPrincipal?: TrialPrincipal;
 }
 
 export interface CaseDashboardProjectionTransactionResult {
@@ -209,10 +213,15 @@ export class CaseDashboardProjectionService {
     if (!UUID.test(input.actor.userId) || !UUID.test(input.actor.organizationId)) {
       throw new CaseDashboardProjectionError("CASE_DASHBOARD_INVALID");
     }
-    if (input.actor.role !== "founder" && input.actor.role !== "advisor") {
+    if (!input.actor.trialPrincipal && input.actor.role !== "founder" && input.actor.role !== "advisor") {
       throw new CaseDashboardProjectionError("CASE_DASHBOARD_FORBIDDEN");
     }
 
+    const trial = input.actor.trialPrincipal;
+    if (trial && (!trial.active || trial.userId !== input.actor.userId ||
+        trial.organizationId !== input.actor.organizationId || trial.level !== input.actor.role)) {
+      throw new CaseDashboardProjectionError("CASE_DASHBOARD_FORBIDDEN");
+    }
     const nowMs = this.nowMs();
     if (!Number.isSafeInteger(nowMs) || nowMs <= 0) {
       throw new CaseDashboardProjectionError("CASE_DASHBOARD_PROJECTION_INVALID");
@@ -221,6 +230,8 @@ export class CaseDashboardProjectionService {
       actorUserId: input.actor.userId,
       organizationId: input.actor.organizationId,
       nowMs,
+      actorRole: input.actor.role,
+      trialPrincipal: input.actor.trialPrincipal,
     });
     assertStoredProjection(transaction.projection, input.actor.organizationId);
     if (transaction.authority.kind === "denied") {
