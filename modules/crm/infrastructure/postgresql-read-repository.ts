@@ -48,12 +48,17 @@ export class PostgresqlStudentReadRepository implements StudentReadRepository {
 
   listStudents(input: Parameters<StudentReadRepository["listStudents"]>[0]) {
     return this.runner.run(input, async (transaction) => {
-      const visible=await resolveTrialStudentScope(transaction,input);
-      if(visible?.length===0)return [];
+      const visible = await resolveTrialStudentScope(transaction, input);
+      if (visible?.length === 0) return [];
       const result = await transaction.query<StudentRow>({
-        text: studentSelect(`student.status IN ('active','pending_delete') AND ($1::uuid[] IS NULL OR student.id=ANY($1::uuid[]))`) +
+        text: studentSelect(`student.status IN ('active','pending_delete')
+          AND ($1::uuid[] IS NULL OR student.id=ANY($1::uuid[]))
+          AND ($2::text IS NULL OR student.status=$2)
+          AND ($3::text = '' OR strpos(lower(student.display_name), lower($3)) > 0
+            OR strpos(lower(coalesce(student.contact_email, '')), lower($3)) > 0
+            OR strpos(lower(coalesce(student.contact_phone, '')), lower($3)) > 0)`) +
           " ORDER BY student.updated_at DESC, student.id ASC",
-        values:[visible],
+        values: [visible, input.filter?.status ?? null, input.filter?.q?.trim() ?? ""],
       });
       return Object.freeze(result.rows.map(toListItem));
     });

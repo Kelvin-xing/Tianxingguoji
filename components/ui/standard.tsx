@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, type ReactNode, type ComponentPropsWithRef, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type ComponentPropsWithRef, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import './standard.css';
 export function Page({ children }: { children?: ReactNode }) {
@@ -146,4 +146,37 @@ export function MissingCount({ count, label }: { count: number; label: (count: n
 export function SystemData({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   return <details className="ui-history"><summary>{t('caseUi.systemData')}</summary><div className="ui-stack">{children}</div></details>;
+}
+
+/** Presentation-only editing boundary; children remain mounted to retain pending input. */
+export function EditableCard({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  return <Card title={title} editing={editing} action={<Button variant="text" onClick={() => setEditing(!editing)}>{t(editing ? 'workUi.collapse' : 'workUi.edit')}</Button>}>
+    <div hidden={!editing}>{children}</div>
+  </Card>;
+}
+
+/** Native validation and the existing submit handler remain authoritative. */
+export function ConfirmForm({ children, onSubmit, confirmation, ...props }: ComponentPropsWithRef<'form'> & { confirmation: ReactNode }) {
+  const { t } = useTranslation();
+  const form = useRef<HTMLFormElement>(null);
+  const approved = useRef(false);
+  const [asking, setAsking] = useState(false);
+  return <>
+    <form {...props} ref={form} onSubmit={event => {
+      if (approved.current) {
+        approved.current = false;
+        onSubmit?.(event);
+      } else {
+        event.preventDefault();
+        setAsking(true);
+      }
+    }}>{children}</form>
+    {asking && <Confirm title={t('workUi.confirmAction')} onCancel={() => setAsking(false)} onConfirm={() => {
+      setAsking(false);
+      approved.current = true;
+      form.current?.requestSubmit();
+    }}>{confirmation}</Confirm>}
+  </>;
 }

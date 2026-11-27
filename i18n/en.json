@@ -277,5 +277,24 @@
     "countPrefix": "Total",
     "countSuffix": "records",
     "sourceId": "Referral source ID"
+  },
+  "workUi": {
+    "edit": "Edit details",
+    "confirmAction": "Confirm this action?",
+    "task": "Task",
+    "due": "Due",
+    "status": "Status",
+    "count": "{{count}} items",
+    "overdue": "Overdue",
+    "dueToday": "Due today",
+    "backTasks": "Back to tasks",
+    "taskId": "Task ID",
+    "version": "Record version",
+    "notification": "Notification",
+    "date": "Time",
+    "actions": "Actions",
+    "profile": "Account details",
+    "userId": "Account ID",
+    "collapse": "Collapse"
   }
 }

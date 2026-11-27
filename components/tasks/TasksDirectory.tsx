@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Icon } from "@/components/workspace/Icon";
+import Link from "next/link";
+import { useTranslation } from 'react-i18next';
+import { Page, PageHeader, Card, Select, Table, Tag } from '@/components/ui/standard';
+import { taskDueLabel } from './task-due';
 import { getWorkspaceAccessSnapshot } from "@/modules/access/client";
 import {
   classifyTaskFailure,
@@ -12,7 +15,9 @@ import {
 import { TASK_STATES, type TaskState } from "@/modules/tasks/public";
 import {
   TaskAudienceNotice,
-  TaskListItem,
+  formatTaskDate,
+  TaskStatePill,
+  TaskKindPill,
   TaskPageState,
   taskStateLabel,
 } from "./task-ui";
@@ -21,6 +26,7 @@ type LoadState = "loading" | "ready" | "unauthenticated" | "denied" | "unavailab
 type TaskFilter = "all" | TaskState;
 
 export function TasksDirectory() {
+  const { t } = useTranslation();
   const mounted = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const [state, setState] = useState<LoadState>("loading");
@@ -67,37 +73,29 @@ export function TasksDirectory() {
   const tasks = result?.tasks.filter((task) => filter === "all" || task.state === filter) ?? [];
 
   return (
-    <div className="max-w-[1100px] mx-auto space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-          <div className="eyebrow">案件工作</div>
-          <h2 className="page-title">任務</h2>
-          <p className="page-subtitle">查看目前可處理的案件任務和到期時間。</p>
-        </div>
-        <label className="select-field self-start sm:self-auto">
-          <Icon name="filter" size={15} />
-          <span className="sr-only">篩選任務狀態</span>
-          <select aria-label="篩選任務狀態" value={filter} disabled={state === "loading"} onChange={(event) => setFilter(event.target.value as TaskFilter)}>
-            <option value="all">全部狀態</option>
-            {TASK_STATES.map((taskState) => <option value={taskState} key={taskState}>{taskStateLabel(taskState)}</option>)}
-          </select>
-        </label>
-      </header>
-
+    <Page>
+      <PageHeader title="任務" description="查看目前可處理的案件任務和到期時間。" />
       {result ? <TaskAudienceNotice audience={result.audience} /> : null}
 
-      <section aria-labelledby="task-list-heading" aria-busy={state === "loading"}>
-        <div className="pb-3 border-b" style={{ borderColor: "var(--border)" }}>
-          <h3 id="task-list-heading" className="section-title">工作清單</h3>
-          <p className="section-detail">顯示 {tasks.length} 項目前篩選結果。</p>
-        </div>
-        {state === "loading" ? <TaskPageState title="正在載入任務" detail="請稍候。" /> : null}
-        {state === "unauthenticated" ? <TaskPageState title="工作階段已失效" detail="請重新登入後查看任務。" login /> : null}
-        {state === "denied" ? <TaskPageState title="無法查看任務" detail="目前帳號沒有查看任務的權限。" /> : null}
-        {state === "unavailable" ? <TaskPageState title="任務服務暫時不可用" detail="請稍後重試。" onRetry={() => void load()} /> : null}
-        {state === "ready" && tasks.length === 0 ? <TaskPageState title="目前沒有任務" detail="此篩選條件下沒有可顯示的任務。" /> : null}
-        {state === "ready" && tasks.length > 0 ? <ul>{tasks.map((task) => <TaskListItem key={task.id} task={task} />)}</ul> : null}
-      </section>
-    </div>
+      <Card title="工作清單" aria-busy={state === "loading"}>
+        <Select label="篩選任務狀態" value={filter} disabled={state === "loading"} onChange={event => setFilter(event.target.value as TaskFilter)}>
+          <option value="all">全部狀態</option>
+          {TASK_STATES.map(taskState => <option value={taskState} key={taskState}>{taskStateLabel(taskState)}</option>)}
+        </Select>
+        {state === "loading" ? <TaskPageState standard title="正在載入任務" detail="請稍候。" /> : null}
+        {state === "unauthenticated" ? <TaskPageState standard title="工作階段已失效" detail="請重新登入後查看任務。" login /> : null}
+        {state === "denied" ? <TaskPageState standard title="無法查看任務" detail="目前帳號沒有查看任務的權限。" /> : null}
+        {state === "unavailable" ? <TaskPageState standard title="任務服務暫時不可用" detail="請稍後重試。" onRetry={() => void load()} /> : null}
+        {state === "ready" && tasks.length === 0 ? <TaskPageState standard title="目前沒有任務" detail="此篩選條件下沒有可顯示的任務。" /> : null}
+        {state === "ready" && tasks.length > 0 ? <Table headings={[t('workUi.task'), t('workUi.due'), t('workUi.status')]}>
+          {tasks.map(task => <tr key={task.id}>
+            <td><Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link><p className="ui-muted">{task.task_brief}</p></td>
+            <td><time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time>{taskDueLabel(task.due_at, task.state) && <Tag tone="warning">{t(`workUi.${taskDueLabel(task.due_at, task.state)}`)}</Tag>}</td>
+            <td><div className="ui-actions"><TaskKindPill kind={task.task_kind} /><TaskStatePill state={task.state} /></div></td>
+          </tr>)}
+        </Table> : null}
+        {state === 'ready' && <p className="ui-muted">{t('workUi.count', { count: tasks.length })}</p>}
+      </Card>
+    </Page>
   );
 }

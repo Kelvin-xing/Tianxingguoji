@@ -25,7 +25,15 @@ export async function GET(request: Request): Promise<Response> {
   return handleApiRequest(request, async () => {
     try {
       const actor = await requireApiRequestAccessContext();
-      const students = await getStudentReadRuntime().service.listStudents(actor);
+      const query = new URL(request.url).searchParams;
+      const status = query.get("status");
+      if (status && status !== "active" && status !== "pending_delete") {
+        throw createApiError("VALIDATION_FAILED");
+      }
+      const students = await getStudentReadRuntime().service.listStudents(actor, {
+        q: query.get("q") ?? "",
+        status: status === "active" || status === "pending_delete" ? status : undefined,
+      });
       return { students: students.map((student) => ({ ...student })) } satisfies JsonValue;
     } catch (error) {
       if (error instanceof GuardianRelationshipRuntimeUnavailable) {

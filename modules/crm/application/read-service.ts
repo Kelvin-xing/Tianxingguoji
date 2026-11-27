@@ -37,10 +37,16 @@ export interface StudentDetail extends StudentListItem {
   readonly guardians: readonly StudentGuardianItem[];
 }
 
+export interface StudentListFilter {
+  readonly q?: string;
+  readonly status?: "active" | "pending_delete";
+}
+
 export interface StudentReadRepository {
   listStudents(input: {
     readonly organizationId: string;
     readonly actorUserId: string;
+    readonly filter?: StudentListFilter;
   }): Promise<readonly StudentListItem[]>;
   findStudent(input: {
     readonly organizationId: string;
@@ -88,11 +94,12 @@ export class StudentReadService {
     this.repository = repository;
   }
 
-  listStudents(actor: RequestAccessActor): Promise<readonly StudentListItem[]> {
+  listStudents(actor: RequestAccessActor, filter: StudentListFilter = {}): Promise<readonly StudentListItem[]> {
     assertReader(actor);
     return this.repository.listStudents({
       organizationId: actor.organizationId,
       actorUserId: actor.userId,
+      filter,
     });
   }
 
