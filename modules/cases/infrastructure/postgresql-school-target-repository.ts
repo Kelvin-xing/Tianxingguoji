@@ -85,28 +85,14 @@ export class PostgresqlSchoolTargetRepository implements SchoolTargetRepository 
     return this.database.transaction(input, async (transaction) => {
       const serviceCase = await readAuthorizedCase(transaction, input);
       const items = await readTargetItems(transaction, input.caseId);
-      let current: readonly ResolvedSchoolTargetView[];
-      try {
-        current = await this.schools.listCurrentResolvedSchools({
-          transaction,
-          organizationId: input.organizationId,
-        });
-      } catch (error) {
-        throw mapResolutionError(error);
-      }
-      const targeted = new Set(items.map((item) => item.schoolId));
-      const schoolOptions = current
-        .filter((resolved) => !targeted.has(resolved.view.schoolId))
-        .map((resolved) => Object.freeze({
-          schoolId: resolved.view.schoolId,
-          displayName: resolvedSchoolDisplayName(
-            resolved.view.fields,
-            resolved.view.sourceSchoolKey,
-          ),
-          resolutionSha256: resolved.view.resolutionSha256,
-        }))
-        .sort(compareOptions)
-        .slice(0, 3);
+      const optionRows = await transaction.query<{ school_id: string; fields_json: Record<string, import('../../shared/public.ts').JsonValue>; resolution_sha256: string }>(
+        'SELECT school_id,fields_json,resolution_sha256 FROM schools_directory_reference_options() WHERE organization_id=$1', [input.organizationId]);
+      const targeted = new Set(items.map(item => item.schoolId));
+      const schoolOptions = optionRows.rows.filter(row => !targeted.has(row.school_id)).map(row => ({
+        schoolId: row.school_id,
+        displayName: resolvedSchoolDisplayName(row.fields_json, row.school_id) + (row.fields_json.is_closed === true ? ' · 已停辦' : ''),
+        resolutionSha256: row.resolution_sha256,
+      })).sort(compareOptions).slice(0, 3);
       return Object.freeze({
         canRecordInterview: serviceCase.can_record_interview === true,
         caseId: serviceCase.id,
@@ -263,15 +249,12 @@ async function readTargetItems(
             target.admission_type, target.record_version,
             target.pinned_resolved_revision_id AS resolved_revision_id,
             target.pinned_resolution_sha256 AS resolution_sha256, target.created_at,
-            revision.fields_json, school.source_school_key
+            revision.fields_json, target.school_id::text AS source_school_key
        FROM cases_school_targets AS target
-       LEFT JOIN schools_resolved_revisions AS revision
+       LEFT JOIN schools_directory_references AS revision
          ON revision.id = target.pinned_resolved_revision_id
         AND revision.organization_id = target.organization_id
         AND revision.school_id = target.school_id
-       LEFT JOIN schools_schools AS school
-         ON school.id = target.school_id
-        AND school.organization_id = target.organization_id
       WHERE target.service_case_id = $1
         AND ($2::uuid IS NULL OR target.id = $2)
       ORDER BY target.created_at, target.id`,
@@ -287,7 +270,7 @@ function toTargetItem(row: TargetRow): SchoolTargetItem {
   return Object.freeze({
     targetId: row.target_id,
     schoolId: row.school_id,
-    schoolName: resolvedSchoolDisplayName(jsonObject(row.fields_json), row.source_school_key),
+    schoolName: resolvedSchoolDisplayName(jsonObject(row.fields_json), row.source_school_key) + (jsonObject(row.fields_json).is_closed === true ? ' · 已停辦' : ''),
     state: row.state,
     intakeYear: row.intake_year,
     admissionType: row.admission_type,

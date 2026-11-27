@@ -121,12 +121,16 @@ async function readItems(
 ): Promise<Map<string, readonly CandidateListQueryItemView[]>> {
   if (versionIds.length === 0) return new Map();
   const result = await transaction.query<CandidateListItemRow>({
-    text: `SELECT id,list_version_id,school_id,pinned_resolved_revision_id,
-                  pinned_resolution_sha256,ordinal,school_target_id,application_deadline
-             FROM cases_candidate_school_list_items
-            WHERE organization_id=$1 AND service_case_id=$2
-              AND list_version_id=ANY($3::uuid[])
-            ORDER BY list_version_id::text COLLATE "C" ASC,ordinal ASC,id::text COLLATE "C" ASC`,
+    text: `SELECT item.id,item.list_version_id,item.school_id,item.pinned_resolved_revision_id,
+                  item.pinned_resolution_sha256,item.ordinal,item.school_target_id,item.application_deadline,
+                  COALESCE(NULLIF(btrim(ref.fields_json->>'school_name_zh'),''),ref.fields_json->>'school_name_en') AS school_name,
+                  coalesce((ref.fields_json->>'is_closed')::boolean,false) AS is_closed
+             FROM cases_candidate_school_list_items item
+             JOIN schools_directory_references ref ON ref.id=item.pinned_resolved_revision_id
+              AND ref.organization_id=item.organization_id AND ref.school_id=item.school_id
+            WHERE item.organization_id=$1 AND item.service_case_id=$2
+              AND item.list_version_id=ANY($3::uuid[])
+            ORDER BY item.list_version_id::text COLLATE "C",item.ordinal,item.id::text COLLATE "C"`,
     values: [input.organizationId,input.caseId,versionIds],
   });
   const grouped = new Map<string,CandidateListQueryItemView[]>();
@@ -165,6 +169,8 @@ function itemView(row: CandidateListItemRow): CandidateListQueryItemView {
   return Object.freeze({
     id: uuid(row.id),
     schoolId: uuid(row.school_id),
+    schoolName: nonEmpty(row.school_name),
+    isClosed: row.is_closed === true,
     pinnedResolvedRevisionId: uuid(row.pinned_resolved_revision_id),
     pinnedResolutionSha256: sha256(row.pinned_resolution_sha256),
     ordinal: positiveInteger(row.ordinal),

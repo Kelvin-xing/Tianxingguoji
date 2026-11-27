@@ -11,6 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export interface SchoolOptionView {
   readonly schoolId: string;
   readonly displayName: string;
+  readonly isClosed?: boolean;
   readonly resolvedRevisionId: string;
   readonly resolutionSha256: string;
 }

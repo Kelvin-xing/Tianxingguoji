@@ -16,6 +16,9 @@ import { PostgresqlGuardianConfirmationOptionsRepository } from "../../modules/c
 import type { TenantTransactionRunner } from "../../modules/shared/server.ts";
 import { NEON_TEST_ORGANIZATION, NEON_TEST_PRINCIPALS, NEON_TEST_STUDENTS } from "../../scripts/db/neon-test-synthetic-fixture.ts";
 
+import { DirectoryStructureStore } from "../../modules/schools/infrastructure/directory-structure-store.ts";
+import { DIRECTORY_CAMPUS_FIELDS } from "../../modules/schools/domain/directory-structure.ts";
+
 import { assertTrialAutomaticTasks } from "./trial-automatic-task-assertions.ts";
 
 export async function assertTrialCandidates(client: Client, runner: TenantTransactionRunner, caseId: string, localCaseId: string): Promise<void> {
@@ -44,13 +47,18 @@ export async function assertTrialCandidates(client: Client, runner: TenantTransa
         semanticState:"provided",value:{ type:field.valueType,value },valueType:field.valueType,expectedRecordVersion:0 } });
     }
     await assessments.completeBackgroundCollection({ actor:restricted,caseId,command:{ ...keys(),expectedRecordVersion:1 } });
-    const revisionId = randomUUID();
-    const revision = await client.query(`INSERT INTO schools_resolved_revisions
-      (id,organization_id,school_id,base_snapshot_id,overlay_revision_id,resolution_sha256,fields_json,provenance_json,conflicts_json)
-      SELECT $1,organization_id,school_id,snapshot_id,NULL,record_sha256,fields_json,provenance_json,'[]'::jsonb
-      FROM schools_snapshot_records ORDER BY id LIMIT 1 RETURNING school_id,resolution_sha256`,[revisionId]);
-    assert.equal(revision.rowCount,1);
-    assert.ok((await schools.list({ actor:restricted })).items.some((school) => school.schoolId === revision.rows[0]!.school_id));
+    await client.query("SELECT set_config('app.actor_user_id',$1,true)",[l2!.userId]);
+    const store = new DirectoryStructureStore(client);
+    await store.context({organizationId:org,actorId:l2!.userId,source:{kind:"synthetic-manual"},occurredAt:new Date().toISOString()});
+    const schoolId = randomUUID();
+    await store.create({id:schoolId,campusId:randomUUID(),organizationId:org,edbNumber:null,origin:"manual",campusOrigin:"manual",
+      fields:{school_name_zh:"合成目录选校"},campusFields:{},sharedFields:[...DIRECTORY_CAMPUS_FIELDS]});
+    await client.query("UPDATE schools_directory_schools SET is_closed=true,record_version=record_version+1 WHERE id=$1",[schoolId]);
+    const selected = (await schools.list({actor:restricted})).items.find(school=>school.schoolId===schoolId);
+    assert.ok(selected);
+    assert.equal(selected.isClosed,true,"closed schools remain selectable");
+    const revisionId = selected.resolvedRevisionId;
+    const revision = {rows:[{school_id:schoolId,resolution_sha256:selected.resolutionSha256}]};
     await assert.rejects(async () => schools.list({ actor:taskOnly }));
     assert.equal((await guardians.list({ actor:restricted,studentId:NEON_TEST_STUDENTS[1]!.id })).length,1);
     await assert.rejects(async () => guardians.list({ actor:restricted,studentId:NEON_TEST_STUDENTS[0]!.id }));
@@ -61,6 +69,16 @@ export async function assertTrialCandidates(client: Client, runner: TenantTransa
     await assert.rejects(async () => candidates.createVersion({ ...create,actor:taskOnly,...keys() }),rejected("CANDIDATE_LIST_FORBIDDEN"));
     const submitted = await candidates.createVersion(create);
     assert.equal(submitted.recordVersion,2);
+    await client.query("SELECT set_config('app.actor_user_id',$1,true)",[l2!.userId]);
+    await store.context({organizationId:org,actorId:l2!.userId,source:{kind:"synthetic-manual"},occurredAt:new Date().toISOString()});
+    await store.setSchoolField(schoolId,"school_name_zh","合成目录改名",Number((await client.query("SELECT record_version FROM schools_directory_schools WHERE id=$1",[schoolId])).rows[0].record_version));
+    const pinned = (await query.list({actor:restricted,caseId,requestId:randomUUID()})).items[0]!.items[0]!;
+    assert.equal(pinned.schoolName,"合成目录选校","directory edits never rewrite selected names");
+    assert.equal(pinned.isClosed,true);
+    await client.query("SAVEPOINT immutable_reference");
+    await assert.rejects(client.query("UPDATE schools_directory_references SET fields_json='{}' WHERE id=$1",[revisionId]));
+    await client.query("ROLLBACK TO SAVEPOINT immutable_reference");
+    await client.query("RELEASE SAVEPOINT immutable_reference");
     assert.deepEqual(await candidates.createVersion(create),submitted);
     for (const member of [root,business,restricted]) {
       const lists = await query.list({ actor:member,caseId,requestId:randomUUID() });

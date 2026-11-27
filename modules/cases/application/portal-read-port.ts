@@ -10,6 +10,7 @@ export interface CasesPortalCaseFacts {
 
 export interface CasesPortalSchoolTargetFact {
   readonly schoolId: string;
+  readonly schoolReferenceId?: string;
   readonly status: string;
 }
 

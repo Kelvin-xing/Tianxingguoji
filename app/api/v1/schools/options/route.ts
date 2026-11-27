@@ -20,6 +20,7 @@ export async function GET(request: Request): Promise<Response> {
         items: result.items.map((item) => ({
           school_id: item.schoolId,
           display_name: item.displayName,
+          is_closed: item.isClosed === true,
           resolved_revision_id: item.resolvedRevisionId,
           resolution_sha256: item.resolutionSha256,
         })),
