@@ -61,3 +61,28 @@ test('Today entry is added only for active trial L3 without adding case capabili
   assert.equal(workspaceCapabilitiesForRole('contractor').includes('today.read'), false);
   assert.deepEqual(trialWorkspaceCapabilities({ ...principal('l3'), active: false }), []);
 });
+
+for (const level of ['l1', 'l2'] as const) {
+  test(`${level} live capture time is independent of historical case edits`, async () => {
+    const queries: string[] = [];
+    const captured = nowMs + 100;
+    const runner = { run: async (_context: unknown, operation: (tx: unknown) => Promise<unknown>) => operation({
+      query: async ({ text }: { text: string }) => {
+        queries.push(text);
+        if (text.includes('FROM access_trial_members')) return { rows: [{ user_id: userId, organization_id: organizationId, level, categories: ['international_school'], active: true, record_version: 1 }] };
+        if (text.includes('SELECT role_binding.id')) return { rows: [{ id: userId }], rowCount: 1 };
+        if (text.includes('SELECT binding.role')) return { rows: [{ role: level }] };
+        if (text.includes('AS captured_at_ms')) {
+          assert.match(text, /transaction_timestamp\(\)/);
+          assert.doesNotMatch(text, /updated_at|cases_service_cases/);
+          return { rows: [{ captured_at_ms: captured }] };
+        }
+        if (text.includes('SELECT service_case.id AS case_id')) return { rows: [] };
+        throw new Error('Unexpected query');
+      },
+    }) } as unknown as TenantTransactionRunner;
+    const result = await new PostgresqlCaseDashboardProjectionRepository(runner).readDashboardTransaction({ organizationId, actorUserId: userId, actorRole: level, trialPrincipal: principal(level), nowMs });
+    assert.equal(result.projection.sourceCapturedAtMs, captured);
+    assert.ok(queries.some(query => query.includes('business_category = ANY')));
+  });
+}

@@ -119,3 +119,25 @@ test('confirmation retains disabled cancellation and confirmation during a pendi
   assert.equal((html.match(/<button[^>]*disabled=""/g) ?? []).length, 2);
   assert.match(html, /type="checkbox"/);
 });
+
+test('confirmation trigger preserves disabled protection and does not execute on render', () => {
+  let calls = 0;
+  const html = renderToStaticMarkup(createElement(ui.ConfirmButton, {
+    confirmation: '確認修改', confirmationDetail: '合成員工', disabled: true,
+    onClick: () => { calls += 1; },
+  }, '儲存'));
+  assert.equal(calls, 0);
+  assert.match(html, /disabled=""/);
+  assert.doesNotMatch(html, /<dialog/);
+  assert.doesNotMatch(html, /confirmationDetail|合成員工/);
+});
+
+test('task-only Today subtitle has matching Chinese and English task-only copy', () => {
+  for (const language of ['zh-TW', 'en']) {
+    const messages = JSON.parse(readFileSync(`i18n/${language}.json`, 'utf8'));
+    assert.ok(messages.adminUi.taskSummary.length > 0);
+    assert.doesNotMatch(messages.adminUi.taskSummary, /案件|case/i);
+  }
+  const source = readFileSync('app/(erp)/today/page.tsx', 'utf8');
+  assert.match(source, /taskOnly \? 'adminUi.taskSummary' : 'ui.todaySummary'/);
+});

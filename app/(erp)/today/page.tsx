@@ -157,7 +157,7 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
   const next = visibleCases.filter(item => item.summary?.next_action).sort((a, b) => (a.summary?.next_action_due_at_ms ?? Infinity) - (b.summary?.next_action_due_at_ms ?? Infinity))
   return <Page>
     <Hero>
-      <div><p>{new Intl.DateTimeFormat('zh-HK', { dateStyle: 'full', timeZone: 'Asia/Hong_Kong' }).format(new Date())}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t('ui.todaySummary')}</p></div>
+      <div><p>{new Intl.DateTimeFormat('zh-HK', { dateStyle: 'full', timeZone: 'Asia/Hong_Kong' }).format(new Date())}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t(taskOnly ? 'adminUi.taskSummary' : 'ui.todaySummary')}</p></div>
       <div className="ui-metrics">
         {(taskOnly ? [['tasks', t('todayTrial.assignedTasks'), data.visible_tasks?.length ?? 0]] : [['cases', '可查看案件', data.cases.length], ['tasks', '未完成任務', tasks], ['blockers', '待處理阻礙', blockers]]).map(([key, label, count]) => <button className="ui-metric" key={String(key)} onClick={() => onFocus(key as TodayFocus)}><strong>{count}</strong><span>{label}</span></button>)}
       </div>

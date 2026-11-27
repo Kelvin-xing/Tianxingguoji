@@ -25,7 +25,9 @@ test('today uses the existing case/task scopes for all four synthetic trial acco
   ] as const) {
     await t.test(name, async () => {
       const cookie = await login(name);
+      const beforeRead = Date.now();
       const dashboard = await get(cookie, '/api/v1/dashboard/cases');
+      assert.ok(dashboard.source_captured_at_ms >= beforeRead - 1000 && dashboard.source_captured_at_ms <= Date.now() + 1000, 'Live capture time must reflect this read, even when cases have not been edited today.');
       const tasks = await get(cookie, '/api/v1/tasks');
       assert.deepEqual(dashboard.cases.map((item: { summary: { case_number: string } }) => item.summary.case_number).sort(), [...expectedCases].sort());
       assert.deepEqual(dashboard.visible_tasks.map((task: { id: string }) => task.id).sort(), tasks.tasks.map((task: { id: string }) => task.id).sort());

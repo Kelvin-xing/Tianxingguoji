@@ -704,3 +704,6 @@
   .ui-card-heading > h2 { flex-basis: 100%; }
   .ui-card-heading > .ui-actions { margin-left: auto; }
 }
+
+.ui-standard .ui-preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui-standard .ui-card-title { font-size: 19px; font-weight: 700; }

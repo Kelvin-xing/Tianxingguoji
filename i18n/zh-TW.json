@@ -302,5 +302,16 @@
     "profile": "帳戶資料",
     "userId": "帳戶編號",
     "collapse": "收起"
+  },
+  "adminUi": {
+    "memberCount": "共 {{count}} 位員工",
+    "recordCount": "已載入 {{count}} 筆記錄",
+    "recordVersion": "資料版本",
+    "provider": "發送服務",
+    "customized": "自訂範本",
+    "keyLocation": "請在頁底「系統資料」填寫新密鑰，再儲存整組設定。",
+    "confirmSettings": "確認儲存郵件設定",
+    "reload": "重新載入",
+    "taskSummary": "查看目前指派給你的任務。"
   }
 }
