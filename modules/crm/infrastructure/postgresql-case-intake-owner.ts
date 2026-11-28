@@ -33,12 +33,12 @@ export class PostgresqlCrmCaseIntakeOwner implements CrmCaseIntakeOwnerPort {
         const result = await transaction.query<StudentRow>({
           text: `SELECT student.id, student.display_name FROM crm_students student
                   WHERE organization_id=$1 AND status='active'
-                    AND ($3::text[] IS NULL OR EXISTS (SELECT 1 FROM cases_service_cases c
+                    AND ($3::text[] IS NULL OR student.created_by_user_id=$4 OR EXISTS (SELECT 1 FROM cases_service_cases c
                       WHERE c.organization_id=student.organization_id AND c.student_id=student.id
                         AND c.business_category=ANY($3::text[])))
                     AND ($2::text IS NULL OR display_name ILIKE '%' || $2 || '%')
                   ORDER BY display_name COLLATE "C", id LIMIT 20`,
-          values: [input.organizationId, input.query, scope.categories],
+          values: [input.organizationId, input.query, scope.categories, input.actorUserId],
         });
         return Object.freeze(result.rows.map((row): CaseIntakeOwnerOption => Object.freeze({
           id: row.id,
@@ -82,10 +82,10 @@ export class PostgresqlCrmCaseIntakeOwner implements CrmCaseIntakeOwnerPort {
     const result = await transaction.query<{ id: string }>({
       text: `SELECT student.id FROM crm_students student
               WHERE organization_id=$1 AND id=$2 AND status='active'
-                AND ($3::text[] IS NULL OR EXISTS (SELECT 1 FROM cases_service_cases c
+                AND ($3::text[] IS NULL OR student.created_by_user_id=$4 OR EXISTS (SELECT 1 FROM cases_service_cases c
                   WHERE c.organization_id=student.organization_id AND c.student_id=student.id
                     AND c.business_category=ANY($3::text[]))) FOR SHARE OF student`,
-      values: [input.organizationId, input.studentId, scope.categories],
+      values: [input.organizationId, input.studentId, scope.categories, input.actorUserId ?? null],
     });
     return result.rows.length === 1;
   }

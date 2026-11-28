@@ -43,6 +43,8 @@ export async function GET(request: Request, context: {
           items: version.items.map((item) => ({
             id: item.id,
             school_id: item.schoolId,
+            school_name: item.schoolName ?? item.schoolId,
+            is_closed: item.isClosed === true,
             pinned_resolved_revision_id: item.pinnedResolvedRevisionId,
             pinned_resolution_sha256: item.pinnedResolutionSha256,
             ordinal: item.ordinal,

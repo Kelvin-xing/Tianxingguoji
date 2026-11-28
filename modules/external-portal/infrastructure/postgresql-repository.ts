@@ -389,8 +389,8 @@ export class PostgreSqlPortalRepository implements PortalRepository {
   private async readWorkspaceSource(tx: Queryable, organizationId: string, caseId: string): Promise<PortalWorkspaceSource> {
     const row = await this.casesReadPort.readWorkspaceFacts(tx, { organizationId, serviceCaseId: caseId });
     if (!row) throw new PortalRepositoryError("PORTAL_GRANT_NOT_FOUND");
-    const labels = await this.schoolsReadPort.readLabels(tx, { organizationId, schoolIds: row.schoolTargets.map((target) => target.schoolId) });
-    return { customerFacingStage: row.stage, lastCustomerVisibleUpdateAt: new Date(row.updatedAt).toISOString(), schoolTargets: row.schoolTargets.map((target) => ({ name: labels.get(target.schoolId) ?? target.schoolId, status: target.status, customerVisible: true })), actionItems: row.actionItems, messages: row.messages };
+    const labels = await this.schoolsReadPort.readLabels(tx, { organizationId, schoolIds: row.schoolTargets.map((target) => target.schoolReferenceId ?? target.schoolId) });
+    return { customerFacingStage: row.stage, lastCustomerVisibleUpdateAt: new Date(row.updatedAt).toISOString(), schoolTargets: row.schoolTargets.map((target) => ({ name: labels.get(target.schoolReferenceId ?? target.schoolId) ?? target.schoolId, status: target.status, customerVisible: true })), actionItems: row.actionItems, messages: row.messages };
   }
 
   private keyedDigest(value: string): string { return createHmac("sha256", this.pepper).update(value).digest("hex"); }

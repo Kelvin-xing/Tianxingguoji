@@ -16,6 +16,7 @@ const SHA256 = /^[0-9a-f]{64}$/;
 interface SchoolOptionRow extends Record<string, unknown> {
   readonly school_id: string;
   readonly display_name: string;
+  readonly is_closed: boolean;
   readonly resolved_revision_id: string;
   readonly resolution_sha256: string;
 }
@@ -48,42 +49,17 @@ export class PostgresqlSchoolOptionsRepository implements SchoolOptionsRepositor
           if (binding.rows.length !== 1) throw new SchoolOptionsError("SCHOOL_OPTIONS_FORBIDDEN");
         }
         const result = await transaction.query<SchoolOptionRow>({
-          text: `WITH active_snapshot AS (
-                   SELECT id
-                     FROM schools_snapshots
-                    WHERE organization_id=$1 AND status='active'
-                 ), current_overlay AS (
-                   SELECT DISTINCT ON (overlay.school_id) overlay.school_id,overlay.id
-                     FROM schools_overlay_revisions AS overlay
-                     JOIN active_snapshot ON active_snapshot.id=overlay.base_snapshot_id
-                    WHERE overlay.organization_id=$1 AND overlay.status='approved'
-                    ORDER BY overlay.school_id,overlay.revision_number DESC,overlay.id::text COLLATE "C" ASC
-                 ), selectable AS (
-                   SELECT revision.school_id,
-                          COALESCE(NULLIF(btrim(revision.fields_json->>'school_name_zh'),''),
-                                   NULLIF(btrim(revision.fields_json->>'school_name_en'),''),
-                                   NULLIF(btrim(record.source_school_key),'')) AS display_name,
-                          revision.id AS resolved_revision_id,revision.resolution_sha256
-                     FROM schools_resolved_revisions AS revision
-                     JOIN active_snapshot ON active_snapshot.id=revision.base_snapshot_id
-                     JOIN schools_schools AS school
-                       ON school.id=revision.school_id AND school.organization_id=revision.organization_id
-                     JOIN schools_snapshot_records AS record
-                       ON record.organization_id=revision.organization_id
-                      AND record.snapshot_id=revision.base_snapshot_id
-                      AND record.school_id=revision.school_id
-                     LEFT JOIN current_overlay ON current_overlay.school_id=revision.school_id
-                    WHERE revision.organization_id=$1
-                      AND revision.overlay_revision_id IS NOT DISTINCT FROM current_overlay.id
-                 )
-                 SELECT school_id,display_name,resolved_revision_id,resolution_sha256
-                   FROM selectable
-                  WHERE display_name IS NOT NULL
-                    AND ($2::text IS NULL OR display_name ILIKE '%' || $2 || '%')
-                    AND ($3::text IS NULL OR display_name COLLATE "C" > $3 OR
-                      (display_name COLLATE "C" = $3 AND school_id::text COLLATE "C" > $4))
-                  ORDER BY display_name COLLATE "C" ASC,school_id::text COLLATE "C" ASC
-                  LIMIT $5`,
+          text: `SELECT school_id,
+                    COALESCE(NULLIF(btrim(fields_json->>'school_name_zh'),''),fields_json->>'school_name_en') AS display_name,
+                    id AS resolved_revision_id,resolution_sha256,
+                    coalesce((fields_json->>'is_closed')::boolean,false) AS is_closed
+                   FROM schools_directory_reference_options()
+                  WHERE organization_id=$1
+                    AND ($2::text IS NULL OR coalesce(fields_json->>'school_name_zh','') ILIKE '%'||$2||'%'
+                      OR coalesce(fields_json->>'school_name_en','') ILIKE '%'||$2||'%')
+                    AND ($3::text IS NULL OR COALESCE(NULLIF(btrim(fields_json->>'school_name_zh'),''),fields_json->>'school_name_en') COLLATE "C" > $3 OR
+                      (COALESCE(NULLIF(btrim(fields_json->>'school_name_zh'),''),fields_json->>'school_name_en') COLLATE "C" = $3 AND school_id::text COLLATE "C" > $4))
+                  ORDER BY COALESCE(NULLIF(btrim(fields_json->>'school_name_zh'),''),fields_json->>'school_name_en') COLLATE "C",school_id::text COLLATE "C" LIMIT $5`,
           values: [input.organizationId,input.query,input.cursor?.displayName ?? null,
             input.cursor?.schoolId ?? null,input.limit + 1],
         });
@@ -111,6 +87,7 @@ function toView(row: SchoolOptionRow): SchoolOptionView {
   return Object.freeze({
     schoolId,
     displayName,
+    isClosed: row.is_closed === true,
     resolvedRevisionId,
     resolutionSha256: row.resolution_sha256,
   });

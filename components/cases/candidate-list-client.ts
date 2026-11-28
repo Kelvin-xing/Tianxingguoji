@@ -24,6 +24,8 @@ export type GuardianDecision = "confirmed" | "not_confirmed";
 export type GuardianChannel = "phone" | "wechat" | "in_person";
 
 export interface CandidateListSchoolItem {
+  readonly school_name?: string;
+  readonly is_closed?: boolean;
   readonly id: string;
   readonly school_id: string;
   readonly pinned_resolved_revision_id: string;
@@ -74,6 +76,7 @@ export interface CandidateListsView {
 }
 
 export interface CandidateSchoolOption {
+  readonly is_closed?: boolean;
   readonly school_id: string;
   readonly display_name: string;
   readonly resolved_revision_id: string;
@@ -385,6 +388,7 @@ function decodeCandidateListSchoolItem(value: unknown): CandidateListSchoolItem 
   const record = exactRecord(value, [
     "id",
     "school_id",
+    "school_name", "is_closed",
     "pinned_resolved_revision_id",
     "pinned_resolution_sha256",
     "ordinal",
@@ -392,6 +396,8 @@ function decodeCandidateListSchoolItem(value: unknown): CandidateListSchoolItem 
     "school_target_id",
   ]);
   return Object.freeze({
+    school_name: boundedText(record.school_name, "school_name", 300),
+    is_closed: boolean(record.is_closed, "is_closed"),
     id: uuid(record.id, "candidate item id"),
     school_id: uuid(record.school_id, "school_id"),
     pinned_resolved_revision_id: uuid(record.pinned_resolved_revision_id, "pinned_resolved_revision_id"),
@@ -447,12 +453,13 @@ function decodeCandidateListGuardianDecision(value: unknown): CandidateListGuard
 
 function decodeCandidateSchoolOption(value: unknown): CandidateSchoolOption {
   const record = exactRecord(value, [
-    "school_id",
+    "school_id", "is_closed",
     "display_name",
     "resolved_revision_id",
     "resolution_sha256",
   ]);
   return Object.freeze({
+    is_closed: boolean(record.is_closed, "is_closed"),
     school_id: uuid(record.school_id, "school option id"),
     display_name: boundedText(record.display_name, "school display_name", 300),
     resolved_revision_id: uuid(record.resolved_revision_id, "school resolved_revision_id"),
