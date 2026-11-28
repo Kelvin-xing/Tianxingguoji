@@ -37,6 +37,7 @@ test("CandidateList reads decode only exact frozen DTOs", async (context) => {
       return apiResponse({ items: [{
         school_id: SCHOOL_ID,
         display_name: "Synthetic School",
+        is_closed: true,
         resolved_revision_id: REVISION_ID,
         resolution_sha256: HASH,
       }], next_cursor: null });
@@ -213,6 +214,8 @@ function candidateVersion() {
     items: [{
       id: ITEM_ID,
       school_id: SCHOOL_ID,
+      school_name: "Synthetic School",
+      is_closed: true,
       pinned_resolved_revision_id: REVISION_ID,
       pinned_resolution_sha256: HASH,
       ordinal: 1,

@@ -87,7 +87,7 @@ test("repository revalidates Founder/current Primary Advisor and projects versio
       versionRow(3,IDS.versionThree),versionRow(2,IDS.versionTwo),versionRow(1,IDS.versionOne),
     ]);
     if (query.text.includes("FROM cases_candidate_school_list_items")) return dbResult([
-      { id: IDS.item,list_version_id: IDS.versionThree,school_id: IDS.school,
+      { id: IDS.item,list_version_id: IDS.versionThree,school_id: IDS.school, school_name:"Synthetic School", is_closed:true,
         pinned_resolved_revision_id: IDS.revision,pinned_resolution_sha256: HASH,
         ordinal: 1,school_target_id: IDS.target,application_deadline: TIME },
     ]);
@@ -97,7 +97,7 @@ test("repository revalidates Founder/current Primary Advisor and projects versio
   assert.equal(result.hasMore,true);
   assert.equal(result.items.length,2);
   assert.deepEqual(result.items[0]?.items[0],{
-    id: IDS.item,schoolId: IDS.school,pinnedResolvedRevisionId: IDS.revision,
+    id: IDS.item,schoolId: IDS.school,schoolName:"Synthetic School",isClosed:true,pinnedResolvedRevisionId: IDS.revision,
     pinnedResolutionSha256: HASH,ordinal: 1,schoolTargetId: IDS.target,
     applicationDeadline: TIME,
   });

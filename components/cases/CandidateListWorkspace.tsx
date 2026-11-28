@@ -269,7 +269,7 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
                       <label className={`ui-choice-card ${selected ? "selected" : ""}`}>
                         <FieldInput type="checkbox" checked={selected} disabled={creating || (!selected && selectedSchoolIds.length >= 50)} onChange={() => toggleSchool(school.school_id)}/>
                         <span className="selection-mark" aria-hidden="true"/>
-                        <span className="min-w-0"><strong>{school.display_name}</strong><small>學校資料版本已固定</small></span>
+                        <span className="min-w-0"><strong>{school.display_name}{school.is_closed ? " · 已停辦" : ""}</strong><small>學校資料版本已固定</small></span>
                       </label>
                       {selected ? (<label className="mt-2 block ui-muted font-medium" htmlFor={`application-deadline-${school.school_id}`}>
                           申請截止時間
@@ -328,7 +328,7 @@ function CandidateListVersionView({ version, caseId, caseRecordVersion, schoolNa
         {version.items.map((item) => (<li key={item.id} className="flex min-w-0 items-start gap-2 text-sm">
             <span className="ui-muted tabular-nums mt-0.5">{item.ordinal}.</span>
             <span className="min-w-0 break-words">
-              <span className="block">{schoolNames.get(item.school_id) ?? `學校 ${item.school_id}`}</span>
+              <span className="block">{item.school_name ?? `學校 ${item.school_id}`}{item.is_closed ? " · 已停辦" : ""}</span>
               <span className="mt-1 block ui-muted">
                 截止：{item.application_deadline ? formatDateTime(item.application_deadline) : "未記錄（歷史版本）"}
               </span>

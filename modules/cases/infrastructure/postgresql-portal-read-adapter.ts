@@ -18,7 +18,7 @@ export class PostgreSqlCasesPortalReadAdapter implements CasesPortalReadPort {
     const result = await transaction.query<any>({
       text: `SELECT service_case.student_id AS "studentId", service_case.primary_user_id AS "primaryUserId", COALESCE(service_case.workflow_status,'active') AS "workflowStatus",
         service_case.stage, service_case.updated_at::text AS "updatedAt",
-        COALESCE((SELECT jsonb_agg(jsonb_build_object('schoolId', item.school_id, 'status', target.state) ORDER BY item.ordinal)
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('schoolId', item.school_id, 'schoolReferenceId', item.pinned_resolved_revision_id, 'status', target.state) ORDER BY item.ordinal)
           FROM cases_candidate_school_list_versions AS version
           JOIN cases_candidate_school_list_items AS item ON item.list_version_id=version.id
           LEFT JOIN cases_school_targets AS target ON target.id=item.school_target_id
