@@ -313,5 +313,29 @@
     "confirmSettings": "確認儲存郵件設定",
     "reload": "重新載入",
     "taskSummary": "查看目前指派給你的任務。"
+  },
+  "caseFlow": {
+    "recordResult": "登記結果",
+    "result": "學校結果",
+    "resultDate": "結果日期",
+    "source": "結果來源",
+    "portal": "學校官方平台",
+    "letter": "學校正式通知",
+    "attested": "顧問核實",
+    "reference": "來源說明或憑證參考",
+    "cancel": "取消",
+    "saveResult": "儲存結果",
+    "waitlisted": "候補",
+    "accepted": "已獲錄取",
+    "rejected": "已拒絕",
+    "resultFailed": "未能儲存結果。請核對權限、案件狀態及資料後重試。",
+    "stale": "資料已有更新，請重新載入後再登記。",
+    "submit": "提交申請",
+    "interview": "登記面試",
+    "viewTask": "查看申請任務",
+    "timeEarly": "家長確認時間不能早於這份名單的審核通過時間，請核對後再提交。",
+    "timeFuture": "家長確認時間不能晚於現在。",
+    "timeInvalid": "請填寫有效的確認時間。",
+    "noTask": "尚未建立任務"
   }
 }

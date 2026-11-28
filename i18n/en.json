@@ -313,5 +313,29 @@
     "confirmSettings": "Confirm saving email settings",
     "reload": "Reload",
     "taskSummary": "Review the tasks currently assigned to you."
+  },
+  "caseFlow": {
+    "recordResult": "Record result",
+    "result": "School result",
+    "resultDate": "Result date",
+    "source": "Result source",
+    "portal": "Official school portal",
+    "letter": "Official school letter",
+    "attested": "Advisor verified",
+    "reference": "Source description or evidence reference",
+    "cancel": "Cancel",
+    "saveResult": "Save result",
+    "waitlisted": "Waitlisted",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "resultFailed": "Could not save. Check permission, case state and details before retrying.",
+    "stale": "Data changed. Reload before recording a result.",
+    "submit": "Submit application",
+    "interview": "Record interview",
+    "viewTask": "View application task",
+    "timeEarly": "Guardian confirmation cannot precede approval of this list. Check the time before submitting.",
+    "timeFuture": "Guardian confirmation cannot be in the future.",
+    "timeInvalid": "Enter a valid confirmation time.",
+    "noTask": "No task created"
   }
 }

@@ -56,7 +56,8 @@ test("CandidateList workspace exposes bounded states, fields and accessible cont
   assert.match(workspace, /未記錄（歷史版本）/);
   assert.match(workspace, /確認已儲存，申請任務待自動恢復/);
   assert.match(workspace, /已自動建立 \$\{receipt\.automation\.provisioned_count\} 項申請任務/);
-  assert.match(workspace, /max=\{toLocalDateTime\(new Date\(\)\)\}/);
+  assert.match(workspace, /guardianConfirmationTimeError\(decidedAt, approvedAt\)/);
+  assert.match(workspace, /step="0.001"/);
   assert.match(workspace, /role="group" aria-label="候選學校"/);
   assert.match(workspace, /grid grid-cols-1 md:grid-cols-2/);
   assert.doesNotMatch(workspace, /Guardian.*登入|guardian.*login/i);
