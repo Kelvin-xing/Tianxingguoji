@@ -78,7 +78,7 @@ async function assertCurrentStudentCreator(transaction: TenantTransaction, input
   const principal = await loadTrialPrincipal({
     query: <Row extends Record<string, unknown>>(text: string, values?: readonly unknown[]) => transaction.query<Row>({text, values}),
   }, {organizationId: input.organizationId, userId: input.actorUserId, lock: true});
-  if (principal && (!principal.active || (principal.level !== "founder" && principal.level !== "l1"))) {
+  if (principal && (!principal.active || (principal.level !== "founder" && principal.level !== "l1" && principal.level !== "l2"))) {
     throw new StudentCreateRepositoryError("STUDENT_CREATE_FORBIDDEN");
   }
   const roles = principal ? [principal.level] : ["founder", "advisor"];
@@ -104,10 +104,10 @@ async function createStudentInTransaction(
 ): Promise<CreatedStudentAggregate> {
   await transaction.query(
     `INSERT INTO crm_students
-      (id, organization_id, display_name, date_of_birth, gender, contact_email, contact_phone, status)
-     VALUES ($1,$2,$3,$4::date,$5,$6,$7,'active')`,
+      (id, organization_id, display_name, date_of_birth, gender, contact_email, contact_phone, status, created_by_user_id)
+     VALUES ($1,$2,$3,$4::date,$5,$6,$7,'active',$8)`,
     [input.studentId, input.organizationId, input.student.displayName,
-      input.student.dateOfBirth, input.student.gender, input.student.contactEmail, input.student.contactPhone],
+      input.student.dateOfBirth, input.student.gender, input.student.contactEmail, input.student.contactPhone, input.actorUserId],
   );
   if (input.primaryGuardian.kind === "existing") {
     const guardian = await transaction.query<{ id:string; record_version:number|string }>(`SELECT id,record_version FROM crm_guardians WHERE id=$1 AND organization_id=$2 AND status='active' FOR SHARE`, [input.primaryGuardian.guardianId, input.organizationId]);

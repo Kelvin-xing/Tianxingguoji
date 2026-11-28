@@ -240,7 +240,8 @@ async function assertGuardianAccess(
   input: { readonly organizationId: string; readonly actorRole: string; readonly actorUserId: string; readonly guardianId: string },
   guardianStatus: string,
 ): Promise<void> {
-  const trial = await resolveTrialStudentAuthorization(toTenantTransaction(transaction), input);
+  const authorization = await resolveTrialStudentAuthorization(toTenantTransaction(transaction), input);
+  const trial = {...authorization,studentIds:authorization.categoryStudentIds??authorization.studentIds};
   if (trial.enrolled) {
     if (trial.studentIds === null) return;
     if (trial.studentIds.length === 0) throw forbidden();

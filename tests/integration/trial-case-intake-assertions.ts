@@ -1,3 +1,4 @@
+import {assertL2StudentCreator} from "./l2-student-creator-assertions.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { Client } from "pg";
@@ -58,6 +59,7 @@ export async function assertTrialCaseIntake(client: Client): Promise<void> {
   const rejected = (code: string) => (error: unknown) => error instanceof CaseIntakeError && error.code === code;
   await client.query("SAVEPOINT trial_intake_fixture");
   try {
+    await assertL2StudentCreator(client,runner);
     const initial = { actor: actor(founder,"founder"), command: await command(founder,"international_school",2091) };
     const before = Number((await client.query("SELECT count(*) AS n FROM audit_events WHERE event_type='cases.service_case_created'")).rows[0]!.n);
     const first = await service.createCase(initial);

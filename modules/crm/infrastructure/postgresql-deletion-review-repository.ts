@@ -467,7 +467,9 @@ async function assertActor(
   input: { organizationId: string; actorUserId: string; actorRole: string },
   mode: "request" | "review",
 ) {
-  const trial = await resolveTrialStudentAuthorization(tenantTransaction,input);
+  const authorization = await resolveTrialStudentAuthorization(tenantTransaction,input);
+  // Creator visibility does not expand deletion authority.
+  const trial = {...authorization, studentIds: authorization.categoryStudentIds ?? authorization.studentIds};
   if (trial.enrolled) {
     if ((mode === "review" && trial.studentIds !== null) ||
         (trial.studentIds !== null && trial.studentIds.length === 0)) forbidden();
