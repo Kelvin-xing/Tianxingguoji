@@ -249,8 +249,10 @@ test("production runtime has no implicit repository fallback", () => {
   );
 });
 
-test("redeem claim ids are unique per grant idempotency key and replay keeps its session", async () => {
-  const state = createRedeemDatabase();
+for (const level of [null, "l1", "l2"] as const) test(`${level ?? "legacy"} redeem revalidates issuer and preserves replay`, async () => {
+  const trial: { level: string | null; categories: string[]; active: boolean; binding: boolean } = { level, categories: ["international_school"], active: true, binding: true };
+  const state = createRedeemDatabase(trial);
+  let primaryUserId: string = ids.actor;
   const repository = new PostgreSqlPortalRepository({
     runner: state.runner,
     secretPepper: state.pepper,
@@ -261,7 +263,7 @@ test("redeem claim ids are unique per grant idempotency key and replay keeps its
     },
     casesReadPort: {
       async readCaseFacts() {
-        return { studentId: ids.viewer, primaryUserId: ids.actor, workflowStatus: "active", stage: "signed", updatedAt: new Date(issuedAtMs).toISOString() };
+        return { businessCategory: "international_school" as const, studentId: ids.viewer, primaryUserId, workflowStatus: "active", stage: "signed", updatedAt: new Date(issuedAtMs).toISOString() };
       },
       async readWorkspaceFacts() {
         return null;
@@ -287,6 +289,26 @@ test("redeem claim ids are unique per grant idempotency key and replay keeps its
   assert.notEqual(state.claimIds[0], state.claimIds[1]);
   assert.equal(replay.id, first.id);
   assert.notEqual(second.id, first.id);
+  if (level) {
+    const denied = (error: unknown) => error instanceof PortalRepositoryError && error.code === "PORTAL_CONTEXT_MISMATCH";
+    trial.active = false;
+    await assert.rejects(repository.redeemAccess!(redeemInput("redeem-a", first.id)), denied);
+    trial.active = true;
+    trial.binding = false;
+    await assert.rejects(repository.redeemAccess!(redeemInput("redeem-a", first.id)), denied);
+    trial.binding = true;
+    trial.level = "l3";
+    await assert.rejects(repository.redeemAccess!(redeemInput("redeem-a", first.id)), denied);
+    trial.level = level;
+    primaryUserId = ids.viewer;
+    await assert.rejects(repository.redeemAccess!(redeemInput("redeem-a", first.id)), (error: unknown) => error instanceof PortalRepositoryError && error.code === "PORTAL_SECRET_INVALID");
+    await assert.rejects(repository.listGrants!({organizationId: ids.organization, serviceCaseId: ids.case, actorUserId: ids.actor}), denied);
+    primaryUserId = ids.actor;
+    if (level === "l2") {
+      trial.categories = [];
+      await assert.rejects(repository.redeemAccess!(redeemInput("redeem-a", first.id)), denied);
+    }
+  }
 });
 
 const REDEEM_SECRET = "s".repeat(43);
@@ -304,7 +326,7 @@ function redeemInput(idempotencyKey: string, sessionId: string) {
   };
 }
 
-function createRedeemDatabase(): Readonly<{ runner: TenantTransactionRunner; claimIds: string[]; pepper: string }> {
+function createRedeemDatabase(trial?: { level: string | null; categories: string[]; active: boolean; binding: boolean }): Readonly<{ runner: TenantTransactionRunner; claimIds: string[]; pepper: string }> {
   interface Receipt {
     id: string;
     requestHash: string;
@@ -346,6 +368,8 @@ function createRedeemDatabase(): Readonly<{ runner: TenantTransactionRunner; cla
         async query<Row = Record<string, unknown>>(query: DatabaseQuery): Promise<DatabaseQueryResult<Row>> {
           const text = query.text;
           const values = query.values ?? [];
+          if (text.includes("FROM access_trial_members t")) return result<Row>(trial?.level ? [{ user_id: ids.actor, organization_id: ids.organization, level: trial.level, categories: trial.categories, active: trial.active, record_version: 1 }] : []);
+          if (text.includes("FROM access_role_bindings")) return result<Row>(trial?.binding ? [{id: ids.actor}] : []);
           if (text.includes("SELECT pg_try_advisory_xact_lock")) return result<Row>([{ acquired: true }]);
           if (text.includes("SELECT id, organization_id, actor_kind, actor_opaque_id")) {
             const receipt = receipts.get(readReceiptKey(values));

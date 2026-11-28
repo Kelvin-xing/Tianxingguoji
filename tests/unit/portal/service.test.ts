@@ -45,7 +45,7 @@ test("redeem replay returns the same session cookie material", async () => {
   assert.equal(calls[0], calls[1]);
 });
 
-test("Primary Advisor ensures a Case-scoped Guardian viewer without exposing CRM data", async () => {
+for (const role of ["advisor", "l1", "l2"]) test(`${role} Primary Advisor ensures a Case-scoped Guardian viewer without exposing CRM data`, async () => {
   let observed: Parameters<NonNullable<PortalRepository["ensureViewer"]>>[0] | undefined;
   const repository = {
     ensureViewer: async (input: Parameters<NonNullable<PortalRepository["ensureViewer"]>>[0]) => {
@@ -77,7 +77,7 @@ test("Primary Advisor ensures a Case-scoped Guardian viewer without exposing CRM
       actorUserId: grantId,
       organizationId,
       workspaceCapabilities: ["cases.workflow.manage"],
-      roles: ["advisor"],
+      roles: [role],
     },
     serviceCaseId: caseId,
     guardianRelationshipId: relationshipId,
@@ -90,4 +90,13 @@ test("Primary Advisor ensures a Case-scoped Guardian viewer without exposing CRM
   assert.equal(observed?.effects.audit.resourceType, "portal_viewer");
   assert.equal(observed?.effects.audit.eventType, "portal.viewer.ensure");
   assert.equal("displayName" in (observed ?? {}), false);
+});
+
+test("L3 cannot create a portal viewer even with a stale workflow capability", async () => {
+  const service = new PortalService({ repository: { ensureViewer: async () => { throw new Error("must not reach repository"); } } as unknown as PortalRepository, secretPepper: "p".repeat(32) });
+  await assert.rejects(service.ensureViewer({
+    actor: { actorUserId: grantId, organizationId, workspaceCapabilities: ["cases.workflow.manage"], roles: ["l3"] },
+    serviceCaseId: caseId, guardianRelationshipId: relationshipId,
+    idempotencyKey: "l3-denied", requestId: "l3-denied",
+  }), (error: unknown) => (error as {code?: string}).code === "PORTAL_ISSUER_UNAUTHORIZED");
 });

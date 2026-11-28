@@ -13,6 +13,8 @@ import {
   type IdempotentTransactionResult,
 } from "../../shared/server.ts";
 import type { TenantTransaction, TenantTransactionRunner } from "../../shared/server.ts";
+import { loadTrialPrincipal } from "../../access/server.ts";
+import { evaluateTrialAccess, type K12BusinessCategory } from "../../access/public.ts";
 import type { AccessPortalReadPort } from "../../access/server.ts";
 import type { CasesPortalReadPort } from "../../cases/server.ts";
 import type { CrmPortalReadPort } from "../../crm/server.ts";
@@ -90,6 +92,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
             serviceCaseId: input.serviceCaseId,
           }),
         ]);
+        if (caseFacts) await this.assertTrialIssuer(tx, input.organizationId, input.actorUserId, caseFacts.businessCategory);
         const relationship = caseFacts ? await this.crmReadPort.readGuardianRelationship(tx, {
           organizationId: input.organizationId,
           relationshipId: input.guardianRelationshipId,
@@ -365,6 +368,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       this.casesReadPort.readCaseFacts(tx, { organizationId, serviceCaseId: caseId }),
     ]);
     if (!actor || !caseFacts || actor.organizationStatus !== "active" || actor.userStatus !== "active" || actor.membershipStatus !== "active" || !isPortalCaseAvailable(caseFacts.workflowStatus)) throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH");
+    await this.assertTrialIssuer(tx, organizationId, actorUserId, caseFacts.businessCategory);
     if (viewerId) {
       const viewer = await tx.query<{ guardian_relationship_id: string | null; status: string }>({ text: "SELECT guardian_relationship_id,status FROM portal_viewers WHERE id=$1 AND organization_id=$2 AND service_case_id=$3", values: [viewerId, organizationId, caseId] });
       const relationshipId = viewer.rows[0]?.guardian_relationship_id;
@@ -381,9 +385,22 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       WHERE g.id=$1 AND g.organization_id=$2 AND g.service_case_id=$3`, values: [grantId, organizationId, caseId] })).rows[0];
     const caseFacts = await this.casesReadPort.readCaseFacts(tx, { organizationId, serviceCaseId: caseId });
     const issuer = row ? await this.accessReadPort.readActorFacts(tx, { organizationId, actorUserId: row.issued_by_user_id }) : null;
+    if (row && caseFacts) await this.assertTrialIssuer(tx, organizationId, row.issued_by_user_id, caseFacts.businessCategory);
     const relationshipId = row?.guardian_relationship_id;
     const relationship = row && relationshipId && caseFacts ? await this.crmReadPort.readGuardianRelationship(tx, { organizationId, relationshipId, studentId: caseFacts.studentId }) : null;
     if (!row || row.status !== "active" || new Date(row.expires_at).getTime() <= nowMs || (secretHash && !this.equalHash(row.keyed_secret_hash, secretHash)) || row.viewer_status !== "active" || !relationship?.active || !issuer || issuer.organizationStatus !== "active" || issuer.userStatus !== "active" || issuer.membershipStatus !== "active" || !caseFacts || !isPortalCaseAvailable(caseFacts.workflowStatus) || caseFacts.primaryUserId !== row.issued_by_user_id) throw new PortalRepositoryError("PORTAL_SECRET_INVALID");
+  }
+
+  private async assertTrialIssuer(tx: Queryable, organizationId: string, userId: string, category: K12BusinessCategory | null | undefined) {
+    const principal = await loadTrialPrincipal(asAtomicTransaction(tx), { organizationId, userId, lock: true });
+    if (!principal) return; // Never-enrolled historical advisors retain their existing policy.
+    const binding = await tx.query({
+      text: "SELECT id FROM access_role_bindings WHERE organization_id=$1 AND user_id=$2 AND role=$3 AND status='active' FOR SHARE",
+      values: [organizationId, userId, principal.level],
+    });
+    if (binding.rows.length !== 1 || !evaluateTrialAccess(principal, "case.manage", { organizationId, category }).allowed) {
+      throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH");
+    }
   }
 
   private async readWorkspaceSource(tx: Queryable, organizationId: string, caseId: string): Promise<PortalWorkspaceSource> {
