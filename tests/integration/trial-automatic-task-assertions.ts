@@ -1,7 +1,6 @@
 import { recordSchoolResult } from '../../modules/cases/infrastructure/school-result-runtime.ts';
 import { SchoolTargetService } from "../../modules/cases/application/school-target-service.ts";
 import { PostgresqlSchoolTargetRepository } from "../../modules/cases/infrastructure/postgresql-school-target-repository.ts";
-import { PostgresqlResolvedSchoolTransaction } from "../../modules/schools/server.ts";
 import { InterviewTaskRequestConsumer } from "../../modules/tasks/application/interview-task-request-consumer.ts";
 import { PostgresqlInterviewTaskRequestFacts } from "../../modules/cases/infrastructure/postgresql-interview-task-request-facts.ts";
 import { InterviewInvitationService, InterviewInvitationError } from "../../modules/cases/application/interview-invitation-service.ts";
@@ -56,7 +55,7 @@ export async function assertTrialAutomaticTasks(client:Client,runner:TenantTrans
     assert.deepEqual(await consumer.drainForCandidateVersion(delivery),{applicationTasks:"completed",requestedCount:1,provisionedCount:1});
     const tasks=await client.query("SELECT id,assignee_role FROM tasks_tasks WHERE service_case_id=$1 AND task_kind='application_prepare_submit'",[caseId]);
     assert.equal(tasks.rowCount,1); assert.equal(tasks.rows[0]!.assignee_role,"founder");
-    const targets=new SchoolTargetService({repository:new PostgresqlSchoolTargetRepository(createPostgreSqlAdapter(runner),new PostgresqlResolvedSchoolTransaction())});
+    const targets=new SchoolTargetService({repository:new PostgresqlSchoolTargetRepository(createPostgreSqlAdapter(runner))});
     assert.equal((await targets.getSchoolTargets({actor:business,caseId})).canRecordInterview,true);
     assert.equal((await targets.getSchoolTargets({actor:restricted,caseId})).items.length,1);
     await assert.rejects(targets.getSchoolTargets({actor:taskOnly,caseId}));

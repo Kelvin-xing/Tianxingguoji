@@ -4,7 +4,7 @@ import { evaluateTrialAccess, type K12BusinessCategory } from "../../access/publ
 
 import { appendAtomicMutationEffects } from "../../audit/server.ts";
 import {
-  PostgresqlResolvedSchoolTransaction,
+  type PostgresqlResolvedSchoolTransaction,
   resolvedSchoolDisplayName,
   SchoolResolutionError,
   type ResolvedSchoolTargetView,
@@ -63,14 +63,14 @@ interface CandidateDecisionRow extends Record<string, unknown> {
 
 export class PostgresqlSchoolTargetRepository implements SchoolTargetRepository {
   private readonly database: PostgreSqlAdapter;
-  private readonly schools: Pick<
+  private readonly schools?: Pick<
     PostgresqlResolvedSchoolTransaction,
     "listCurrentResolvedSchools" | "readCurrentResolvedSchool" | "appendResolvedRevision"
   >;
 
   constructor(
     database: PostgreSqlAdapter,
-    schools: Pick<
+    schools?: Pick<
       PostgresqlResolvedSchoolTransaction,
       "listCurrentResolvedSchools" | "readCurrentResolvedSchool" | "appendResolvedRevision"
     >,
@@ -108,6 +108,8 @@ export class PostgresqlSchoolTargetRepository implements SchoolTargetRepository 
   createSchoolTarget(
     input: Parameters<SchoolTargetRepository["createSchoolTarget"]>[0],
   ): Promise<SchoolTargetItem> {
+    if (!this.schools) throw new SchoolTargetError("SCHOOL_TARGET_STAGE_NOT_ALLOWED");
+    const schools = this.schools;
     return this.database.transaction(
       { organizationId: input.organizationId, actorUserId: input.actorUserId },
       async (transaction) => {
@@ -122,7 +124,7 @@ export class PostgresqlSchoolTargetRepository implements SchoolTargetRepository 
 
         let resolved: ResolvedSchoolTargetView;
         try {
-          resolved = await this.schools.readCurrentResolvedSchool({
+          resolved = await schools.readCurrentResolvedSchool({
             transaction,
             organizationId: input.organizationId,
             schoolId: input.schoolId,
@@ -144,7 +146,7 @@ export class PostgresqlSchoolTargetRepository implements SchoolTargetRepository 
 
         let persisted: ResolvedSchoolTargetView;
         try {
-          persisted = await this.schools.appendResolvedRevision({
+          persisted = await schools.appendResolvedRevision({
             transaction,
             organizationId: input.organizationId,
             proposedResolvedRevisionId: input.proposedResolvedRevisionId,

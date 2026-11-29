@@ -104,6 +104,8 @@ export type NeonTestSeedMode = "dry-run" | "apply";
 export type NeonTestSeedPopulation = "empty" | "existing";
 export type NeonTestSeedOptions = Readonly<{
   includeTaskPolicy?: boolean;
+  /** Local exit seed only; historical migration fixtures retain their explicit legacy mode. */
+  includeLegacySchools?: boolean;
 }>;
 export type NeonTestRuntimeBoundaryObservation = Readonly<{
   userName: string;
@@ -177,6 +179,7 @@ export function createNeonTestSeedEvidence(
     schoolSnapshotManifestSha256: string;
   }>,
   targetKind: "neon-direct" | "local-loopback" = "neon-direct",
+  includeLegacySchools = true,
 ) {
   return Object.freeze({
     mode,
@@ -201,8 +204,8 @@ export function createNeonTestSeedEvidence(
       version: NEON_TEST_SEED_VERSION,
       synthetic_only: true,
       manifest_content_sha256: fixtureHashes.manifestContentSha256,
-      school_snapshot_manifest_sha256: fixtureHashes.schoolSnapshotManifestSha256,
-      rows: NEON_TEST_SEED_COUNTS,
+      school_snapshot_manifest_sha256: includeLegacySchools ? fixtureHashes.schoolSnapshotManifestSha256 : null,
+      rows: expectedSeedCounts(true, includeLegacySchools),
     }),
     status: "pass",
   });
@@ -214,6 +217,10 @@ export async function seedNeonTestRelease1(
   options: NeonTestSeedOptions = {},
 ) {
   const includeTaskPolicy = options.includeTaskPolicy !== false;
+  const includeLegacySchools = options.includeLegacySchools !== false;
+  if (!includeLegacySchools && (target.ssl !== false || !["localhost", "127.0.0.1", "[::1]"].includes(new URL(target.connectionString).hostname))) {
+    throw new NeonTestSeedSafetyError("Directory-only seed is restricted to local loopback.");
+  }
   const baseline = await verifyCommittedOneRoleBaseline();
   const baselineManifestSha256 = sha256(baseline.manifestJson);
   const fixture = await loadNeonTestManifestFixture();
@@ -238,16 +245,16 @@ export async function seedNeonTestRelease1(
     try {
       await setSeedTenantContext(client);
       await lockSeedTables(client, includeTaskPolicy);
-      populationBefore = await inspectSeedPopulation(client, includeTaskPolicy);
+      populationBefore = await inspectSeedPopulation(client, includeTaskPolicy, includeLegacySchools);
       if (populationBefore === "empty") {
         await insertIdentityAndAccess(client);
         if (includeTaskPolicy) await insertApprovedTaskPolicy(client);
         await insertStudentsAndGuardians(client);
         await insertApprovedManifest(client, fixture);
-        await insertSchools(client);
+        if (includeLegacySchools) await insertSchools(client);
       }
       await client.query("SET CONSTRAINTS ALL IMMEDIATE");
-      await assertExactSeedContent(client, fixture, includeTaskPolicy);
+      await assertExactSeedContent(client, fixture, includeTaskPolicy, includeLegacySchools);
       if (mode === "dry-run") {
         await client.query("ROLLBACK");
       } else {
@@ -261,7 +268,7 @@ export async function seedNeonTestRelease1(
     await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY");
     try {
       await setSeedTenantContext(client);
-      const populationAfter = await inspectSeedPopulation(client, includeTaskPolicy);
+      const populationAfter = await inspectSeedPopulation(client, includeTaskPolicy, includeLegacySchools);
       if (mode === "dry-run" && populationAfter !== populationBefore) {
         throw new NeonTestSeedSafetyError("Neon seed dry-run changed the pre-existing seed state.");
       }
@@ -269,7 +276,7 @@ export async function seedNeonTestRelease1(
         throw new NeonTestSeedSafetyError("Neon seed apply did not produce the complete fixed fixture.");
       }
       if (populationAfter === "existing") {
-        await assertExactSeedContent(client, fixture, includeTaskPolicy);
+        await assertExactSeedContent(client, fixture, includeTaskPolicy, includeLegacySchools);
       }
       await client.query("ROLLBACK");
     } catch (error) {
@@ -280,7 +287,7 @@ export async function seedNeonTestRelease1(
     return createNeonTestSeedEvidence(mode, baselineManifestSha256, publicTableCount, {
       manifestContentSha256: fixture.contentSha256,
       schoolSnapshotManifestSha256: neonTestSchoolSnapshotManifestSha256(),
-    }, target.ssl === false ? "local-loopback" : "neon-direct");
+    }, target.ssl === false ? "local-loopback" : "neon-direct", includeLegacySchools);
   } finally {
     await client.end();
   }
@@ -427,6 +434,7 @@ export function validateNeonTestRuntimeBoundary(
 async function inspectSeedPopulation(
   client: Client,
   includeTaskPolicy: boolean,
+  includeLegacySchools = true,
 ): Promise<NeonTestSeedPopulation> {
   const counts = { ...Object.fromEntries(Object.keys(NEON_TEST_SEED_COUNTS).map((name) => [name, 0])) } as Record<
     keyof typeof NEON_TEST_SEED_COUNTS,
@@ -458,7 +466,7 @@ async function inspectSeedPopulation(
     }
     counts[rule.countName] = seededCount;
   }
-  return classifyNeonTestSeedPopulation(counts, expectedSeedCounts(includeTaskPolicy));
+  return classifyNeonTestSeedPopulation(counts, expectedSeedCounts(includeTaskPolicy, includeLegacySchools));
 }
 
 async function lockSeedTables(client: Client, includeTaskPolicy: boolean): Promise<void> {
@@ -470,9 +478,13 @@ async function lockSeedTables(client: Client, includeTaskPolicy: boolean): Promi
 
 function expectedSeedCounts(
   includeTaskPolicy: boolean,
+  includeLegacySchools = true,
 ): Readonly<Record<keyof typeof NEON_TEST_SEED_COUNTS, number>> {
   return Object.freeze({
     ...NEON_TEST_SEED_COUNTS,
+    schools: includeLegacySchools ? 3 : 0,
+    school_snapshots: includeLegacySchools ? 1 : 0,
+    school_records: includeLegacySchools ? 3 : 0,
     task_policies: includeTaskPolicy ? NEON_TEST_SEED_COUNTS.task_policies : 0,
     task_rules: includeTaskPolicy ? NEON_TEST_SEED_COUNTS.task_rules : 0,
   });
@@ -685,8 +697,9 @@ async function assertExactSeedContent(
   client: Client,
   fixture: NeonTestManifestFixture,
   includeTaskPolicy: boolean,
+  includeLegacySchools = true,
 ): Promise<void> {
-  if ((await inspectSeedPopulation(client, includeTaskPolicy)) !== "existing") {
+  if ((await inspectSeedPopulation(client, includeTaskPolicy, includeLegacySchools)) !== "existing") {
     throw new NeonTestSeedSafetyError("Neon synthetic seed counts are inconsistent.");
   }
 
@@ -821,35 +834,37 @@ async function assertExactSeedContent(
       field.fieldId, field.valueType, field.visibility, JSON.stringify(field.blockingStages)]);
   }
 
-  for (const school of NEON_TEST_SCHOOLS) {
+  if (includeLegacySchools) {
+    for (const school of NEON_TEST_SCHOOLS) {
+      await assertExactRow(client, `
+        SELECT count(*)::int AS count
+          FROM schools_schools
+         WHERE id = $1 AND organization_id = $2 AND source_school_key = $3
+           AND record_version = 1
+      `, [school.id, NEON_TEST_ORGANIZATION.id, school.sourceSchoolKey]);
+    }
+    const snapshotFileSet = { kind: "env01_synthetic", source: "inline_seed", version: 1 };
     await assertExactRow(client, `
       SELECT count(*)::int AS count
-        FROM schools_schools
-       WHERE id = $1 AND organization_id = $2 AND source_school_key = $3
-         AND record_version = 1
-    `, [school.id, NEON_TEST_ORGANIZATION.id, school.sourceSchoolKey]);
-  }
-  const snapshotFileSet = { kind: "env01_synthetic", source: "inline_seed", version: 1 };
-  await assertExactRow(client, `
-    SELECT count(*)::int AS count
-      FROM schools_snapshots
-     WHERE id = $1 AND organization_id = $2 AND source_release_id = $3
-       AND manifest_sha256 = $4 AND file_set_json = $5::jsonb
-       AND file_set_json->>'kind' = 'env01_synthetic'
-       AND status = 'active' AND record_count = $6
-  `, [NEON_TEST_SCHOOL_SNAPSHOT_ID, NEON_TEST_ORGANIZATION.id,
-    NEON_TEST_SCHOOL_SOURCE_RELEASE_ID, neonTestSchoolSnapshotManifestSha256(),
-    JSON.stringify(snapshotFileSet), NEON_TEST_SCHOOLS.length]);
-  for (const school of NEON_TEST_SCHOOLS) {
-    await assertExactRow(client, `
-      SELECT count(*)::int AS count
-        FROM schools_snapshot_records
-       WHERE id = $1 AND organization_id = $2 AND snapshot_id = $3 AND school_id = $4
-         AND source_school_key = $5 AND fields_json = $6::jsonb
-         AND provenance_json = $7::jsonb AND record_sha256 = $8
-    `, [school.recordId, NEON_TEST_ORGANIZATION.id, NEON_TEST_SCHOOL_SNAPSHOT_ID,
-      school.id, school.sourceSchoolKey, JSON.stringify(school.fields),
-      JSON.stringify(school.provenance), school.recordSha256]);
+        FROM schools_snapshots
+       WHERE id = $1 AND organization_id = $2 AND source_release_id = $3
+         AND manifest_sha256 = $4 AND file_set_json = $5::jsonb
+         AND file_set_json->>'kind' = 'env01_synthetic'
+         AND status = 'active' AND record_count = $6
+    `, [NEON_TEST_SCHOOL_SNAPSHOT_ID, NEON_TEST_ORGANIZATION.id,
+      NEON_TEST_SCHOOL_SOURCE_RELEASE_ID, neonTestSchoolSnapshotManifestSha256(),
+      JSON.stringify(snapshotFileSet), NEON_TEST_SCHOOLS.length]);
+    for (const school of NEON_TEST_SCHOOLS) {
+      await assertExactRow(client, `
+        SELECT count(*)::int AS count
+          FROM schools_snapshot_records
+         WHERE id = $1 AND organization_id = $2 AND snapshot_id = $3 AND school_id = $4
+           AND source_school_key = $5 AND fields_json = $6::jsonb
+           AND provenance_json = $7::jsonb AND record_sha256 = $8
+      `, [school.recordId, NEON_TEST_ORGANIZATION.id, NEON_TEST_SCHOOL_SNAPSHOT_ID,
+        school.id, school.sourceSchoolKey, JSON.stringify(school.fields),
+        JSON.stringify(school.provenance), school.recordSha256]);
+    }
   }
 
   for (const table of PROHIBITED_NEON_TEST_SEED_TABLES) {
@@ -909,11 +924,9 @@ async function runCli(
   environment: RuntimeEnvironment,
 ): Promise<void> {
   const mode = readNeonTestSeedMode(arguments_);
-  const evidence = await seedNeonTestRelease1(
-    readRelease1SyntheticSeedTarget(environment),
-    mode,
-  );
-  process.stdout.write(`${JSON.stringify(evidence, null, 2)}\n`);
+  const target = readRelease1SyntheticSeedTarget(environment);
+  const evidence = await seedNeonTestRelease1(target, mode, { includeLegacySchools: target.ssl !== false });
+  process.stdout.write(`${JSON.stringify({ ...evidence, local_school_seed: target.ssl === false ? "legacy_schools_omitted_directory_seed_follows" : "unchanged" }, null, 2)}\n`);
 }
 
 const isMainModule =

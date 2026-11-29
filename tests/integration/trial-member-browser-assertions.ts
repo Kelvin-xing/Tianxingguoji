@@ -1,10 +1,5 @@
 import {assertTrialNotificationBrowser} from './trial-notification-browser-assertions.ts';
 import {assertTrialEmailBrowser} from "./trial-email-browser-assertions.ts";
-import {assertTrialSchoolReviewUi} from "./trial-school-review-ui-assertions.ts";
-import {assertTrialSchoolReviewHttp} from "./trial-school-review-http-assertions.ts";
-import {assertTrialSchoolChangeForm} from "./trial-school-change-form-assertions.ts";
-import {sha256SchoolValue} from "../../modules/schools/public.ts";
-import {assertTrialProvisionalSchoolBrowser} from "./trial-provisional-school-browser-assertions.ts";
 import {assertTrialReferralSourceHttp} from './trial-referral-source-http-assertions.ts'
 import {assertTrialCrmDeletionHttp} from './trial-crm-deletion-http-assertions.ts'
 import {assertTrialGuardianHttp} from './trial-crm-guardian-http-assertions.ts'
@@ -236,64 +231,10 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     await assertTrialGuardianHttp({page:restricted,request:restrictedContext.request,baseUrl,client,studentId:studentReceipt.student.id,guardianId:studentReceipt.primary_guardian.id})
     await assertTrialCrmDeletionHttp({page:restricted,request:restrictedContext.request,baseUrl,client,studentId:studentReceipt.student.id})
     await assertTrialReferralSourceHttp({page:restricted,request:restrictedContext.request,baseUrl,caseId:createdData.case_id})
-    const schoolDirectoryResponse=await restrictedContext.request.get(`${baseUrl}/api/v1/schools`)
-    assert.equal(schoolDirectoryResponse.status(),200)
-    const firstSchool=(await schoolDirectoryResponse.json()).data.items[0]
-    assert.ok(firstSchool?.school_id)
-    const resolvedSchoolUrl=`${baseUrl}/api/v1/schools/${firstSchool.school_id}/resolved`
-    const schoolResolved=await restrictedContext.request.get(resolvedSchoolUrl)
-    assert.equal(schoolResolved.status(),200)
-    assert.equal((await schoolResolved.json()).data.school_id,firstSchool.school_id)
-    assert.equal((await restrictedContext.request.get(`${baseUrl}/api/v1/schools/${randomUUID()}/resolved`)).status(),404)
-
-    const changeUrl=`${baseUrl}/api/v1/schools/${firstSchool.school_id}/change-requests`
-    const changeBody={field_name:'phone',field_class:'general',base_snapshot_id:firstSchool.base_snapshot_id,
-      base_value_sha256:sha256SchoolValue(firstSchool.fields.phone??null),expected_effective_value_sha256:sha256SchoolValue(firstSchool.fields.phone??null),proposed_value:'Synthetic reviewed phone',reason:'Synthetic supplementary evidence',
-      evidence:{source_url:'https://example.invalid/school',quote:'Synthetic phone evidence'}}
-    const changeOptions={headers:{'idempotency-key':randomUUID()},data:changeBody}
-    const changeResponse=await restrictedContext.request.post(changeUrl,changeOptions)
-    assert.equal(changeResponse.status(),200)
-    const changeReceipt=(await changeResponse.json()).data
-    assert.equal(changeReceipt.status,'submitted')
-    const changeList=await restrictedContext.request.get(changeUrl)
-    assert.equal(changeList.status(),200)
-    assert.ok((await changeList.json()).data.items.some((item:{change_request_id:string})=>item.change_request_id===changeReceipt.change_request_id))
-    assert.deepEqual((await (await restrictedContext.request.post(changeUrl,changeOptions)).json()).data,changeReceipt)
-    assert.equal((await (await restrictedContext.request.get(resolvedSchoolUrl)).json()).data.fields.phone??null,firstSchool.fields.phone??null)
-    assert.equal((await restrictedContext.request.post(changeUrl,{headers:{'idempotency-key':randomUUID()},data:{...changeBody,approved_by_user_id:l1.user_id}})).status(),400)
-    assert.equal((await restrictedContext.request.post(changeUrl,{headers:{'idempotency-key':randomUUID()},data:{...changeBody,base_value_sha256:'a'.repeat(64)}})).status(),409)
-    assert.equal((await restrictedContext.request.post(changeUrl,{headers:{'idempotency-key':randomUUID()},data:{...changeBody,expected_effective_value_sha256:'b'.repeat(64)}})).status(),409)
-    assert.equal((await restrictedContext.request.post(changeUrl,{headers:{'idempotency-key':randomUUID()},data:{...changeBody,expected_effective_value_sha256:undefined}})).status(),422)
-    await restricted.goto(`${baseUrl}/schools/${firstSchool.school_id}`)
-    for (const heading of ['基礎資料','招生資料','待處理更新','更新履歷']) await restricted.getByRole('heading',{name:heading,exact:true}).waitFor()
-    assert.equal(await restricted.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true)
-    await restricted.getByRole('region',{name:'待處理更新',exact:true}).getByText('申請值：Synthetic reviewed phone',{exact:true}).waitFor()
-    await restricted.getByRole('region',{name:'更新履歷',exact:true}).getByText('目前沒有已處理的人工變更紀錄。',{exact:true}).waitFor()
-    await restricted.screenshot({path:'/tmp/access-trial-school-detail-mobile.png',fullPage:true})
-    await restricted.route(changeUrl,route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({api_version:'v1',request_id:'school-history-denied',error:{code:'FORBIDDEN',message:'Denied',retryable:false}})}))
-    await restricted.getByRole('button',{name:'重新載入學校資料',exact:true}).click()
-    await restricted.getByText('登入狀態或學校存取權限已變更，請重新登入或聯絡管理員。',{exact:true}).waitFor()
-    assert.equal(await restricted.getByRole('region',{name:'待處理更新',exact:true}).count(),0)
-    await restricted.unroute(changeUrl)
-    await assertTrialSchoolChangeForm(restricted,baseUrl,firstSchool.school_id)
-    const provisionalUrl=`${baseUrl}/api/v1/schools/provisionals`
-    const provisionalCommand={headers:{'idempotency-key':randomUUID()},data:{school_name_zh:'合成待验证学校'}}
-    const provisionalResponse=await restrictedContext.request.post(provisionalUrl,provisionalCommand)
-    assert.equal(provisionalResponse.status(),200)
-    const provisional=(await provisionalResponse.json()).data
-    assert.equal(provisional.status,'provisional')
-    assert.equal(provisional.record_version,1)
-    const provisionalReplay=await restrictedContext.request.post(provisionalUrl,provisionalCommand)
-    assert.equal(provisionalReplay.status(),200)
-    assert.deepEqual((await provisionalReplay.json()).data,provisional)
-    const provisionalList=await restrictedContext.request.get(provisionalUrl)
-    assert.equal(provisionalList.status(),200)
-    assert.ok((await provisionalList.json()).data.items.some((item:{school_id:string})=>item.school_id===provisional.school_id))
-    assert.equal((await restrictedContext.request.post(provisionalUrl,{headers:{'idempotency-key':randomUUID()},data:{school_name_zh:' '}})).status(),422)
-    assert.equal((await restrictedContext.request.post(provisionalUrl,{headers:{'idempotency-key':randomUUID()},data:{school_name_en:'Synthetic',status:'verified'}})).status(),400)
-    assert.equal((await restrictedContext.request.post(provisionalUrl,{...provisionalCommand,data:{school_name_zh:'变更名称'}})).status(),409)
-
-    await assertTrialProvisionalSchoolBrowser(restricted,baseUrl)
+    for (const path of ['/schools', '/admin/schools', '/admin/crawler', '/selector', '/dashboard']) {
+      assert.equal((await restrictedContext.request.get(`${baseUrl}${path}`)).status(), 404);
+    }
+    assert.equal((await restrictedContext.request.get(`${baseUrl}/api/v1/school-directory`)).status(), 200);
     const submittedBody = created.request().postDataJSON()
     const l2Context = await browser.newContext()
     const l2Page = await l2Context.newPage()
@@ -337,14 +278,6 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
       headers: { 'idempotency-key': `denied-case-${randomBytes(8).toString('hex')}` },
       data: { ...submittedBody, business_category: 'local_school' },
     })).status(),403)
-    assert.equal((await l2Context.request.get(resolvedSchoolUrl)).status(),200)
-    assert.equal((await l2Context.request.post(provisionalUrl,{headers:{'idempotency-key':randomUUID()},data:{school_name_en:'Synthetic L2 school'}})).status(),200)
-    const l2SchoolChange=await l2Context.request.post(changeUrl,{headers:{'idempotency-key':randomUUID()},data:changeBody})
-    assert.equal(l2SchoolChange.status(),200)
-    const l2SchoolChangeId=(await l2SchoolChange.json()).data.change_request_id
-    assert.equal((await l2Context.request.post(changeUrl,{headers:{'idempotency-key':randomUUID()},data:{...changeBody,field_name:'district',base_value_sha256:sha256SchoolValue(firstSchool.fields.district),proposed_value:'Replacement'}})).status(),403)
-    await assertTrialSchoolReviewHttp({baseUrl,schoolId:firstSchool.school_id,l1ChangeId:changeReceipt.change_request_id,l2ChangeId:l2SchoolChangeId,founder:rootContext.request,l1:restrictedContext.request,l2:l2Context.request})
-    await assertTrialSchoolReviewUi({page:restricted,l2Page,founder:rootContext.request,baseUrl,schoolId:firstSchool.school_id})
     await assertTrialEmailBrowser({page,l1Page:restricted,l2:l2Context.request,baseUrl})
     await rootContext.close()
     await restrictedContext.close()
@@ -358,15 +291,6 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     await Promise.all([l3Page.waitForURL('**/today'),l3Page.getByRole('button',{ name:'登入工作台',exact:true }).click()])
     await assertTrialNotificationBrowser({client,page:l3Page,baseUrl,organizationId:NEON_TEST_ORGANIZATION.id,userId:l3.user_id,otherUserId:l1.user_id})
     assert.equal((await l3Context.request.get(`${baseUrl}/api/v1/cases/${createdData.case_id}/assessment`)).status(),403)
-    assert.equal((await l3Context.request.get(`${baseUrl}/api/v1/schools`)).status(),403)
-    assert.equal((await l3Context.request.get(resolvedSchoolUrl)).status(),403)
-    assert.equal((await l3Context.request.get(provisionalUrl)).status(),403)
-    assert.equal((await l3Context.request.post(provisionalUrl,{headers:{'idempotency-key':randomUUID()},data:{school_name_en:'Denied school'}})).status(),403)
-    process.stdout.write(JSON.stringify({trial_school_provisionals_http:'pass',minimal:'name_only',l1:'create_list_replay',l2:'create',l3:'403',invalid:'422',injected:'400',changed_replay:'409'})+'\n')
-    assert.equal((await l3Context.request.get(changeUrl)).status(),403)
-    assert.equal((await l3Context.request.post(changeUrl,{headers:{'idempotency-key':randomUUID()},data:changeBody})).status(),403)
-    process.stdout.write(JSON.stringify({trial_school_change_http:'pass',l1:'submit_replay_no_effective_change',l2:'supplement_only',l3:'403',stale:'409',injected_reviewer:'400'})+'\n')
-    process.stdout.write(JSON.stringify({trial_school_reads_http:'pass',l1:'directory_and_resolved',l2:'resolved',l3:'403',missing:'404'})+'\n')
 
     assert.equal((await l3Context.request.get(`${baseUrl}/api/v1/students`)).status(),403)
     await l3Page.goto(`${baseUrl}/tasks/${trialTaskId}`)

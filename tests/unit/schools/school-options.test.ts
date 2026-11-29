@@ -71,15 +71,11 @@ test("school options repository reads only persisted current immutable pins", as
   const result = await repository.list({ organizationId:IDS.organization,
     actorUserId:IDS.actor,query:"Synthetic",limit:25,cursor:null });
   assert.deepEqual(result.items,[{ schoolId:IDS.school,displayName:"Synthetic School",
-    resolvedRevisionId:IDS.revision,resolutionSha256:HASH }]);
+    isClosed:false,resolvedRevisionId:IDS.revision,resolutionSha256:HASH }]);
   const sql = queries[0]?.text ?? "";
-  assert.match(sql,/schools_snapshots[\s\S]+status='active'/);
-  assert.match(sql,/schools_overlay_revisions[\s\S]+status='approved'/);
-  assert.match(sql,/schools_resolved_revisions/);
-  assert.match(sql,/schools_snapshot_records AS record/);
-  assert.match(sql,/record\.source_school_key/);
-  assert.doesNotMatch(sql,/school\.source_school_key/);
-  assert.match(sql,/overlay_revision_id IS NOT DISTINCT FROM current_overlay\.id/);
+  assert.match(sql,/schools_directory_reference_options\(\)/);
+  assert.doesNotMatch(sql,/schools_snapshots|schools_overlay_revisions|schools_resolved_revisions|schools_snapshot_records/);
+  assert.doesNotMatch(sql,/WHERE[^;]*is_closed\s*=\s*false/i);
   assert.doesNotMatch(sql,/\b(?:INSERT|UPDATE|DELETE|MERGE)\b/i);
   assert.deepEqual(queries[0]?.values,[IDS.organization,"Synthetic",null,null,26]);
   assert.equal(contexts[0]?.actorUserId,IDS.actor);

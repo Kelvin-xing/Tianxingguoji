@@ -1,3 +1,5 @@
+import { DirectoryStructureStore } from "../../modules/schools/server.ts";
+import { DIRECTORY_CAMPUS_FIELDS } from "../../modules/schools/public.ts";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
@@ -68,6 +70,7 @@ export async function seedLocalTrialDemo(): Promise<Readonly<{ principals: numbe
     ]);
     await seedTrialPrincipals(client, LOCAL_TRIAL_DEMO_FOUNDER.userId);
     await seedCasesAndTasks(client);
+    await seedDirectorySchools(client);
     await client.query("SET CONSTRAINTS ALL IMMEDIATE");
     const counts = await verifySeed(client);
     await client.query("COMMIT");
@@ -78,6 +81,27 @@ export async function seedLocalTrialDemo(): Promise<Readonly<{ principals: numbe
   } finally {
     await client.end();
   }
+}
+
+/** Only fresh local synthetic schools; no legacy source or identity mapping. */
+async function seedDirectorySchools(client: Client): Promise<void> {
+  const store = new DirectoryStructureStore(client);
+  await store.context({ organizationId: LOCAL_TRIAL_DEMO_ORGANIZATION.id,
+    actorId: LOCAL_TRIAL_DEMO_FOUNDER.userId, source: { kind: "local-synthetic-seed" },
+    occurredAt: new Date().toISOString() });
+  for (let number = 1; number <= 5; number += 1) {
+    const id = `51000000-0000-4000-8000-00000000950${number}`;
+    const campusId = `51000000-0000-4000-8000-00000000960${number}`;
+    const existing = await client.query("SELECT id FROM schools_directory_schools WHERE id=$1", [id]);
+    if (existing.rowCount === 0) {
+      await store.create({ id, organizationId: LOCAL_TRIAL_DEMO_ORGANIZATION.id,
+        edbNumber: null, origin: "manual", campusId, campusOrigin: "manual",
+        fields: { school_name_zh: `合成目录学校${number}`, school_name_en: `Synthetic Directory School ${number}` },
+        campusFields: {}, sharedFields: DIRECTORY_CAMPUS_FIELDS });
+    }
+  }
+  const count = await client.query("SELECT count(*)::int AS n FROM schools_directory_schools WHERE id::text LIKE '51000000-0000-4000-8000-00000000950%'");
+  if (count.rows[0]?.n !== 5) throw new LocalTrialDemoSeedSafetyError("Local directory seed is incomplete.");
 }
 
 async function seedTrialPrincipals(client: Client, founderUserId: string): Promise<void> {
