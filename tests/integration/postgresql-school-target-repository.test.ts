@@ -88,15 +88,12 @@ test("returns at most the first three untargeted school options after stable sor
   const database = new ScriptedAdapter([
     rows([caseRow("background_collection")]),
     rows([targetRow(targeted)]),
+    rows([targeted, alphaLater, charlie, bravo, alphaEarlier].map(({ view }) => ({
+      school_id: view.schoolId, fields_json: view.fields,
+      resolution_sha256: view.resolutionSha256,
+    }))),
   ]);
-  const schools = new ScriptedSchools([
-    targeted,
-    alphaLater,
-    charlie,
-    bravo,
-    alphaEarlier,
-  ]);
-  const repository = new PostgresqlSchoolTargetRepository(database, schools);
+  const repository = new PostgresqlSchoolTargetRepository(database);
 
   const workspace = await repository.readSchoolTargetWorkspace({
     organizationId: ids.organization,
@@ -109,6 +106,8 @@ test("returns at most the first three untargeted school options after stable sor
     workspace.schoolOptions.map(({ schoolId }) => schoolId),
     [alphaEarlier.view.schoolId, alphaLater.view.schoolId, bravo.view.schoolId],
   );
+  assert.match(database.statements.at(-1)!, /schools_directory_reference_options\(\)/);
+  assert.doesNotMatch(database.statements.at(-1)!, /schools_resolved_revisions|schools_snapshots/);
 });
 
 test("fails closed before school resolution when the Case stage is not allowed", async () => {

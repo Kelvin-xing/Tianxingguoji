@@ -136,7 +136,7 @@ test("DOC-02 permanent browser gate owns real dependencies without committing a 
   assert.match(browser, /const ORGANIZATION_ID = NEON_TEST_ORGANIZATION\.id/);
   assert.match(browser, /LOCAL_SYNTHETIC_DOCUMENT_WORKER_CONTEXT_ID: WORKER_CONTEXT_ID/);
   assert.match(browser, /waitForProcessLog\(worker, WORKER_READY_MARKER, "document_worker"\)/);
-  assert.match(browser, /assert\.equal\(build\.files\.length, 36\)/);
+  assert.match(browser, /assert\.equal\(build\.files\.length, ONE_ROLE_SOURCE_COUNT \+ 1\)/);
   for (const evidence of [
     "validation_zero_post", "uncertain_retry_same_key", "changed_file_rotates_key",
     "synchronous_double_post_count", "version_changed_post_request_started",
@@ -472,7 +472,9 @@ test("DOC-02 permanent browser gate owns real dependencies without committing a 
     "context_closed", "worker_stopped", "dev_stopped", "app_removed", "profile_removed",
     "postgres_removed", "localstack_removed", "clamav_removed", "queues_and_objects_removed", "volume_removed",
   ]) assert.match(browser, new RegExp(cleanup));
-  assert.match(packageSource, /"test:doc-02-dev-browser": "node --conditions=react-server --test tests\/integration\/doc-02-document-upload-scan-download-dev-browser\.test\.ts"/);
+  // 34761df retired this external-dependency browser gate from package scripts.
+  assert.equal(Object.hasOwn(JSON.parse(packageSource).scripts, "test:doc-02-dev-browser"), false);
+  assert.match(browser, /test\.skip\(/);
 });
 
 async function source(path: string): Promise<string> {

@@ -12,8 +12,9 @@ test('duplicate review entry and commands use capabilities only', async () => {
     readFile(reviewPath, 'utf8'),
     readFile(directoryPath, 'utf8'),
   ])
-  assert.match(directory, /students\.duplicates\.review/)
-  assert.match(directory, /href="\/students\/duplicates"/)
+  // BR-020/BR-021: Release 1 has warnings, not a manual merge entry.
+  assert.doesNotMatch(directory, /students\.duplicates\.review/)
+  assert.doesNotMatch(directory, /href="\/students\/duplicates"/)
   assert.match(queue, /students\.duplicates\.review/)
   assert.match(review, /students\.duplicates\.review/)
   assert.match(review, /students\.duplicates\.merge/)
@@ -63,7 +64,7 @@ test('merge and correction preserve history, use synchronous locks and authorita
   assert.match(source, /finally \{[\s\S]*?mergeLock\.current = false/)
   assert.match(source, /finally \{[\s\S]*?correctionLock\.current = false/)
   assert.ok((source.match(/await getDuplicateCandidate\(/g) ?? []).length >= 3)
-  assert.match(source, /UUID、原始欄位和歷史紀錄都會保留/)
+  assert.match(source, /來源資料、原始欄位和歷史紀錄都會保留/)
   assert.match(source, /不會刪除任何學生、監護人、關係或案件/)
   assert.match(source, /已更正/)
 })

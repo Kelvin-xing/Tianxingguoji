@@ -4,11 +4,11 @@ import test from "node:test";
 
 const root = new URL("../../../", import.meta.url);
 
-test("Document routes use authoritative components and Case detail mounts the panel", async () => {
+test("Document routes use authoritative components and Case documents subpage mounts the panel", async () => {
   const [directoryPage, directory, casePage] = await Promise.all([
     source("app/(erp)/documents/page.tsx"),
     source("components/documents/DocumentsDirectory.tsx"),
-    source("app/(erp)/cases/[caseId]/page.tsx"),
+    source("app/(erp)/cases/[caseId]/documents/page.tsx"),
   ]);
   assert.match(directoryPage, /<DocumentsDirectory \/>/);
   assert.match(casePage, /<CaseDocumentsPanel caseId=\{caseId\} \/>/);

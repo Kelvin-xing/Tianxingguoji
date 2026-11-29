@@ -266,7 +266,9 @@
     "schoolColumn": "School",
     "statusColumn": "Status",
     "taskColumn": "Task",
-    "actionsColumn": "Available actions"
+    "actionsColumn": "Available actions",
+    "referencePending": "School details will be pinned after submission",
+    "referenceFixed": "School details are pinned"
   },
   "studentUi": {
     "sections": "Student sections",
@@ -337,5 +339,10 @@
     "timeFuture": "Guardian confirmation cannot be in the future.",
     "timeInvalid": "Enter a valid confirmation time.",
     "noTask": "No task created"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "detail": "This page does not exist or has been removed.",
+    "home": "Back to home"
   }
 }

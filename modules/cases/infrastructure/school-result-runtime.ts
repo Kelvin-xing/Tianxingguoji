@@ -1,4 +1,4 @@
-import 'server-only';
+import "server-only";
 import { randomUUID } from 'node:crypto';
 import { evaluateTrialAccess, type K12BusinessCategory } from '../../access/public.ts';
 import { loadTrialPrincipal } from '../../access/server.ts';

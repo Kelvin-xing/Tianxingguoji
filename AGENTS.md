@@ -167,6 +167,8 @@ pnpm local:down                    # 停止
 
 **测试选择**：`package.json` 里有 90 多个 `test:*` 脚本，命名规则是 `test:<票据>-dev-http`（后端链路）和 `test:<票据>-dev-browser`（浏览器流程）。执行前先用 `node -e` 或直接查看 `package.json`，确认该脚本指向的测试文件确实覆盖本次票据——现有脚本中有若干条指向其他票据的测试文件（例如多个 `test:crm-0X-dev-http` 都指向 `crm-student-create-dev-http.test.ts`），照名字取用会得出虚假的"通过"。发现这类不匹配时，在交接中报告，不要默默改脚本。
 
+- 凡改动应用代码的票，除票据点名的测试外，必须运行 `tests/architecture` 全部，以及直接引用被改文件或被改数据表的 `tests/integration`、`tests/migration`、`tests/contract` 测试；报告“无新增失败”时须写明对比的起点提交和完整命令，未运行的范围列入 `not_run`。
+
 分范围要求：
 
 - **后端／API**：用真实本地适配器和 PostgreSQL 链路，覆盖适用的允许、拒绝、无效、冲突、不可用、回滚和组织范围限制结果，遵守第 2 节单一机构边界。

@@ -707,3 +707,17 @@
 
 .ui-standard .ui-preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ui-standard .ui-card-title { font-size: 19px; font-weight: 700; }
+
+/* Keep a choice title and its secondary explanation on separate lines. */
+.ui-choice-copy {
+  min-height:3.8em;
+  align-content:start;
+  display:grid;
+  gap:4px;
+  min-width:0;
+  overflow-wrap:anywhere
+}
+.ui-choice-copy small {
+  font-size:14px;
+  color:var(--ui-muted)
+}

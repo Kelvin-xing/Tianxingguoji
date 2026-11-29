@@ -22,6 +22,7 @@ interface CandidateListWorkspaceProps {
     readonly canReviewCandidateLists: boolean;
 }
 export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initialCaseStage, initialWorkflowStatus, selectionReady, canManageCandidateLists, canReviewCandidateLists, }: CandidateListWorkspaceProps) {
+    const { t } = useTranslation();
     const router = useRouter();
     const [editing, setEditing] = useState(false);
     const mounted = useRef(false);
@@ -265,24 +266,32 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
             {schoolState === "ready" && schools.length === 0 ? (<div className="ui-empty mt-3">目前沒有可選學校。</div>) : (<div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto" role="group" aria-label="候選學校">
                 {filteredSchools.map((school) => {
                     const selected = selectedSchoolIds.includes(school.school_id);
-                    const deadline = applicationDeadlines[school.school_id] ?? "";
-                    const overdue = applicationDeadlineRisks[school.school_id] === true;
-                    return (<div key={school.school_id} className="min-w-0">
-                      <label className={`ui-choice-card ${selected ? "selected" : ""}`}>
+                    return (
+                      <label key={school.school_id} className={`ui-choice-card ${selected ? "selected" : ""}`}>
                         <FieldInput type="checkbox" checked={selected} disabled={creating || (!selected && selectedSchoolIds.length >= 50)} onChange={() => toggleSchool(school.school_id)}/>
-                        <span className="selection-mark" aria-hidden="true"/>
-                        <span className="min-w-0"><strong>{school.display_name}{school.is_closed ? " · 已停辦" : ""}</strong><small>學校資料版本已固定</small></span>
+                        <span className="ui-choice-copy">
+                          <strong>{school.display_name}{school.is_closed ? " · 已停辦" : ""}</strong>
+                          {selected && <small>{t("caseUi.referencePending")}</small>}
+                        </span>
                       </label>
-                      {selected ? (<label className="mt-2 block ui-muted font-medium" htmlFor={`application-deadline-${school.school_id}`}>
-                          申請截止時間
-                          <FieldInput id={`application-deadline-${school.school_id}`} type="datetime-local" className="ui-control mt-1 w-full" value={deadline} required disabled={creating} aria-describedby={overdue ? `application-deadline-risk-${school.school_id}` : undefined} onChange={(event) => setApplicationDeadline(school.school_id, event.target.value)} onInput={(event) => setApplicationDeadline(school.school_id, event.currentTarget.value)} onBlur={(event) => setApplicationDeadline(school.school_id, event.currentTarget.value)}/>
-                          {overdue ? (<span id={`application-deadline-risk-${school.school_id}`} className="mt-1 block">
-                              已逾期風險
-                            </span>) : null}
-                        </label>) : null}
-                    </div>);
+                    );
                 })}
               </div>)}
+            {selectedSchoolIds.length > 0 && (
+              <div className="ui-inset ui-stack mt-4">
+                {schools.filter(school => selectedSchoolIds.includes(school.school_id)).map(school => {
+                  const deadline = applicationDeadlines[school.school_id] ?? "";
+                  const overdue = applicationDeadlineRisks[school.school_id] === true;
+                  return (
+                    <label key={school.school_id} className="ui-muted font-medium" htmlFor={`application-deadline-${school.school_id}`}>
+                      {school.display_name} · 申請截止時間
+                      <FieldInput id={`application-deadline-${school.school_id}`} type="datetime-local" className="ui-control mt-1 w-full" value={deadline} required disabled={creating} aria-describedby={overdue ? `application-deadline-risk-${school.school_id}` : undefined} onChange={(event) => setApplicationDeadline(school.school_id, event.target.value)} onInput={(event) => setApplicationDeadline(school.school_id, event.currentTarget.value)} onBlur={(event) => setApplicationDeadline(school.school_id, event.currentTarget.value)}/>
+                      {overdue && <span id={`application-deadline-risk-${school.school_id}`} className="mt-1 block">已逾期風險</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
           <div className="flex justify-end">
             <Button type="submit" className="justify-center min-w-36" disabled={creating || !selectedDeadlinesValid || changeSummary.trim().length < 1} variant="primary">
@@ -331,6 +340,9 @@ function CandidateListVersionView({ version, caseId, caseRecordVersion, schoolNa
             <span className="ui-muted tabular-nums mt-0.5">{item.ordinal}.</span>
             <span className="min-w-0 break-words">
               <span className="block">{item.school_name ?? `學校 ${item.school_id}`}{item.is_closed ? " · 已停辦" : ""}</span>
+              {item.pinned_resolved_revision_id && item.pinned_resolution_sha256 && (
+                <FixedSchoolReferenceLabel />
+              )}
               <span className="mt-1 block ui-muted">
                 截止：{item.application_deadline ? formatDateTime(item.application_deadline) : "未記錄（歷史版本）"}
               </span>
@@ -558,4 +570,9 @@ function toLocalDateTime(value: Date): string {
 }
 function validLocalDateTime(value: string | undefined): boolean {
     return typeof value === "string" && value.length > 0 && Number.isFinite(new Date(value).valueOf());
+}
+
+function FixedSchoolReferenceLabel() {
+  const { t } = useTranslation();
+  return <small className="block ui-muted">{t("caseUi.referenceFixed")}</small>;
 }
