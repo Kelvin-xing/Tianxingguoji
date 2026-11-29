@@ -1,6 +1,7 @@
 import type { TenantTransaction } from "../../shared/server.ts";
 
 export interface CasesPortalCaseFacts {
+  readonly businessCategory?: "international_school" | "local_school" | null;
   readonly studentId: string;
   readonly primaryUserId: string;
   readonly workflowStatus: string;

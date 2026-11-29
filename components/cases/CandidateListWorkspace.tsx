@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "react-i18next";
+import { guardianConfirmationDefault, guardianConfirmationTimeError } from "./guardian-confirmation-time";
 import { Button, Card, TextArea, FieldInput, FieldSelect } from "@/components/ui/standard";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -407,7 +409,10 @@ function GuardianDecisionForm({ version, caseId, caseRecordVersion, guardians, o
     const [relationshipId, setRelationshipId] = useState(guardians[0]?.guardian_relationship_id ?? "");
     const [decision, setDecision] = useState<GuardianDecision>("confirmed");
     const [channel, setChannel] = useState<GuardianChannel>("phone");
-    const [decidedAt, setDecidedAt] = useState(() => toLocalDateTime(new Date()));
+    const { t } = useTranslation();
+    const approvedAt = version.founder_approval!.decided_at;
+    const [decidedAt, setDecidedAt] = useState(() => guardianConfirmationDefault(approvedAt));
+    const [timeError, setTimeError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
     const founderHash = version.founder_approval?.decision_sha256 ?? null;
     const selectedGuardian = guardians.find((guardian) => guardian.guardian_relationship_id === relationshipId);
@@ -415,9 +420,10 @@ function GuardianDecisionForm({ version, caseId, caseRecordVersion, guardians, o
         event.preventDefault();
         if (pending || !selectedGuardian || founderHash === null)
             return;
+        const error = guardianConfirmationTimeError(decidedAt, approvedAt);
+        setTimeError(error);
+        if (error) return;
         const timestamp = new Date(decidedAt);
-        if (!Number.isFinite(timestamp.valueOf()) || timestamp.valueOf() > Date.now())
-            return;
         const input = {
             bound_founder_decision_sha256: founderHash,
             channel,
@@ -461,7 +467,7 @@ function GuardianDecisionForm({ version, caseId, caseRecordVersion, guardians, o
         </label>
         <label className="block text-sm font-medium" htmlFor={`guardian-decided-at-${version.id}`}>
           確認時間
-          <FieldInput id={`guardian-decided-at-${version.id}`} type="datetime-local" className="ui-control mt-1 w-full" value={decidedAt} max={toLocalDateTime(new Date())} required disabled={pending} onChange={(event) => setDecidedAt(event.target.value)} onInput={(event) => setDecidedAt(event.currentTarget.value)} onBlur={(event) => setDecidedAt(event.currentTarget.value)}/>
+          <FieldInput id={`guardian-decided-at-${version.id}`} type="datetime-local" className="ui-control mt-1 w-full" value={decidedAt} step="0.001" aria-describedby={`guardian-time-error-${version.id}`} required disabled={pending} onChange={(event) => setDecidedAt(event.target.value)} onInput={(event) => setDecidedAt(event.currentTarget.value)} onBlur={(event) => setDecidedAt(event.currentTarget.value)}/>
         </label>
         <fieldset disabled={pending}>
           <legend className="text-sm font-medium">決定</legend>
@@ -471,6 +477,7 @@ function GuardianDecisionForm({ version, caseId, caseRecordVersion, guardians, o
           </div>
         </fieldset>
       </div>
+      <div id={`guardian-time-error-${version.id}`} role="alert">{timeError ? t(timeError) : null}</div>
       <div className="flex justify-end"><Button type="submit" className="justify-center min-w-32" disabled={pending || !selectedGuardian || !decidedAt} variant="primary"><Icon name={pending ? "clock" : "check"} size={15}/>{pending ? "提交中…" : "儲存確認"}</Button></div>
     </form>);
 }

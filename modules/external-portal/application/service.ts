@@ -336,7 +336,7 @@ function assertInternalInput(input: PortalGrantCommandInput): void {
 
 function assertGrantCommandActor(actor: PortalInternalCommandActor, operation: "issue" | "reissue" | "revoke"): void {
   if (!actor.workspaceCapabilities.includes("cases.workflow.manage")) throw new PortalPolicyError("PORTAL_ISSUER_UNAUTHORIZED");
-  const isAdvisor = actor.roles.some((role) => role === "advisor");
+  const isAdvisor = actor.roles.some((role) => role === "advisor" || role === "l1" || role === "l2");
   const isFounder = actor.roles.some((role) => role === "founder");
   if ((operation === "issue" || operation === "reissue") && !isAdvisor) throw new PortalPolicyError("PORTAL_ISSUER_UNAUTHORIZED");
   if (operation === "revoke" && !isAdvisor && !isFounder) throw new PortalPolicyError("PORTAL_ISSUER_UNAUTHORIZED");

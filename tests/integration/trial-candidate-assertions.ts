@@ -93,6 +93,7 @@ export async function assertTrialCandidates(client: Client, runner: TenantTransa
     const confirmation = { actor:restricted,caseId,versionId:submitted.id,expectedListRecordVersion:3,expectedCaseRecordVersion:2,
       guardianId:student.guardianId,guardianRelationshipId:student.relationshipId,decision:"confirmed" as const,
       channel:"phone" as const,guardianDecidedAt:new Date().toISOString(),boundFounderDecisionSha256:approved.founderDecisionSha256!,...keys() };
+    await assert.rejects(candidates.recordGuardianDecision({...confirmation, guardianDecidedAt:"2020-01-01T00:00:00Z",...keys()}),rejected("CANDIDATE_LIST_INVALID"));
     const confirmed = await candidates.recordGuardianDecision(confirmation);
     assert.equal(confirmed.recordVersion,4);
     assert.deepEqual(await candidates.recordGuardianDecision(confirmation),confirmed);

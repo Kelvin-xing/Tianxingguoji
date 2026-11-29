@@ -7,7 +7,7 @@ export class PostgreSqlCasesPortalReadAdapter implements CasesPortalReadPort {
   async readCaseFacts(transaction: TenantTransaction, input: { organizationId: string; serviceCaseId: string }): Promise<CasesPortalCaseFacts | null> {
     const result = await transaction.query<CasesPortalCaseFacts>({
       text: `SELECT student_id AS "studentId", primary_user_id AS "primaryUserId", COALESCE(workflow_status,'active') AS "workflowStatus",
-        stage, updated_at::text AS "updatedAt"
+        business_category AS "businessCategory", stage, updated_at::text AS "updatedAt"
         FROM cases_service_cases WHERE id=$1 AND organization_id=$2`,
       values: [input.serviceCaseId, input.organizationId],
     });

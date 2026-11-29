@@ -140,6 +140,15 @@ export class PostgresqlCandidateListRepository implements CandidateListRepositor
           }
         },
         execute: async (transaction) => {
+          if (command.operation === "cases.candidate_list.guardian_decision" && "guardianDecidedAt" in input) {
+            const chronology = await transaction.query<{ valid: boolean }>({
+              text: `SELECT $3::timestamptz >= founder_decided_at AS valid
+                FROM cases_candidate_school_list_versions
+                WHERE id=$1 AND service_case_id=$2 FOR UPDATE`,
+              values: [input.versionId, input.caseId, input.guardianDecidedAt],
+            });
+            if (chronology.rows[0]?.valid !== true) throw new CandidateListError("CANDIDATE_LIST_INVALID");
+          }
           const response = await transaction.query<CommandRow>({
             text: command.sql, values: command.values,
           });
