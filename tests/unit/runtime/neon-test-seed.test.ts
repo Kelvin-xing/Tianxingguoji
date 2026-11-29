@@ -17,6 +17,7 @@ import {
   PROHIBITED_NEON_TEST_SEED_TABLES,
   classifyNeonTestSeedPopulation,
   createNeonTestSeedEvidence,
+  seedNeonTestRelease1,
   readNeonTestSeedMode,
   readNeonTestSeedTarget,
   readRelease1SyntheticSeedTarget,
@@ -283,3 +284,21 @@ function zeroSeedCounts(): Record<keyof typeof NEON_TEST_SEED_COUNTS, number> {
     Object.keys(NEON_TEST_SEED_COUNTS).map((name) => [name, 0]),
   ) as Record<keyof typeof NEON_TEST_SEED_COUNTS, number>;
 }
+
+
+test("directory-only seed rejects remote targets before any connection", async () => {
+  await assert.rejects(seedNeonTestRelease1(readNeonTestSeedTarget(validEnvironment()), "apply", {
+    includeLegacySchools: false,
+  }), /restricted to local loopback/);
+});
+
+test("local exit seed evidence reports zero legacy school rows and no applied snapshot", () => {
+  const evidence = createNeonTestSeedEvidence("apply", "a".repeat(64), 89, {
+    manifestContentSha256: "b".repeat(64), schoolSnapshotManifestSha256: "c".repeat(64),
+  }, "local-loopback", false);
+  assert.equal(evidence.seed.rows.schools, 0);
+  assert.equal(evidence.seed.rows.school_snapshots, 0);
+  assert.equal(evidence.seed.rows.school_records, 0);
+  assert.equal(evidence.seed.school_snapshot_manifest_sha256, null);
+  assert.equal(evidence.seed.rows.students, NEON_TEST_SEED_COUNTS.students);
+});
