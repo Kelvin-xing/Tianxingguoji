@@ -18,17 +18,19 @@ test('website comparison ignores only the three approved differences', () => {
   assert.equal(directoryValuesEqual('profile_url', 'http://synthetic.invalid', 'https://synthetic.invalid'), false);
   assert.equal(directoryValuesEqual('phone', '555 1', '5551'), false);
 });
-test('new directory capability is additive for active trial levels; old capabilities and navigation stay unchanged', () => {
+test('new directory capability is additive for active trial levels; existing capabilities stay unchanged and school navigation uses directory access', () => {
   for (const level of ['founder', 'l1', 'l2', 'l3'] as const) {
     const principal = { level, active: true } as TrialPrincipal;
     const caps = trialWorkspaceCapabilities(principal);
     assert.ok(caps.includes('school_directory.manage'));
-    if (level !== 'founder') assert.deepEqual(caps.filter(c => c !== 'school_directory.manage'), workspaceCapabilitiesForRole(level));
+    if (level !== 'founder') assert.deepEqual(caps.filter(c => c !== 'school_directory.manage'),
+      level === 'l3' ? [...workspaceCapabilitiesForRole(level), 'today.read'] : workspaceCapabilitiesForRole(level));
     assert.deepEqual(trialWorkspaceCapabilities({ ...principal, active: false }), []);
-    assert.ok(!visibleWorkspaceNavigation(caps).some(n => n.href === '/school-directory'));
+    assert.ok(visibleWorkspaceNavigation(caps).some(n => n.href === '/school-directory'));
+    assert.ok(!visibleWorkspaceNavigation(caps).some(n => n.href === '/schools'));
   }
   for (const n of WORKSPACE_NAVIGATION) assert.equal(capabilityForPath(n.href), n.capability);
-  assert.equal(capabilityForPath('/schools/example'), 'schools.read');
+  assert.equal(capabilityForPath('/schools/example'), null);
   assert.equal(capabilityForPath('/selector'), null);
   assert.equal(capabilityForPath('/school-directory'), 'school_directory.manage');
   assert.equal(capabilityForPath('/school-directory-other'), null);

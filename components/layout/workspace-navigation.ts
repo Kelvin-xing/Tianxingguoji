@@ -24,7 +24,7 @@ export const WORKSPACE_NAVIGATION = Object.freeze([
   { href: "/today", labelKey: "nav.today", icon: "layout-dashboard", capability: "today.read", exact: true },
   { href: "/cases", labelKey: "nav.cases", icon: "briefcase", capability: "cases.read" },
   { href: "/students", labelKey: "nav.studentsAndGuardians", icon: "users", capability: "students.read" },
-  { href: "/schools", labelKey: "nav.schoolData", icon: "book-open", capability: "schools.read" },
+  { href: "/school-directory", labelKey: "nav.schoolData", icon: "book-open", capability: "school_directory.manage" },
   { href: "/tasks", labelKey: "nav.tasks", icon: "clipboard", capability: "tasks.read" },
   { href: "/documents", labelKey: "nav.documents", icon: "file-text", capability: "documents.read" },
   { href: "/audit", labelKey: "nav.audit", icon: "activity", capability: "audit.read" },

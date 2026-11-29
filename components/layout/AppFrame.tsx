@@ -24,7 +24,7 @@ type AuthState =
   | { readonly status: 'unauthenticated' }
   | { readonly status: 'unavailable'; readonly requestId: string | null }
 
-const EXCLUDED_INTERNAL_PREFIXES = ['/platform/billing', '/admin/crawler']
+const EXCLUDED_INTERNAL_PREFIXES = ['/platform/billing']
 
 export function AppFrame({ children }: { readonly children: ReactNode }) {
   const pathname = usePathname()

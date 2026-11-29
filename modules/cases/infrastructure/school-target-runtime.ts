@@ -1,7 +1,6 @@
 import "server-only";
 
 import { loadRuntimeEnvironment } from "../../../lib/runtime/runtime-environment.ts";
-import { PostgresqlResolvedSchoolTransaction } from "../../schools/server.ts";
 import { getApplicationTenantRunner } from "../../shared/server.ts";
 import { SchoolTargetService } from "../application/school-target-service.ts";
 import { createPostgreSqlAdapter } from "./postgresql.ts";
@@ -31,9 +30,8 @@ export function getSchoolTargetRuntime(): SchoolTargetRuntime {
   let runtime = runtimes.get(mode);
   if (!runtime) {
     const adapter = createPostgreSqlAdapter(getApplicationTenantRunner());
-    const schools = new PostgresqlResolvedSchoolTransaction();
     const service = new SchoolTargetService({
-      repository: new PostgresqlSchoolTargetRepository(adapter, schools),
+      repository: new PostgresqlSchoolTargetRepository(adapter),
     });
     runtime = Object.freeze({
       service: Object.freeze({
