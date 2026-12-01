@@ -725,3 +725,8 @@
 .ui-choice-grid { grid-auto-rows: minmax(max-content, 1fr); }
 
 .ui-choice-grid:has(.selected) .ui-choice-copy { min-height: 52px; }
+
+.ui-centered-state { min-height: 100dvh; box-sizing: border-box; }
+.ui-centered-state > .ui-card { width: 100%; box-sizing: border-box; }
+.ui-centered-state .ui-empty { display: grid; justify-items: center; gap: 20px; }
+.ui-secret { overflow-wrap: anywhere; user-select: all; }

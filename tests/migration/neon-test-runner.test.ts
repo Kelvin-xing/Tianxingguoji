@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, copyFile, rm } from "node:fs/promises";
 import test from "node:test";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import {
   EXPECTED_LAST_MIGRATION_SHA256,
@@ -209,7 +211,7 @@ test("validates the empty Neon bootstrap preflight contract", () => {
 });
 
 test("classifies clean rollback and exact empty node-pg-migrate metadata residue", async () => {
-  const manifest = await verifyOrderedMigrationManifest();
+  const manifest = await frozenManifest();
   const applied = applyState(manifest.migrations.map(({ name }) => name.replace(/\.sql$/, "")));
   assert.doesNotThrow(() => validateNeonTestApplyResult(applied, manifest));
   assert.throws(
@@ -312,7 +314,7 @@ test("classifies clean rollback and exact empty node-pg-migrate metadata residue
 });
 
 test("executes every frozen SQL file in order and always rolls back without a ledger", async () => {
-  const manifest = await verifyOrderedMigrationManifest();
+  const manifest = await frozenManifest();
   const contents = await migrationContents(manifest.migrations.map(({ name }) => name));
   const nameBySql = new Map(
     manifest.migrations.map(({ name }) => [contents.get(name)!.toString("utf8"), name]),
@@ -354,7 +356,7 @@ test("executes every frozen SQL file in order and always rolls back without a le
 });
 
 test("reports failed dry-run migration name and SQLSTATE without raw PostgreSQL fields", async () => {
-  const manifest = await verifyOrderedMigrationManifest();
+  const manifest = await frozenManifest();
   const contents = await migrationContents(manifest.migrations.map(({ name }) => name));
   const failedName = manifest.migrations[4]!.name;
   const failedSql = contents.get(failedName)!.toString("utf8");
@@ -491,8 +493,8 @@ test("prioritizes rollback verification failure while preserving original failur
 });
 
 test("emits only approved plan and migration evidence fields", async () => {
-  const manifest = await verifyOrderedMigrationManifest();
-  assert.equal(manifest.migrations.length, 54);
+  const manifest = await frozenManifest();
+  assert.equal(manifest.migrations.length, 64);
   assert.equal(manifest.migrations.at(-1)?.sha256, EXPECTED_LAST_MIGRATION_SHA256);
 
   const planText = JSON.stringify(createNeonTestPlanEvidence(manifest));
@@ -506,7 +508,16 @@ test("emits only approved plan and migration evidence fields", async () => {
   );
   for (const output of [planText, applyText]) {
     assert.doesNotMatch(output, /ep-synthetic|synthetic-secret|postgresql:\/\//);
-    assert.doesNotMatch(output, /hostname|connectionString|password|email/i);
+    // Migration filenames legitimately contain "email"; reject sensitive keys
+    // recursively and still reject target host/credential values above.
+    const inspect = (value: unknown): void => {
+      if (!value || typeof value !== "object") return;
+      for (const [key, child] of Object.entries(value)) {
+        assert.doesNotMatch(key, /hostname|connectionString|password|email/i);
+        inspect(child);
+      }
+    };
+    inspect(JSON.parse(output));
     assert.match(output, /"endpoint_kind":"neon-direct"/);
     assert.match(output, /"reject_unauthorized":true/);
   }
@@ -658,3 +669,26 @@ function role(
     memberOfNeonSuperuser: false,
   };
 }
+
+// The retired runner is frozen at 065. Never expand its production safety gate.
+async function frozenManifest() {
+  const current = await verifyOrderedMigrationManifest();
+  const migrations = current.migrations.filter(row => row.name <= "202609190080_065_preserve_case_workflow_timestamp_order.sql");
+  assert.equal(migrations.length, 64);
+  assert.equal(migrations.at(-1)?.name, "202609190080_065_preserve_case_workflow_timestamp_order.sql");
+  assert.equal(migrations.at(-1)?.sha256, "da85d20f4a6849dc3371cc4e31f76c0969f0df7e516b04944d8de4c168b05bc1");
+  const directory = await mkdtemp(join(tmpdir(), "frozen-neon-unit-"));
+  try {
+    for (const row of migrations) await copyFile(join(MIGRATION_DIRECTORY, row.name), join(directory, row.name));
+    const path = join(directory, "manifest.json");
+    await writeFile(path, JSON.stringify({ manifest_version: 1, migrations }));
+    return await verifyOrderedMigrationManifest(directory, path);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+test("frozen runner rejects the expanded current migration baseline", async () => {
+  const current = await verifyOrderedMigrationManifest();
+  assert.throws(() => createNeonTestPlanEvidence(current));
+});

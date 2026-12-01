@@ -51,7 +51,8 @@ test("own profile presents employee display_name consistently as nickname", asyn
   const source = await readFile("app/(erp)/profile/page.tsx", "utf8");
 
   assert.match(source, /工作台暱稱/);
-  assert.match(source, />暱稱</);
+  assert.match(source, /label: '暱稱', value: profile\.display_name/);
+  assert.match(source, /<Input label="暱稱"/);
   assert.match(source, /暱稱已儲存/);
   assert.doesNotMatch(source, /显示名称/);
 });

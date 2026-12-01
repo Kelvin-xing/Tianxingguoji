@@ -20,6 +20,7 @@ const ids = Object.freeze({
   assessment: "41000000-0000-4000-8000-000000000008",
   transition: "41000000-0000-4000-8000-000000000009",
   audit: "41000000-0000-4000-8000-00000000000a",
+  assignment: "41000000-0000-4000-8000-00000000000c",
   outbox: "41000000-0000-4000-8000-00000000000b",
 });
 
@@ -34,7 +35,7 @@ test("creates an existing-student case with audit and idempotency context", asyn
       };
     },
   });
-  const createdIds = [ids.case, ids.assessment, ids.audit, ids.outbox, ids.transition];
+  const createdIds = [ids.case, ids.assessment, ids.assignment, ids.audit, ids.outbox, ids.transition];
   const service = new CaseWorkspaceService(
     repository,
     () => createdIds.shift()!,
@@ -48,6 +49,8 @@ test("creates an existing-student case with audit and idempotency context", asyn
   assert.equal(observed?.idempotencyKey, "case-workspace-test-1");
   assert.match(observed?.requestHash ?? "", /^[a-f0-9]{64}$/);
   assert.match(observed?.responseHash ?? "", /^[a-f0-9]{64}$/);
+  assert.equal(observed?.primaryAdvisorAssignmentId, ids.assignment);
+  assert.equal(new Set([ids.case, ids.assessment, ids.assignment, ids.audit, ids.outbox, ids.transition]).size, 6);
   assert.equal(observed?.transitionFactId, ids.transition);
   assert.equal(observed?.effects.audit.id, ids.audit);
   assert.equal(observed?.effects.outbox.auditEventId, ids.audit);
@@ -72,7 +75,7 @@ test("rejects non-workspace roles before repository access", async () => {
 });
 
 test("maps repository conflicts to the application error contract", async () => {
-  const createdIds = [ids.case, ids.assessment, ids.audit, ids.outbox, ids.transition];
+  const createdIds = [ids.case, ids.assessment, ids.assignment, ids.audit, ids.outbox, ids.transition];
   const service = new CaseWorkspaceService(fakeRepository({
     async createCase() {
       throw Object.assign(new Error("duplicated module instance"), {
@@ -99,11 +102,13 @@ function fakeRepository(
   };
 }
 
-function actor(role: IdentitySessionActor["role"]): IdentitySessionActor {
+function actor(role: IdentitySessionActor["role"]) {
   return {
     userId: ids.actor,
     organizationId: ids.organization,
     role,
+    roles: [role],
+    workspaceCapabilities: role === "contractor" ? ["tasks.read"] as const : ["cases.create"] as const,
     sessionId: ids.session,
     capturedSessionVersion: 1,
     reauthenticatedAtMs: null,

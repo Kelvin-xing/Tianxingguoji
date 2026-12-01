@@ -134,47 +134,39 @@ test("the approved Release 1 matrix starts assigned and lets the current assigne
   const rejected = createHarness();
   assert.deepEqual(
     await transition(rejected.service, ASSIGNEE, command({
-      to: "rejected",
+      to: "awaiting_reassignment",
       reason: "assignee_declined",
       idempotencyKey: "task-transition-p1-13-011",
     })),
-    { taskId: TASK_ID, state: "rejected", recordVersion: 2 },
+    { taskId: TASK_ID, state: "awaiting_reassignment", recordVersion: 2 },
   );
 });
 
 test("only the current Primary Advisor can reassign or cancel an active task", async () => {
   const { repository, service } = createHarness();
-
-  await assert.rejects(
-    transition(service, OTHER_ADVISOR, command({
-      to: "reassigned",
-      reason: "capacity_change",
-      nextAssigneeUserId: REPLACEMENT_ASSIGNEE_ID,
-    })),
-    taskError("TASK_ACTOR_NOT_ALLOWED"),
-  );
-  assert.deepEqual(
-    await transition(service, PRIMARY_ADVISOR, command({
-      to: "reassigned",
-      reason: "capacity_change",
-      nextAssigneeUserId: REPLACEMENT_ASSIGNEE_ID,
-      idempotencyKey: "task-transition-p1-13-004",
-    })),
-    { taskId: TASK_ID, state: "reassigned", recordVersion: 2 },
-  );
-  assert.deepEqual(repository.task(TASK_ID), {
-    state: "reassigned",
-    recordVersion: 2,
-    assigneeUserId: REPLACEMENT_ASSIGNEE_ID,
-  });
-  assert.deepEqual(repository.snapshot(), {
-    tasks: 1,
-    transitionReceipts: 1,
-    assignments: 1,
-    audits: 1,
-    outbox: 1,
-    idempotencyResults: 1,
-  });
+  await assert.rejects(transition(service, OTHER_ADVISOR, command({
+    to: "awaiting_reassignment", reason: "capacity_change",
+  })), taskError("TASK_ACTOR_NOT_ALLOWED"));
+  await transition(service, ASSIGNEE, command({
+    to: "awaiting_reassignment", reason: "assignee_declined",
+  }));
+  assert.deepEqual(repository.assignmentHistory(TASK_ID), [{ assigneeUserId: ASSIGNEE_ID, active: false }]);
+  await assert.rejects(transition(service, OTHER_ADVISOR, command({
+    to: "assigned", expectedRecordVersion: 2, reason: "capacity_change",
+    nextAssigneeUserId: REPLACEMENT_ASSIGNEE_ID, idempotencyKey: "other-reassign",
+  })), taskError("TASK_ACTOR_NOT_ALLOWED"));
+  assert.deepEqual(await transition(service, PRIMARY_ADVISOR, command({
+    to: "assigned", expectedRecordVersion: 2, reason: "capacity_change",
+    nextAssigneeUserId: REPLACEMENT_ASSIGNEE_ID, idempotencyKey: "owner-reassign",
+  })), { taskId: TASK_ID, state: "assigned", recordVersion: 3 });
+  assert.deepEqual(repository.assignmentHistory(TASK_ID), [
+    { assigneeUserId: ASSIGNEE_ID, active: false },
+    { assigneeUserId: REPLACEMENT_ASSIGNEE_ID, active: true },
+  ]);
+  await assert.rejects(transition(service, ASSIGNEE, command({ expectedRecordVersion: 3, idempotencyKey: "old-assignee" })), taskError("TASK_ACTOR_NOT_ALLOWED"));
+  await transition(service, actor(REPLACEMENT_ASSIGNEE_ID, "advisor"), command({ expectedRecordVersion: 3, idempotencyKey: "new-assignee-accept" }));
+  assert.deepEqual(repository.task(TASK_ID), { state: "accepted", recordVersion: 4, assigneeUserId: REPLACEMENT_ASSIGNEE_ID });
+  assert.deepEqual(repository.snapshot(), { tasks: 1, transitionReceipts: 3, assignments: 1, audits: 3, outbox: 3, idempotencyResults: 3 });
 
   const cancelled = createHarness();
   await transition(cancelled.service, ASSIGNEE, command({
@@ -191,43 +183,15 @@ test("only the current Primary Advisor can reassign or cancel an active task", a
   );
 });
 
-test("a non-assignee Founder alone can approve an already completed task with a reason", async () => {
-  const { service } = createHarness();
-
+test("completed tasks do not accept the retired approval transition from any actor", async () => {
+  const { repository, service } = createHarness();
   await transition(service, ASSIGNEE, command());
-  await transition(service, ASSIGNEE, command({
-    to: "completed",
-    expectedRecordVersion: 2,
-    reason: "completed_by_assignee",
-    idempotencyKey: "task-transition-p1-13-005",
-  }));
-  await assert.rejects(
-    transition(service, OTHER_ADVISOR, command({
-      to: "approved",
-      expectedRecordVersion: 3,
-      reason: "reviewed",
-      idempotencyKey: "task-transition-p1-13-006",
-    })),
-    taskError("TASK_ACTOR_NOT_ALLOWED"),
-  );
-  await assert.rejects(
-    transition(service, FOUNDER, command({
-      to: "approved",
-      expectedRecordVersion: 3,
-      reason: "",
-      idempotencyKey: "task-transition-p1-13-007",
-    })),
-    taskError("TASK_REASON_REQUIRED"),
-  );
-  assert.deepEqual(
-    await transition(service, FOUNDER, command({
-      to: "approved",
-      expectedRecordVersion: 3,
-      reason: "founder_reviewed",
-      idempotencyKey: "task-transition-p1-13-008",
-    })),
-    { taskId: TASK_ID, state: "approved", recordVersion: 4 },
-  );
+  await transition(service, ASSIGNEE, command({ to: "completed", expectedRecordVersion: 2, reason: "completion_record", idempotencyKey: "complete-before-approval" }));
+  const before = repository.snapshot();
+  for (const currentActor of [OTHER_ADVISOR, FOUNDER, ASSIGNEE]) {
+    await assert.rejects(transition(service, currentActor, command({ to: "approved", expectedRecordVersion: 3, reason: "reviewed", idempotencyKey: `approval-${currentActor.userId}` })), taskError("TASK_COMMAND_INVALID"));
+  }
+  assert.deepEqual(repository.snapshot(), before);
 });
 
 test("stale versions, unsupported transitions, and missing reassign targets deny without an effect", async () => {
@@ -243,7 +207,7 @@ test("stale versions, unsupported transitions, and missing reassign targets deny
   );
   await assert.rejects(
     transition(service, PRIMARY_ADVISOR, command({
-      to: "reassigned",
+      to: "assigned",
       reason: "target_required",
       nextAssigneeUserId: null,
     })),

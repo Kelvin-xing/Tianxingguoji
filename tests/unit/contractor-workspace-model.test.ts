@@ -28,7 +28,7 @@ test("contractor browser model contains task presentation only and no case navig
     "taskId",
     "title",
   ]);
-  assert.deepEqual(model.actions, ["accepted", "rejected"]);
+  assert.deepEqual(model.actions, ["accepted", "awaiting_reassignment"]);
   const serialized = JSON.stringify(model);
   for (const forbidden of [
     "/cases/",
@@ -48,10 +48,11 @@ test("contractor browser model contains task presentation only and no case navig
 });
 
 test("contractor browser actions expose only assignee transitions from the resolved OD-06 matrix", () => {
-  assert.deepEqual(contractorTaskActions("assigned"), ["accepted", "rejected"]);
+  assert.deepEqual(contractorTaskActions("assigned"), ["accepted", "awaiting_reassignment"]);
   assert.deepEqual(contractorTaskActions("accepted"), ["completed"]);
   for (const terminal of [
     "created",
+    "awaiting_reassignment",
     "rejected",
     "reassigned",
     "completed",
@@ -72,6 +73,6 @@ test("long task text remains content, not a source of new links or actions", () 
 
   assert.equal(model.title.length, 300);
   assert.equal(model.brief.length, 4_000);
-  assert.deepEqual(model.actions, ["accepted", "rejected"]);
+  assert.deepEqual(model.actions, ["accepted", "awaiting_reassignment"]);
 });
 

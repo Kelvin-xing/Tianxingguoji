@@ -50,6 +50,8 @@ export class InMemoryTaskTransitionRepository implements TaskTransitionRepositor
   private readonly auditIds = new Set<string>();
   private readonly outboxIds = new Set<string>();
   private readonly assignmentIds = new Set<string>();
+  private readonly history = new Map<string, { assigneeUserId: string; active: boolean }[]>();
+  assignmentHistory(taskId: string) { return this.history.get(taskId)?.map(row => ({ ...row })) ?? []; }
   private lastCommittedEffects: MutationEffectBundle | null = null;
   private failNextCommit = false;
 
@@ -75,6 +77,7 @@ export class InMemoryTaskTransitionRepository implements TaskTransitionRepositor
     if (!creation.allowed || creation.initialState !== "assigned") {
       throw new Error("synthetic task requires the approved Release 1 initial state");
     }
+    this.history.set(input.taskId, [{ assigneeUserId: input.assigneeUserId, active: true }]);
     this.tasks.set(input.taskId, {
       taskId: input.taskId,
       organizationId: input.organizationId,
@@ -178,7 +181,7 @@ export class InMemoryTaskTransitionRepository implements TaskTransitionRepositor
     if (!decision.allowed) throw decisionError(decision.code);
 
     if (
-      (input.to === "reassigned" || input.to === "cancelled") &&
+      (input.to === "assigned" || input.to === "cancelled") &&
       task.primaryAdvisorUserId !== input.actor.userId
     ) {
       throw new TaskWorkflowError("TASK_PRIMARY_ADVISOR_REQUIRED");
@@ -186,7 +189,7 @@ export class InMemoryTaskTransitionRepository implements TaskTransitionRepositor
 
     let nextAssigneeUserId = task.assigneeUserId;
     let nextAssigneeRole = task.assigneeRole;
-    if (input.to === "reassigned") {
+    if (input.to === "assigned") {
       if (input.nextAssigneeUserId === null) {
         throw new TaskWorkflowError("TASK_ASSIGNMENT_TARGET_REQUIRED");
       }
@@ -222,13 +225,19 @@ export class InMemoryTaskTransitionRepository implements TaskTransitionRepositor
     nextReceiptIds.add(input.transitionReceiptId);
     nextAuditIds.add(input.effects.audit.id);
     nextOutboxIds.add(input.effects.outbox.id);
-    if (input.to === "reassigned") nextAssignmentIds.add(input.transitionReceiptId);
+    if (input.to === "assigned") nextAssignmentIds.add(input.transitionReceiptId);
 
     if (this.failNextCommit) {
       this.failNextCommit = false;
       throw new Error("synthetic transaction failure");
     }
 
+    const history = this.assignmentHistory(input.taskId);
+    if (["awaiting_reassignment", "cancelled"].includes(input.to)) {
+      for (const row of history) row.active = false;
+    }
+    if (input.to === "assigned") history.push({ assigneeUserId: nextAssigneeUserId, active: true });
+    this.history.set(input.taskId, history);
     this.tasks.clear();
     for (const [key, value] of nextTasks) this.tasks.set(key, value);
     this.resultsByIdempotency.clear();
