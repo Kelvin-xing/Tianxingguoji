@@ -2,15 +2,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const PAGE = new URL("../../app/platform/billing/page.tsx", import.meta.url);
+const PAGE = new URL("../../app/(erp)/platform/billing/page.tsx", import.meta.url);
 
-test("platform billing page declares bounded operational states", async () => {
+test("platform billing page remains retired under BR-003", async () => {
   const source = await readFile(PAGE, "utf8");
-  for (const state of ["loading", "empty", "denied", "unavailable", "error", "ready"]) {
-    assert.match(source, new RegExp(`['\"]${state}['\"]`));
-  }
-  assert.match(source, /\/api\/v1\/platform\/billing\/overview/);
-  assert.match(source, /cache:\s*['\"]no-store['\"]/);
+  // BR-003 excludes billing from Release 1; preserve the closed entry.
+  assert.match(source, /notFound\(\)/);
+  assert.doesNotMatch(source, /fetch\(|requestApi|<form|<button/);
 });
 
 test("platform billing page contains no prohibited billing or tenant controls", async () => {

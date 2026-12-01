@@ -198,3 +198,8 @@ export function StateNotice({ title, detail, warning = false, onRetry }: { title
   const { t } = useTranslation();
   return <Notice warning={warning}><strong>{title}</strong>{detail && <p>{detail}</p>}{onRetry && <Button onClick={onRetry}>{t('schoolDirectory.reload')}</Button>}</Notice>;
 }
+
+/** Public and authenticated shell messages share one bounded, responsive surface. */
+export function StatePage({ children }: { children: ReactNode }) {
+  return <main className="ui-standard ui-shell ui-centered-state">{children}</main>;
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, unlink, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -68,11 +68,17 @@ test("verifies the committed ordered migration manifest", async () => {
   const manifest = await verifyMigrationManifest();
 
   assert.equal(manifest.manifestVersion, 1);
-  assert.equal(manifest.migrations.length, 54);
+  const files = (await readdir("db/migrations")).filter(name => name.endsWith(".sql")).sort();
+  assert.deepEqual(manifest.migrations.map(row => row.name), files);
+  assert.equal(new Set(files).size, files.length);
+  for (const row of manifest.migrations) {
+    const sql = await readFile(`db/migrations/${row.name}`);
+    assert.equal(row.sha256, createHash("sha256").update(sql).digest("hex"));
+  }
   assert.equal(manifest.migrations[0]?.name, "202608021330_001_expand_identity_access.sql");
   assert.equal(
     manifest.migrations.at(-1)?.name,
-    "202609070010_055_internal_email_identity.sql",
+    files.at(-1),
   );
 });
 
