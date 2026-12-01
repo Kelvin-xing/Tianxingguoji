@@ -266,7 +266,9 @@
     "schoolColumn": "學校",
     "statusColumn": "狀態",
     "taskColumn": "任務",
-    "actionsColumn": "可用操作"
+    "actionsColumn": "可用操作",
+    "referencePending": "提交後將固定學校資料版本",
+    "referenceFixed": "學校資料版本已固定"
   },
   "studentUi": {
     "sections": "學生分區",
@@ -337,5 +339,10 @@
     "timeFuture": "家長確認時間不能晚於現在。",
     "timeInvalid": "請填寫有效的確認時間。",
     "noTask": "尚未建立任務"
+  },
+  "notFound": {
+    "title": "找不到此頁面",
+    "detail": "此頁面不存在或已移除。",
+    "home": "返回首頁"
   }
 }

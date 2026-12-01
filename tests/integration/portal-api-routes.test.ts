@@ -17,6 +17,7 @@ import {
 } from "../../app/api/v1/portal/sessions/handler.ts";
 import { createPortalWorkspaceGetHandler } from "../../app/api/v1/portal/workspace/handler.ts";
 import { PortalPolicyError } from "../../modules/external-portal/domain/contract.ts";
+import { PortalRepositoryError } from "../../modules/external-portal/application/repository-port.ts";
 import { PortalRuntimeUnavailable } from "../../modules/external-portal/infrastructure/runtime.ts";
 
 const CASE_ID = "11111111-1111-4111-8111-111111111111";
@@ -268,4 +269,47 @@ test("workspace is no-store, reconstructs the allowlist, and rejects missing ses
   const denied = await missing(new Request("https://app.test/api/v1/portal/workspace"));
   assert.equal(denied.status, 401);
   assert.deepEqual(await denied.json(), { error: { code: "PORTAL_ACCESS_INVALID" } });
+});
+
+
+test("internal context mismatches return the same refusal without case or guardian existence details", async () => {
+  const contextMismatch = async (): Promise<never> => { throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH"); };
+  const handlers = createPortalGrantCollectionHandlers(internalDependencies({ listGrants: contextMismatch, issueGrant: contextMismatch }));
+  const get = await handlers.GET(new Request("https://app.test"), context);
+  assert.equal(get.status, 403);
+  assert.deepEqual(await get.json(), { error: { code: "PORTAL_ACCESS_DENIED" } });
+  const post = await handlers.POST(new Request("https://app.test", {
+    method: "POST", headers: { "content-type": "application/json", "idempotency-key": "context-mismatch", "origin": "https://app.test" },
+    body: JSON.stringify({ portal_viewer_id: VIEWER_ID }),
+  }), context);
+  assert.equal(post.status, 403);
+  assert.deepEqual(await post.json(), { error: { code: "PORTAL_ACCESS_DENIED" } });
+});
+
+test("external context mismatch keeps the generic invalid-access response", async () => {
+  const handlers = createPortalSessionHandlers({
+    redeem: async () => { throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH"); },
+    revokeSession: async () => undefined,
+  });
+  const response = await handlers.POST(new Request("https://app.test/api/v1/portal/sessions", {
+    method: "POST", headers: { "content-type": "application/json", "idempotency-key": "external-mismatch" },
+    body: JSON.stringify({ access_key: "x".repeat(96) }),
+  }));
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: { code: "PORTAL_ACCESS_INVALID" } });
+});
+
+
+test("internal storage failures remain unavailable rather than access denied", async () => {
+  const unavailable = async (): Promise<never> => { throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE"); };
+  const handlers = createPortalGrantCollectionHandlers(internalDependencies({ listGrants: unavailable, issueGrant: unavailable }));
+  const response = await handlers.GET(new Request("https://app.test"), context);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: { code: "PORTAL_RUNTIME_UNAVAILABLE" } });
+  const post = await handlers.POST(new Request("https://app.test", {
+    method: "POST", headers: { "content-type": "application/json", "idempotency-key": "storage-failure", origin: "https://app.test" },
+    body: JSON.stringify({ portal_viewer_id: VIEWER_ID }),
+  }), context);
+  assert.equal(post.status, 503);
+  assert.deepEqual(await post.json(), { error: { code: "PORTAL_RUNTIME_UNAVAILABLE" } });
 });

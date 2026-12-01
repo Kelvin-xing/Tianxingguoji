@@ -219,6 +219,9 @@ export function mapInternalError(error: unknown): Response {
     return portalJson({ error: { code: "PORTAL_ACCESS_DENIED" } }, 403);
   }
   if (error instanceof PortalRepositoryError) {
+    if (error.code === "PORTAL_CONTEXT_MISMATCH") {
+      return portalJson({ error: { code: "PORTAL_ACCESS_DENIED" } }, 403);
+    }
     if (error.code === "PORTAL_VERSION_CONFLICT") {
       return portalJson({ error: { code: "PORTAL_VERSION_CONFLICT" } }, 409);
     }

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSelectedLayoutSegment } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import '@/components/ui/standard.css'
@@ -29,10 +29,13 @@ const EXCLUDED_INTERNAL_PREFIXES = ['/platform/billing']
 export function AppFrame({ children }: { readonly children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
+  // Next 16 resolves unmatched URLs to this synthetic segment, independently
+  // of the requested pathname. Only the public 404 shell skips session lookup.
+  const isNotFound = useSelectedLayoutSegment() === '/_not-found'
   const isPublic = pathname === '/login' || pathname.startsWith('/login/') || pathname.startsWith('/auth')
   const isExternalPortal = pathname === '/portal' || pathname.startsWith('/portal/')
   const isVisualFixture = pathname === '/cases/__fixtures/workspace' && process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_CASE_WORKSPACE_VISUAL_FIXTURE === 'true'
-  const bypassAuth = isPublic || isExternalPortal || isVisualFixture
+  const bypassAuth = isNotFound || isPublic || isExternalPortal || isVisualFixture
   const [authState, setAuthState] = useState<AuthState>(() => bypassAuth
     ? { status: 'authenticated', auth: null as unknown as WorkspaceAuthDto }
     : { status: 'checking' })
@@ -63,9 +66,9 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
   }, [bypassAuth, pathname, router])
 
 
-  if (isPublic || isExternalPortal) return <main className="min-h-screen">{children}</main>
+  if (isNotFound || isPublic || isExternalPortal) return <main className="min-h-screen">{children}</main>
 
-  if (authState.status === 'checking') {
+  if (authState.status === 'checking' || (authState.status === 'authenticated' && !authState.auth && !isVisualFixture)) {
     return <main className="ui-shell ui-centered-state"><ShellState title="正在確認工作階段" detail="正在讀取目前身份與可用工作區。" /></main>
   }
   if (authState.status === 'unauthenticated') {

@@ -78,7 +78,6 @@ test("retired Case write routes authorize and validate path without parsing body
     "app/api/v1/cases/[caseId]/transitions/route.ts",
     "app/api/v1/cases/[caseId]/school-targets/route.ts",
     "app/api/v1/cases/[caseId]/school-targets/[targetId]/transitions/route.ts",
-    "app/api/v1/cases/[caseId]/school-targets/[targetId]/outcomes/route.ts",
   ];
   for (const path of paths) {
     const source = await readFile(path, "utf8");
@@ -112,3 +111,13 @@ function request(body: unknown): Request {
 function apiError(code: ApiContractError["code"]): (error: unknown) => boolean {
   return (error) => error instanceof ApiContractError && error.code === code;
 }
+
+test("active school outcomes route requires authentication and idempotency before its authorized runtime", async () => {
+  const source = await readFile("app/api/v1/cases/[caseId]/school-targets/[targetId]/outcomes/route.ts", "utf8");
+  const post = source.slice(source.indexOf("export async function POST"));
+  assert.ok(post.indexOf("requireApiRequestAccessContext()") < post.indexOf("request.json()"));
+  assert.match(post, /request\.headers\.get\('idempotency-key'\)/);
+  assert.match(post, /if\(!key\)throw createApiError\('INVALID_REQUEST'\)/);
+  assert.match(post, /return recordSchoolResult\(/);
+  assert.match(post, /requestId:requestContext\.requestId,key/);
+});

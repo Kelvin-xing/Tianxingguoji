@@ -18,7 +18,7 @@ function docker(args: string[], input?: string) {
   return r.stdout.trim();
 }
 
-test("directory constraints, preserved legacy pins and reversible PostgreSQL 17 migration", { timeout: 180_000 }, async t => {
+test("directory constraints, preserved archives and current pins and reversible PostgreSQL 17 migration", { timeout: 180_000 }, async t => {
   const name = `school-directory-${randomUUID()}`;
   let admin: Client | undefined;
   let application: Client | undefined;
@@ -67,9 +67,11 @@ test("directory constraints, preserved legacy pins and reversible PostgreSQL 17 
     admin = new Client({ host: "127.0.0.1", port, database: "tianxing", user: "postgres" });
     await admin.connect();
     const client = admin;
-    const legacy = async () => (await client.query(`SELECT md5(coalesce(jsonb_agg(t ORDER BY id)::text,'[]')) AS digest FROM cases_school_targets t`)).rows[0].digest;
-    // A real synthetic legacy application pin makes the preservation check non-vacuous.
-    const legacyCase = randomUUID(), legacyRevision = randomUUID();
+    const legacy = async () => (await client.query(`SELECT md5(coalesce(jsonb_agg(t ORDER BY id)::text,'[]')) AS digest FROM schools_snapshot_records t`)).rows[0].digest;
+    const archiveCount = (await client.query("SELECT count(*)::int n FROM schools_snapshot_records")).rows[0].n;
+    assert.equal(archiveCount, 3);
+    // Migration 078 requires a directory reference; preserve three archived records separately.
+    const legacyCase = randomUUID(), pinnedSchool = randomUUID();
     const advisor = NEON_TEST_PRINCIPALS[2]!;
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_user_id',$2,true)",
@@ -85,15 +87,21 @@ test("directory constraints, preserved legacy pins and reversible PostgreSQL 17 
       (id,organization_id,service_case_id,advisor_role_binding_id,membership_id,advisor_user_id,advisor_role,starts_at,assignment_reason)
       SELECT current_primary_advisor_assignment_id,organization_id,id,primary_role_binding_id,primary_membership_id,
       primary_user_id,'advisor',created_at,'synthetic_directory_pin' FROM cases_service_cases WHERE id=$1`, [legacyCase]);
-    const pinned = (await client.query(`INSERT INTO schools_resolved_revisions
-      (id,organization_id,school_id,base_snapshot_id,overlay_revision_id,resolution_sha256,fields_json,provenance_json,conflicts_json)
-      SELECT $1,organization_id,school_id,snapshot_id,NULL,record_sha256,fields_json,provenance_json,'[]'::jsonb
-      FROM schools_snapshot_records ORDER BY id LIMIT 1 RETURNING school_id,resolution_sha256`, [legacyRevision])).rows[0];
+    const pinStore = new DirectoryStructureStore(client);
+    await pinStore.context({ organizationId: NEON_TEST_ORGANIZATION.id, actorId: advisor.userId,
+      source: { kind: "synthetic-manual" }, occurredAt: new Date().toISOString() });
+    await pinStore.create({ id: pinnedSchool, campusId: randomUUID(), organizationId: NEON_TEST_ORGANIZATION.id,
+      edbNumber: null, origin: "manual", campusOrigin: "manual", fields: { school_name_zh: "合成固定学校" },
+      campusFields: {}, sharedFields: [...DIRECTORY_CAMPUS_FIELDS] });
+    const pinned = (await client.query("SELECT * FROM schools_directory_reference_options() WHERE school_id=$1", [pinnedSchool])).rows[0];
     assert.ok(pinned);
+    await client.query("SELECT cases_capture_directory_references($1::jsonb)", [JSON.stringify([{
+      school_id: pinned.school_id, pinned_resolved_revision_id: pinned.id, pinned_resolution_sha256: pinned.resolution_sha256,
+    }])]);
     await client.query(`INSERT INTO cases_school_targets
       (id,organization_id,service_case_id,school_id,intake_year,admission_type,state,pinned_resolved_revision_id,pinned_resolution_sha256)
       VALUES($1,$2,$3,$4,2090,'transfer','candidate',$5,$6)`,
-    [randomUUID(),NEON_TEST_ORGANIZATION.id,legacyCase,pinned.school_id,legacyRevision,pinned.resolution_sha256]);
+    [randomUUID(),NEON_TEST_ORGANIZATION.id,legacyCase,pinned.school_id,pinned.id,pinned.resolution_sha256]);
     await client.query(`INSERT INTO cases_assessments(id,organization_id,service_case_id,manifest_id,status,record_version)
       VALUES($1,$2,$3,$4,'draft',1)`,[randomUUID(),NEON_TEST_ORGANIZATION.id,legacyCase,NEON_TEST_MANIFEST_ID]);
     const advanced = await client.query("SELECT * FROM cases_advance_new_service_case($1,'advisor',$2,transaction_timestamp())",[legacyCase,randomUUID()]);
@@ -101,7 +109,9 @@ test("directory constraints, preserved legacy pins and reversible PostgreSQL 17 
     await client.query("COMMIT");
     assert.equal((await client.query("SELECT count(*)::int n FROM cases_school_targets WHERE pinned_resolved_revision_id IS NOT NULL")).rows[0].n, 1);
     const legacyBefore = await legacy();
-    assert.equal((await client.query("SELECT count(*)::int n FROM schools_directory_schools")).rows[0].n, 0);
+    const pinnedBefore = (await client.query("SELECT * FROM schools_directory_references WHERE id=$1", [pinned.id])).rows[0];
+    const targetsBefore = (await client.query("SELECT * FROM cases_school_targets ORDER BY id")).rows;
+    assert.equal((await client.query("SELECT count(*)::int n FROM schools_directory_schools")).rows[0].n, 1);
     const org = NEON_TEST_ORGANIZATION.id;
     const actor = NEON_TEST_PRINCIPALS[0]!.userId;
     const school = randomUUID(), campus = randomUUID(), otherCampus = randomUUID();
@@ -129,7 +139,7 @@ test("directory constraints, preserved legacy pins and reversible PostgreSQL 17 
       await assert.rejects(create(randomUUID(), randomUUID(), { school_name_en: "Bad" }, "123", "edb"));
       await tx(async store => store.addCampus({ id: otherCampus, schoolId: school, organizationId: org,
         origin: "manual", fields: { phone: "111", address: "合成地址" } }));
-      assert.equal((await client.query("SELECT count(*)::int n FROM schools_directory_schools")).rows[0].n, 2);
+      assert.equal((await client.query("SELECT count(*)::int n FROM schools_directory_schools")).rows[0].n, 3);
     });
     await t.test("shared change affects all campuses, split isolates fields and retains raw evidence", async () => {
       await tx(async store => store.setSharedField(school, "phone", "222", await schoolVersion()));
@@ -227,31 +237,57 @@ test("directory constraints, preserved legacy pins and reversible PostgreSQL 17 
       assert.equal((await client.query("SELECT relforcerowsecurity FROM pg_class WHERE oid='schools_directory_schools'::regclass")).rows[0].relforcerowsecurity, true);
       assert.equal((await client.query("SELECT count(*)::int n FROM pg_policies WHERE tablename LIKE 'schools_directory_%' AND policyname='schools_directory_maintenance'")).rows[0].n, 4);
     });
-    await t.test("rollback removes only new storage; reapply is empty and legacy pins unchanged", async () => {
-      await client.query(down!);
-      assert.equal((await client.query("SELECT to_regclass('schools_directory_schools') AS t")).rows[0].t, null);
+    await t.test("current pins remain immutable and prevent destructive structure rollback", async () => {
+      await tx(async store => store.setSchoolField(pinnedSchool, "school_name_zh", "合成改名", Number(pinnedBefore.directory_version)));
+      assert.deepEqual((await client.query("SELECT * FROM schools_directory_references WHERE id=$1", [pinned.id])).rows[0], pinnedBefore);
+      assert.deepEqual((await client.query("SELECT * FROM cases_school_targets ORDER BY id")).rows, targetsBefore);
+      await assert.rejects(client.query("UPDATE schools_directory_references SET fields_json='{}' WHERE id=$1", [pinned.id]));
+      await client.query("BEGIN");
+      await assert.rejects(client.query(down), (error: unknown) => (error as {code?: string}).code === "2BP01");
+      await client.query("ROLLBACK");
       assert.equal(await legacy(), legacyBefore);
-      await client.query(up!);
-      assert.equal((await client.query("SELECT count(*)::int n FROM schools_directory_schools")).rows[0].n, 0);
-      await client.query(down!);
+      assert.deepEqual((await client.query("SELECT * FROM cases_school_targets ORDER BY id")).rows, targetsBefore);
     });
-    await t.test("application owner installs the migration and restores shared REFERENCES privileges", async () => {
-      const privileges = async () => (await application!.query(`SELECT
-        has_table_privilege(current_user,'access_organizations','REFERENCES') organization,
-        has_table_privilege(current_user,'identity_users','REFERENCES') identity`)).rows[0];
-      const before = await privileges();
-      assert.deepEqual(before, { organization: false, identity: false });
-      await application!.query("BEGIN");
+    await t.test("076 reverses at its historical boundary, preserving archives and REFERENCES privileges", async () => {
+      // A second disposable database executes the actual prefix before 076.
+      // Do not pretend 076 can be removed beneath the live 078 foreign keys.
+      await client.query("CREATE DATABASE directory_076 OWNER tianxing_app");
+      const historical = new Client({ host: "127.0.0.1", port, database: "directory_076", user: "tianxing_app" });
+      const inspector = new Client({ host: "127.0.0.1", port, database: "directory_076", user: "postgres" });
       try {
-        await application!.query(up);
-        assert.deepEqual(await privileges(), before);
-        await application!.query("COMMIT");
-      } catch (error) { await application!.query("ROLLBACK"); throw error; }
-      assert.deepEqual(await privileges(), before);
-      assert.equal((await client.query("SELECT count(*)::int n FROM schools_directory_schools")).rows[0].n,0);
-      assert.equal(await legacy(), legacyBefore);
-      // Owner-created tables/functions must be reversed as their owner too.
-      await application!.query(down);
+        await historical.connect(); await inspector.connect();
+        const index = baseline.files.findIndex(file => file.name.includes("076_expand_school_directory_structure"));
+        assert.ok(index > 0);
+        await historical.query("BEGIN");
+        for (const file of baseline.files.slice(0, index)) await historical.query(file.contents);
+        await historical.query("COMMIT");
+        const oldSchool = randomUUID();
+        await inspector.query("INSERT INTO identity_users(id,normalized_email,status,activated_at) VALUES($1,'archive@example.invalid','active',transaction_timestamp())", [actor]);
+        await inspector.query("INSERT INTO access_organizations(id,display_name,status,created_by_user_id) VALUES($1,'Synthetic Archive','active',$2)", [org, actor]);
+        await inspector.query("INSERT INTO schools_schools(id,organization_id,source_school_key) VALUES($1,$2,'synthetic-archive')", [oldSchool, org]);
+        const archive = async () => (await inspector.query("SELECT * FROM schools_schools ORDER BY id")).rows;
+        const archiveBefore = await archive();
+        assert.equal(archiveBefore.length, 1);
+        const privileges = async () => (await historical.query(`SELECT
+          has_table_privilege(current_user,'access_organizations','REFERENCES') organization,
+          has_table_privilege(current_user,'identity_users','REFERENCES') identity`)).rows[0];
+        const before = await privileges();
+        assert.deepEqual(before, { organization: false, identity: false });
+        for (let attempt = 0; attempt < 2; attempt++) {
+          await historical.query("BEGIN");
+          await historical.query(up);
+          assert.deepEqual(await privileges(), before);
+          await historical.query("COMMIT");
+          assert.deepEqual(await privileges(), before);
+          assert.equal((await inspector.query("SELECT count(*)::int n FROM schools_directory_schools")).rows[0].n, 0);
+          assert.deepEqual(await archive(), archiveBefore);
+          await historical.query("BEGIN");
+          await historical.query(down);
+          await historical.query("COMMIT");
+          assert.equal((await inspector.query("SELECT to_regclass('schools_directory_schools') t")).rows[0].t, null);
+          assert.deepEqual(await archive(), archiveBefore);
+        }
+      } finally { await historical.end(); await inspector.end(); }
     });
   } finally {
     await application?.end(); await admin?.end();

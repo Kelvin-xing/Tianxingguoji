@@ -15,6 +15,6 @@ test('P4 Documents uses typed metadata/upload client and never treats non-clean 
 
 test('P4 Case Documents route remains independent from Portal/Contractor', async () => {
   const route = await readFile(new URL('../../../app/(erp)/cases/[caseId]/documents/page.tsx', import.meta.url), 'utf8')
-  assert.match(route, /DocumentWorkspace/)
+  assert.match(route, /<CaseDocumentsPanel caseId=\{caseId\}/)
   assert.doesNotMatch(route, /portal|contractor/i)
 })

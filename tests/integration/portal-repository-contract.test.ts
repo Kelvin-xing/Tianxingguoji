@@ -466,3 +466,39 @@ function result<Row>(rows: readonly unknown[], rowCount?: number): DatabaseQuery
 function repositoryError(code: string): (error: unknown) => boolean {
   return (error: unknown) => error instanceof PortalRepositoryError && error.code === code;
 }
+
+
+test("missing repository ports are a storage failure, not a caller refusal", () => {
+  const runner: TenantTransactionRunner = { async run() { throw new Error("must not execute"); } };
+  assert.throws(() => new PostgreSqlPortalRepository({ runner, secretPepper: "x".repeat(32) }),
+    (error: unknown) => error instanceof PortalRepositoryError && error.code === "PORTAL_STORAGE_FAILURE");
+});
+
+test("viewer insert without a returned row is a storage failure", async () => {
+  const state = createRedeemDatabase();
+  const runner: TenantTransactionRunner = {
+    run: (context, operation) => state.runner.run(context, tx => operation({
+      ...tx,
+      query: async <Row>(query: DatabaseQuery): Promise<DatabaseQueryResult<Row>> => {
+        if (query.text.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+        if (query.text.includes('portal_viewers')) return { rows: [], rowCount: 0 };
+        return tx.query<Row>(query);
+      },
+    })),
+  };
+  const repository = new PostgreSqlPortalRepository({
+    runner, secretPepper: state.pepper,
+    accessReadPort: { async readActorFacts() { return { organizationStatus: 'active', userStatus: 'active', membershipStatus: 'active', isFounder: false }; } },
+    casesReadPort: {
+      async readCaseFacts() { return { studentId: ids.viewer, primaryUserId: ids.actor, workflowStatus: 'active', stage: 'signed', updatedAt: new Date(issuedAtMs).toISOString() }; },
+      async readWorkspaceFacts() { return null; },
+    },
+    crmReadPort: { async readGuardianRelationship() { return { active: true, studentId: ids.viewer }; } },
+    schoolsReadPort: { async readLabels() { return new Map(); } },
+  });
+  await assert.rejects(repository.ensureViewer({
+    organizationId: ids.organization, serviceCaseId: ids.case, actorUserId: ids.actor,
+    viewerId: ids.viewer, guardianRelationshipId: ids.viewer, createdAtMs: issuedAtMs,
+    idempotencyKey: 'missing-viewer-row', requestHash: 'ab'.repeat(32), effects: effects(ids.viewer, 31),
+  }), repositoryError('PORTAL_STORAGE_FAILURE'));
+});
