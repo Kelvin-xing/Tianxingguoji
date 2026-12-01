@@ -1,3 +1,4 @@
+import { buildAccessContext } from "../../modules/access/public.ts";
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
@@ -330,6 +331,16 @@ test("CASE-01 works through PostgreSQL 17 and the real local Next Dev HTTP API",
     await assertAssessmentWriteDependencies(target);
     if (!P2_BE_03_SCOPED) await assertDirectCaseCreateSucceedsAndRollsBack(target);
     await prepareOtherAdvisor(target);
+    if (!P2_BE_03_SCOPED) {
+      const client = new Client(createOneRoleBaselineClientConfig(target));
+      try {
+        await client.connect();
+        await client.query("BEGIN");
+        await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_user_id',$2,true)", [NEON_TEST_ORGANIZATION.id, FOUNDER.userId]);
+        await client.query(`INSERT INTO access_trial_members(membership_id,organization_id,user_id,level,categories,created_by_user_id,updated_by_user_id) VALUES($1,$2,$3,'founder','{}',$3,$3)`, [FOUNDER.membershipId, NEON_TEST_ORGANIZATION.id, FOUNDER.userId]);
+        await client.query("COMMIT");
+      } finally { await client.end(); }
+    }
     for (const principal of activePrincipals) {
       assert.equal(await provision(target, principal.email, passwords.get(principal.role)!), "created");
     }
@@ -342,6 +353,7 @@ test("CASE-01 works through PostgreSQL 17 and the real local Next Dev HTTP API",
 
     const cookies = new Map<string, string>();
     for (const principal of activePrincipals) {
+      if (cookies.has(principal.role)) continue;
       cookies.set(principal.role, await login(
         baseUrl,
         principal.email,
@@ -402,7 +414,7 @@ test("CASE-01 works through PostgreSQL 17 and the real local Next Dev HTTP API",
     const founderBody = createBody(
       NEON_TEST_STUDENTS[0]!.id, 2027, "transfer", OTHER_ADVISOR.roleBindingId,
     );
-    const advisorBody = createBody(NEON_TEST_STUDENTS[1]!.id, 2027, "s1_admission", ADVISOR.roleBindingId);
+    const advisorBody = createBody(NEON_TEST_STUDENTS[1]!.id, 2027, "entry", ADVISOR.roleBindingId);
     const initialCounts = await readCaseCounts(target);
 
     const founderCreated = await createCase(
@@ -927,8 +939,8 @@ function createBody(
     student_id: studentId,
     intake_year: intakeYear,
     admission_type: admissionType,
-    primary_role_binding_id: primaryRoleBindingId,
-    manifest_id: NEON_TEST_MANIFEST_ID,
+    primary_advisor_role_binding_id: primaryRoleBindingId,
+    signed_at: "2027-01-15T00:00:00.000Z",
   });
 }
 
@@ -978,8 +990,8 @@ async function assertCaseCreated(
   assert.equal(result.response.status, 200);
   assert.equal(result.body.api_version, "v1");
   const receipt = requiredRecord(result.body.data);
-  assert.deepEqual(Object.keys(receipt).sort(), ["id", "record_version"]);
-  const id = assertSensitiveUuid(requiredString(receipt, "id"), "case_create_receipt_id");
+  assert.deepEqual(Object.keys(receipt).sort(), ["assessment_manifest", "assessment_url", "case_id", "record_version", "stage", "workflow_status"]);
+  const id = assertSensitiveUuid(requiredString(receipt, "case_id"), "case_create_receipt_id");
   assert.equal(receipt.record_version, 2);
   const authority = await getJson(baseUrl, `/api/v1/cases/${id}`, cookie);
   assert.equal(authority.response.status, 200);
@@ -992,7 +1004,7 @@ async function assertCaseCreated(
     requestBody.admission_type,
     "case_authority_admission_type",
   );
-  assertSensitiveEqual(created.manifestId, requestBody.manifest_id, "case_authority_manifest_id");
+  assertSensitiveEqual(created.manifestId, requiredRecord(receipt.assessment_manifest).id, "case_authority_manifest_id");
   assert.equal(created.stage, "background_collection");
   assert.equal(created.workflowStatus, "active");
   assert.equal(created.recordVersion, 2);
@@ -2293,7 +2305,7 @@ async function login(baseUrl: string, email: string, password: string): Promise<
   });
   assert.equal(response.status, 303);
   assert.equal(
-    new URL(response.headers.get("location")!).pathname,
+    new URL(response.headers.get("location")!, baseUrl).pathname,
     email === CONTRACTOR.email ? "/tasks" : "/today",
   );
   const setCookie = response.headers.get("set-cookie");
@@ -3008,6 +3020,7 @@ async function runDirectCaseCreateProbe(
     });
     const service = new CaseWorkspaceService(new PostgresqlCaseWorkspaceRepository(adapter));
     const actor: IdentitySessionActor = {
+      ...buildAccessContext({ userId: FOUNDER.userId, organizationId: NEON_TEST_ORGANIZATION.id, membershipId: FOUNDER.membershipId, roles: ["founder"], membershipRecordVersion: 1, roleBindingRecordVersions: [1] }),
       userId: FOUNDER.userId,
       organizationId: NEON_TEST_ORGANIZATION.id,
       role: "founder",

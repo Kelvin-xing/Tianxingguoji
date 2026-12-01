@@ -136,18 +136,16 @@ test("tenant transaction pins organization and actor settings with parameterized
   );
 
   assert.equal(result, "committed");
+  const settings = ["app.organization_id", "app.actor_kind", "app.actor_opaque_id", "app.actor_user_id", "app.request_id", "app.correlation_id", "app.causation_id"];
+  const values = ["11111111-1111-4111-8111-111111111111", "user", "22222222-2222-4222-8222-222222222222", "22222222-2222-4222-8222-222222222222", "", "", ""];
   assert.deepEqual(calls, [
     { text: "BEGIN" },
-    {
-      text: "SELECT set_config('app.organization_id', $1, true)",
-      values: ["11111111-1111-4111-8111-111111111111"],
-    },
-    {
-      text: "SELECT set_config('app.actor_user_id', $1, true)",
-      values: ["22222222-2222-4222-8222-222222222222"],
-    },
+    ...settings.map((name, i) => ({ text: `SELECT set_config('${name}', $1, true)`, values: [values[i]] })),
     { text: "SELECT $1::text", values: ["safe-value"] },
+    { text: "SET CONSTRAINTS ALL IMMEDIATE" },
+    ...settings.map((name) => ({ text: `SELECT set_config('${name}', $1, true)`, values: [""] })),
     { text: "COMMIT" },
+    ...settings.map((name) => ({ text: `RESET ${name}` })),
   ]);
 });
 
@@ -179,7 +177,12 @@ test("tenant transaction rolls back and releases a client when the operation fai
   );
 
   assert.equal(released, true);
-  assert.deepEqual(calls.at(-1), { text: "ROLLBACK" });
+  const rollbackIndex = calls.findIndex((call) => call.text === "ROLLBACK");
+  assert.ok(rollbackIndex > 0);
+  assert.equal(calls.some((call) => call.text === "COMMIT"), false);
+  assert.deepEqual(calls.slice(rollbackIndex + 1), [
+    "app.organization_id", "app.actor_kind", "app.actor_opaque_id", "app.actor_user_id", "app.request_id", "app.correlation_id", "app.causation_id",
+  ].map((name) => ({ text: `RESET ${name}` })));
 });
 
 function assertDatabaseConfigError(

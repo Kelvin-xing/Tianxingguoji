@@ -297,7 +297,7 @@ async function login(baseUrl: string, email: string, password: string): Promise<
     redirect: "manual",
   });
   assert.equal(response.status, 303);
-  assert.equal(new URL(requiredHeader(response, "location")).pathname, "/today");
+  assert.equal(new URL(requiredHeader(response, "location"), baseUrl).pathname, "/today");
   const setCookie = requiredHeader(response, "set-cookie");
   assert.match(setCookie, /; HttpOnly/i);
   assert.match(setCookie, /; SameSite=Lax/i);

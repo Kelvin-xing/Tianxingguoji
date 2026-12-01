@@ -45,6 +45,7 @@ const POSTGRES_IMAGE = "postgres:17.10-alpine3.24";
 const FOUNDER = NEON_TEST_PRINCIPALS.find(({ role }) => role === "founder")!;
 const ADMIN = NEON_TEST_PRINCIPALS.find(({ role }) => role === "admin")!;
 const ADVISOR = NEON_TEST_PRINCIPALS.find(({ role }) => role === "advisor")!;
+const TRIAL_ADVISOR_BINDING = "73000000-0000-4000-8000-000000000301";
 const SECONDARY_ADVISOR = NEON_TEST_PRINCIPALS.find(({ email }) =>
   email === "advisor-secondary@env01.test.invalid")!;
 const CONTRACTOR = NEON_TEST_PRINCIPALS.find(({ role }) => role === "contractor")!;
@@ -117,6 +118,7 @@ test("P2-BE-04 self-managed PostgreSQL 17 + Next HTTP candidate-list fixture", {
     await installDisposablePgcrypto(target, applicationPassword);
     await grantDisposableCandidatePrivileges(target, applicationPassword);
     await seedCandidateFixture(target, applicationPassword);
+    await installTrialFixture(target,applicationPassword);
 
     await provision(target, ADVISOR.email, advisorPassword);
     await provision(target, FOUNDER.email, founderPassword);
@@ -135,7 +137,7 @@ test("P2-BE-04 self-managed PostgreSQL 17 + Next HTTP candidate-list fixture", {
     );
     const contractorCookie = await login(baseUrl, CONTRACTOR.email, contractorPassword);
 
-    const options = await request(baseUrl, "/api/v1/cases/intake-options", advisorCookie);
+    const options = await request(baseUrl, "/api/v1/cases/intake-options?business_category=international_school", advisorCookie);
     assert.equal(options.response.status, 200);
     const optionData = record(options.body.data);
     assert.ok(Array.isArray(optionData.students));
@@ -145,7 +147,8 @@ test("P2-BE-04 self-managed PostgreSQL 17 + Next HTTP candidate-list fixture", {
 
     const createdCase = await request(baseUrl, "/api/v1/cases", advisorCookie, "POST", {
       student_id: STUDENT.id,
-      primary_advisor_role_binding_id: ADVISOR.roleBindingId,
+      business_category: "international_school",
+      primary_advisor_role_binding_id: TRIAL_ADVISOR_BINDING,
       referral_source_id: null,
       intake_year: 2027,
       admission_type: "entry",
@@ -170,7 +173,7 @@ test("P2-BE-04 self-managed PostgreSQL 17 + Next HTTP candidate-list fixture", {
       ordinal: index + 1,
       school_id: school.id,
       pinned_resolved_revision_id: revisions[index]!.id,
-      pinned_resolution_sha256: school.recordSha256,
+      pinned_resolution_sha256: revisions[index]!.resolution_sha256,
       application_deadline: `2027-0${index + 4}-15T12:00:00.000Z`,
     }));
     const countsBefore = await readCandidateCounts(target);
@@ -345,7 +348,7 @@ function valueForField(valueType: string, enumValues: readonly unknown[], index:
 async function insertResolvedRevisions(
   target: OneRoleBaselineTarget,
   password: string,
-): Promise<readonly { id: string }[]> {
+): Promise<readonly { id: string; resolution_sha256: string }[]> {
   const client = new Client({
     host: target.host,
     port: target.port,
@@ -357,19 +360,21 @@ async function insertResolvedRevisions(
   });
   try {
     await client.connect();
-    const result: { id: string }[] = [];
+    const result: { id: string; resolution_sha256: string }[] = [];
+    await client.query("BEGIN");
+    await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_user_id',$2,true)", [NEON_TEST_ORGANIZATION.id,ADVISOR.userId]);
+    await client.query("SELECT set_config('app.schools_directory_source','{\"operation\":\"synthetic_fixture\"}',true),set_config('app.schools_directory_time',transaction_timestamp()::text,true)");
     for (const school of NEON_TEST_SCHOOLS) {
-      const id = randomUUID();
-      await client.query(
-        `INSERT INTO schools_resolved_revisions
-          (id, organization_id, school_id, base_snapshot_id, overlay_revision_id,
-           resolution_sha256, fields_json, provenance_json, conflicts_json, created_at)
-         VALUES ($1,$2,$3,$4,NULL,$5,$6::jsonb,$7::jsonb,'[]'::jsonb,transaction_timestamp())`,
-        [id, NEON_TEST_ORGANIZATION.id, school.id, NEON_TEST_SCHOOL_SNAPSHOT_ID,
-          school.recordSha256, JSON.stringify(school.fields), JSON.stringify(school.provenance)],
-      );
-      result.push({ id });
+      await client.query(`INSERT INTO schools_directory_schools (id,organization_id,origin,fields)
+        VALUES ($1,$2,'manual',jsonb_build_object('school_name_zh',$3::text))`, [school.id,NEON_TEST_ORGANIZATION.id,`合成選校測試 ${school.id.slice(-3)}`]);
+      await client.query(`INSERT INTO schools_directory_campuses (id,school_id,organization_id,origin,fields)
+        VALUES (gen_random_uuid(),$1,$2,'manual','{}')`, [school.id,NEON_TEST_ORGANIZATION.id]);
+      await client.query(`INSERT INTO schools_directory_field_modes(school_id,organization_id,field_key,shared)
+        SELECT $1,$2,k,true FROM unnest(ARRAY['source_school_key','registration_number','location_marker','official_website','profile_url','district','address','phone','fax','school_session','finance_type']) k`,[school.id,NEON_TEST_ORGANIZATION.id]);
+      const option = await client.query("SELECT id,resolution_sha256 FROM schools_directory_reference_options() WHERE school_id=$1",[school.id]);
+      result.push(option.rows[0]);
     }
+    await client.query("COMMIT");
     await client.query("ALTER ROLE postgres NOLOGIN");
     return Object.freeze(result);
   } catch (error) {
@@ -429,13 +434,14 @@ async function seedCandidateFixture(target: OneRoleBaselineTarget, password: str
       );
     }
     stage = "crm";
+    await client.query("SELECT set_config('app.actor_user_id',$1,false)",[ADVISOR.userId]);
     for (const student of NEON_TEST_STUDENTS) {
       await client.query(
         `INSERT INTO crm_students
-          (id, organization_id, display_name, date_of_birth, contact_email, contact_phone, status)
-         VALUES ($1,$2,$3,$4,$5,$6,'active')`,
+          (id, organization_id, display_name, date_of_birth, contact_email, contact_phone, status,created_by_user_id)
+         VALUES ($1,$2,$3,$4,$5,$6,'active',$7)`,
         [student.id, NEON_TEST_ORGANIZATION.id, student.displayName, student.dateOfBirth,
-          student.contactEmail, student.contactPhone],
+          student.contactEmail, student.contactPhone,ADVISOR.userId],
       );
       await client.query(
         `INSERT INTO crm_guardians (id, organization_id, display_name, email, phone, status)
@@ -453,6 +459,7 @@ async function seedCandidateFixture(target: OneRoleBaselineTarget, password: str
       );
     }
     stage = "manifest_insert";
+    await client.query("SELECT set_config('app.actor_user_id',$1,false)",[founder.userId]);
     const layers = fixture.modulesByLayer;
     await client.query(
       `INSERT INTO cases_schema_manifests
@@ -665,7 +672,7 @@ async function login(baseUrl: string, email: string, password: string): Promise<
   const setCookie = response.headers.getSetCookie?.()[0] ?? response.headers.get("set-cookie");
   if (!setCookie) {
     const location = response.headers.get("location");
-    const errorCode = location ? new URL(location).searchParams.get("error") : null;
+    const errorCode = location ? new URL(location, baseUrl).searchParams.get("error") : null;
     throw new HarnessError(`login_cookie_${errorCode && /^[a-z_]+$/.test(errorCode) ? errorCode : "missing"}`);
   }
   return setCookie.split(";", 1)[0]!;
@@ -877,4 +884,17 @@ class HarnessError extends Error {
     this.name = "P2Be04HarnessError";
     this.stage = stage;
   }
+}
+
+async function installTrialFixture(target: OneRoleBaselineTarget,password:string) {
+ const client=new Client({host:target.host,port:target.port,database:target.database,user:"postgres",password,ssl:false});
+ try {await client.connect();await client.query("BEGIN");await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_user_id',$2,true)",[NEON_TEST_ORGANIZATION.id,FOUNDER.userId]);
+ for(const [person,level,categories] of [[FOUNDER,"founder",[]],[ADVISOR,"l2",["international_school"]]] as const) {
+  await client.query(`INSERT INTO access_trial_members(membership_id,organization_id,user_id,level,categories,created_by_user_id,updated_by_user_id) VALUES($1,$2,$3,$4,$5,$6,$6)`,[person.membershipId,NEON_TEST_ORGANIZATION.id,person.userId,level,categories,FOUNDER.userId]);
+  if(level==='l2') {
+    await client.query("UPDATE access_role_bindings SET status='revoked',record_version=record_version+1 WHERE id=$1",[person.roleBindingId]);
+    await client.query(`INSERT INTO access_role_bindings(id,organization_id,membership_id,user_id,role,status,created_by_user_id) VALUES($1,$2,$3,$4,'l2','active',$5)`,[TRIAL_ADVISOR_BINDING,NEON_TEST_ORGANIZATION.id,person.membershipId,person.userId,FOUNDER.userId]);
+  }
+ }
+ await client.query("COMMIT");}finally{await client.end();}
 }
