@@ -122,6 +122,11 @@ export function TaskDetailView({ taskId }: { readonly taskId: string }) {
       {task.state === "completed" || (task.available_transitions.length === 0 && task.allowed_actions.length === 0) ? (
         <div className="inline-callout" role="status"><Icon name="shield" size={15} /><span>此任務目前為唯讀。</span></div>
       ) : null}
+      {task.completion_history && task.completion_history.length > 0 && <SystemData title={t('manualTaskNote.history')}>
+        {task.completion_history.map((entry, index) => <DataList key={index} items={[
+          { label: formatTaskDate(entry.completed_at), value: entry.note || t('manualTaskNote.legacy') },
+        ]} />)}
+      </SystemData>}
       <TaskDocumentLinks taskId={task.id} taskVersion={task.record_version} kind={task.task_kind}/>
       {canTransition && result.audience==="case_workspace" && "case_id" in result.task && task.allowed_actions.includes("revoke_access") ? (
         <TaskAssignmentRevocationControl task={result.task} onUpdate={(next)=>{setResult(next);setTransitionOutcome(null);}}/>

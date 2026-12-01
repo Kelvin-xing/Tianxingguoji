@@ -3,6 +3,7 @@ import { Button, FieldSelect, TextArea, FieldInput, EditableCard, ConfirmForm } 
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/workspace/Icon";
 import {
   TaskIdempotencyAttempt,
@@ -34,6 +35,7 @@ export function TaskTransitionControls({
   readonly onAuthoritativeChange: (result: TaskDetailResult, outcome: AuthoritativeOutcome) => void;
   readonly onAssignmentEnded: () => void;
 }) {
+  const { t } = useTranslation();
   const submitting = useRef(false);
   const attempt = useRef<TaskIdempotencyAttempt | null>(null);
   const actionSelect = useRef<HTMLSelectElement | null>(null);
@@ -132,7 +134,7 @@ export function TaskTransitionControls({
         attempt.current!.rotate();
         try {
           const authoritative = await getTask(task.id);
-          resetForm("stale");
+          setNotice("stale");
           onAuthoritativeChange(authoritative, "stale");
         } catch {
           setNotice("unavailable");
@@ -196,7 +198,7 @@ export function TaskTransitionControls({
 
         {selected ? (
           <label className="field-label" htmlFor={`task-reason-${task.id}`}>
-            原因{selected.requires_reason ? <span aria-hidden="true"> *</span> : null}
+            {selected.to === "completed" ? t("manualTaskNote.label") : "原因"}{selected.requires_reason ? <span aria-hidden="true"> *</span> : null}
             <TextArea
               id={`task-reason-${task.id}`}
               value={reason}
@@ -216,10 +218,11 @@ export function TaskTransitionControls({
           </label>
         ) : null}
 
+        {selectedTo === "completed" && reason.trim() === "" && <p className="ui-muted">{t("manualTaskNote.required")}</p>}
         <TransitionNotice notice={notice} />
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <Button type="button" variant="secondary" disabled={pending} onClick={() => { attempt.current!.complete(); resetForm(null); }}>取消</Button>
-          <Button type="submit" variant="secondary" disabled={pending || selected === null} aria-busy={pending}>
+          <Button type="submit" variant="secondary" disabled={pending || selected === null || (selected.to === "completed" && reason.trim() === "")} aria-busy={pending}>
             <Icon name={pending ? "clock" : "check"} size={15} />{pending ? "正在更新" : "確認更新"}
           </Button>
         </div>

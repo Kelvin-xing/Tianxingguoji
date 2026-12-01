@@ -45,7 +45,31 @@ export async function assertTrialTasks(client: Client, runner: TenantTransaction
     await assert.rejects(async()=>service.list(taskOnly,caseId),rejected("TASK_FORBIDDEN"));
     assert.equal(await service.detail(restricted,second.id),null);
     assert.equal((await transition(first.id,"accepted",1)).recordVersion,2);
-    assert.equal((await transition(first.id,"completed",2)).recordVersion,3);
+    const snapshot = async () => {
+      const tables = ["tasks_tasks", "tasks_task_assignments", "tasks_task_transition_receipts", "audit_events", "audit_outbox", "shared_idempotency_records"];
+      return Promise.all(tables.map(async table => {
+        const result = await client.query(`SELECT md5(coalesce(jsonb_agg(t ORDER BY id)::text,'[]')) digest FROM ${table} t`);
+        return result.rows[0].digest;
+      }));
+    };
+    const completion = { actor: taskOnly, taskId: first.id, command: {
+      to: "completed" as const, expectedRecordVersion: 2, reason: "Synthetic completion note",
+      nextAssigneeUserId: null, ...keys(),
+    } };
+    const beforeRejected = await snapshot();
+    for (const reason of ["", "   \n\t", undefined]) {
+      await assert.rejects(async () => service.transition({ ...completion,
+        command: { ...completion.command, reason: reason as string, ...keys() } }), rejected("TASK_INVALID"));
+      assert.deepEqual(await snapshot(), beforeRejected, "invalid completion changes no task, assignment, receipt, audit, outbox or idempotency rows");
+    }
+    const acceptedView = await service.detail(taskOnly, first.id);
+    assert.equal(acceptedView!.task.availableTransitions.find(action => action.to === "completed")!.requiresReason, true);
+    const done = await service.transition(completion);
+    assert.equal(done.recordVersion, 3);
+    const afterDone = await snapshot();
+    assert.deepEqual(await service.transition(completion), done);
+    assert.deepEqual(await snapshot(), afterDone, "idempotent replay creates no new effects");
+    assert.equal((await service.detail(taskOnly, first.id))!.task.completionHistory![0]!.note, "Synthetic completion note");
     const completed=await service.detail(taskOnly,first.id);
     assert.equal(completed!.task.state,"completed");
     assert.deepEqual(completed!.task.availableTransitions,[]);

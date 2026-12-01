@@ -26,6 +26,7 @@ export interface CurrentTaskAssignmentView {
   readonly id: string; readonly assigneeUserId: string; readonly assigneeRole: TaskAssigneeRole; readonly assigneeLabel?: string; readonly status: string;
 }
 export interface TaskBaseView {
+  readonly completionHistory?: readonly { readonly note: string | null; readonly completedAt: string }[];
   readonly id: string; readonly title: string; readonly taskBrief: string; readonly dueAt: string;
   readonly state: TaskState; readonly recordVersion: number; readonly updatedAt: string;
   readonly availableTransitions: readonly AvailableTaskTransitionView[];
@@ -152,7 +153,7 @@ export class TaskWorkspaceService {
     const context = authorize(input.actor, "tasks.transition"); const command = input.command;
     if (!UUID.test(input.taskId) || !(TASK_STATES as readonly string[]).includes(command.to) ||
         !Number.isSafeInteger(command.expectedRecordVersion) || command.expectedRecordVersion < 1 ||
-        command.reason !== command.reason.trim() || command.reason.length > 4_000 || !REQUEST_ID.test(command.requestId)) invalid();
+        typeof command.reason !== "string" || command.reason !== command.reason.trim() || command.reason.length > 4_000 || !REQUEST_ID.test(command.requestId)) invalid();
     if (command.to === "assigned") { if (!command.nextAssigneeUserId || !UUID.test(command.nextAssigneeUserId)) invalid(); }
     else if (command.nextAssigneeUserId !== null) invalid();
     validateKey(command.idempotencyKey);

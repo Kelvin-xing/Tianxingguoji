@@ -364,3 +364,17 @@ function malformedResponse(error: unknown): boolean {
 function apiError(code: string, status: number): ApiClientError {
   return new ApiClientError({ code, status, retryable: false, requestId: "task-test" });
 }
+
+test("old completed tasks remain readable without a completion note", async (context) => {
+  const originalFetch = globalThis.fetch;
+  context.after(() => { globalThis.fetch = originalFetch; });
+  for (const note of [null, "", "Historical completion note"]) {
+    globalThis.fetch = async () => apiResponse({ audience: "assigned_task", task: {
+      ...assignedTask(), state: "completed", available_transitions: [],
+      completion_history: [{ note, completed_at: "2026-08-27T02:00:00.000Z" }],
+    } });
+    const view = await getTask(TASK_ID);
+    assert.equal(view.task.completion_history![0]!.note, note);
+    assert.equal("case_id" in view.task, false);
+  }
+});

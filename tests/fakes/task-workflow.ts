@@ -1,3 +1,4 @@
+import { hasManualCompletionNote } from "../../modules/tasks/domain/manual-completion.ts";
 import type { MutationEffectBundle } from "../../modules/audit/domain/contract.ts";
 import type { OrganizationRole } from "../../modules/access/domain/contract.ts";
 import type { IdentitySessionActor } from "../../modules/identity/infrastructure/in-memory-session-repository.ts";
@@ -179,6 +180,9 @@ export class InMemoryTaskTransitionRepository implements TaskTransitionRepositor
       reason: input.reason,
     });
     if (!decision.allowed) throw decisionError(decision.code);
+    if (input.to === "completed" && !hasManualCompletionNote(input.reason)) {
+      throw new TaskWorkflowError("TASK_REASON_REQUIRED");
+    }
 
     if (
       (input.to === "assigned" || input.to === "cancelled") &&
