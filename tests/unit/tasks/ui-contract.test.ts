@@ -105,7 +105,8 @@ test("Task detail owns transition success after authoritative refresh without du
   assert.match(detail, /state === "assignment_ended"/);
   assert.match(detail, /此指派已結束，任務已從你的工作清單移除。/);
   assert.match(detail, /返回任務清單/);
-  assert.match(detail, /role="status"/);
+  assert.match(detail, /<Notice warning=\{transitionOutcome === "stale" \|\| transitionOutcome === "target_pending"\}>/);
+  assert.doesNotMatch(`${detail}\n${transitions}`, /inline-callout|field-label|section-detail|form-error/);
   assert.match(detail, /任務已更新，內容已重新載入。/);
   assert.match(detail, /canTransition && task\.task_kind === "manual" && task\.available_transitions\.length > 0/);
   assert.match(detail, /task\.task_kind !== "manual"/);

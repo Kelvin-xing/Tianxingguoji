@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button, Empty, Tag } from "@/components/ui/standard";
+import { Button, Empty, Notice, Tag } from "@/components/ui/standard";
 
 import { Icon } from "@/components/workspace/Icon";
 import type {
@@ -20,12 +20,7 @@ export function TaskStatePill({ state }: { readonly state: TaskState }) {
 
 export function TaskAudienceNotice({ audience }: { readonly audience: TaskAudience }) {
   if (audience === "case_workspace") return null;
-  return (
-    <div className="inline-callout" role="status">
-      <Icon name="shield" size={15} />
-      <span>此工作清單只顯示指派任務內容，不包含案件或學生資料。</span>
-    </div>
-  );
+  return <Notice>此工作清單只顯示指派任務內容，不包含案件或學生資料。</Notice>;
 }
 
 export function TaskKindPill({ kind }: { readonly kind: TaskKind }) {

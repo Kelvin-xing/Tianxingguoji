@@ -400,5 +400,23 @@
     "required": "請填寫完成說明；只有空白字元視為未填。",
     "history": "完成紀錄",
     "legacy": "此歷史任務沒有完成說明。"
+  },
+  "taskUpdateUi": {
+    "title": "更新任務",
+    "detail": "可用操作會按目前任務和帳戶權限更新。",
+    "action": "操作",
+    "chooseAction": "選擇操作",
+    "assignee": "新的負責人",
+    "loadingAssignees": "正在載入負責人",
+    "chooseAssignee": "選擇負責人",
+    "reason": "原因",
+    "confirm": "我確認執行「{{action}}」，並保留任務的既有處理紀錄。",
+    "submit": "確認更新",
+    "submitting": "正在更新",
+    "validation": "請完整選擇操作、所需負責人及說明，並確認本次操作。",
+    "stale": "任務已有較新版本，已重新載入最新內容。",
+    "conflict": "目前狀態不接受這項操作，請重新確認。",
+    "denied": "目前帳號不能執行這項任務操作。",
+    "unavailable": "結果暫時無法確認，請稍後重試；重試不會重複更新。"
   }
 }

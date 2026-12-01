@@ -400,5 +400,23 @@
     "required": "Enter a completion note. Whitespace alone is not accepted.",
     "history": "Completion history",
     "legacy": "This historical task has no completion note."
+  },
+  "taskUpdateUi": {
+    "title": "Update task",
+    "detail": "Available actions depend on this task and your account permissions.",
+    "action": "Action",
+    "chooseAction": "Select an action",
+    "assignee": "New assignee",
+    "loadingAssignees": "Loading assignees",
+    "chooseAssignee": "Select an assignee",
+    "reason": "Reason",
+    "confirm": "I confirm “{{action}}” and understand the existing task history is kept.",
+    "submit": "Confirm update",
+    "submitting": "Updating",
+    "validation": "Select an action, any required assignee and note, then confirm.",
+    "stale": "A newer version of this task exists. The latest content has been loaded.",
+    "conflict": "The current status does not accept this action. Please check again.",
+    "denied": "This account cannot perform this task action.",
+    "unavailable": "The result could not be confirmed. Please try again later; retrying will not apply the update twice."
   }
 }

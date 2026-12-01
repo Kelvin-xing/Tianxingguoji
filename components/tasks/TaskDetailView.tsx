@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Icon } from "@/components/workspace/Icon";
 import { useTranslation } from 'react-i18next';
-import { Page, PageHeader, Card, DataList, SystemData, Tag } from '@/components/ui/standard';
+import { Page, PageHeader, Card, DataList, Notice, SystemData, Tag } from '@/components/ui/standard';
 import { getWorkspaceAccessSnapshot } from "@/modules/access/client";
 import {
   classifyTaskFailure,
@@ -108,19 +107,16 @@ export function TaskDetailView({ taskId }: { readonly taskId: string }) {
         ]} />
       </Card>
       {transitionOutcome ? (
-        <div className="inline-callout" role="status">
-          <Icon name={transitionOutcome === "target_pending" ? "clock" : "check-circle"} size={15} />
-          <span>{transitionOutcome === "target_pending"
+        <Notice warning={transitionOutcome === "stale" || transitionOutcome === "target_pending"}>{transitionOutcome === "target_pending"
             ? "任務已完成，學校目標待自動恢復。"
             : transitionOutcome === "target_completed"
               ? "任務已完成，學校申請狀態已同步更新。"
               : transitionOutcome === "stale"
                 ? "任務已有較新版本，內容已重新載入。"
-                : "任務已更新，內容已重新載入。"}</span>
-        </div>
+                : "任務已更新，內容已重新載入。"}</Notice>
       ) : null}
       {task.state === "completed" || (task.available_transitions.length === 0 && task.allowed_actions.length === 0) ? (
-        <div className="inline-callout" role="status"><Icon name="shield" size={15} /><span>此任務目前為唯讀。</span></div>
+        <Notice>此任務目前為唯讀。</Notice>
       ) : null}
       {task.completion_history && task.completion_history.length > 0 && <SystemData title={t('manualTaskNote.history')}>
         {task.completion_history.map((entry, index) => <DataList key={index} items={[
