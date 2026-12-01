@@ -141,7 +141,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       runner: this.runner,
       context: userContext(input),
       claim: claim(input, "portal.grant.issue"),
-      revalidate: (tx) => this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, input.portalViewerId, "issue"),
+      revalidate: async (tx) => { await this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, input.portalViewerId, "issue"); },
       execute: async (tx) => {
         const row = await tx.query<GrantRow>({
           text: `INSERT INTO portal_access_grants
@@ -168,7 +168,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       runner: this.runner,
       context: userContext(input),
       claim: claim(input, "portal.grant.revoke"),
-      revalidate: (tx) => this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, null, "revoke"),
+      revalidate: async (tx) => { await this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, null, "revoke"); },
       execute: async (tx) => {
         const row = await tx.query<GrantRow>({
           text: `UPDATE portal_access_grants
@@ -196,7 +196,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       runner: this.runner,
       context: userContext(input),
       claim: claim(input, "portal.grant.reissue"),
-      revalidate: (tx) => this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, null, "reissue"),
+      revalidate: async (tx) => { await this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, null, "reissue"); },
       execute: async (tx) => {
         const old = await tx.query<GrantRow>({
           text: `UPDATE portal_access_grants
@@ -284,9 +284,26 @@ export class PostgreSqlPortalRepository implements PortalRepository {
 
   async listGrants(input: { organizationId: string; serviceCaseId: string; actorUserId: string }) {
     return this.runner.run({ organizationId: input.organizationId, actorUserId: input.actorUserId }, async (tx) => {
-      await this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, null, "list");
-      const result = await tx.query<GrantRow>({ text: "SELECT * FROM portal_access_grants WHERE organization_id=$1 AND service_case_id=$2 ORDER BY issued_at DESC", values: [input.organizationId, input.serviceCaseId] });
-      return result.rows.map((row) => ({ ...mapGrant(row), secretFingerprint: row.secret_fingerprint }));
+      const caseFacts = await this.assertInternalAuthorization(tx, input.organizationId, input.serviceCaseId, input.actorUserId, null, "list");
+      if (!this.crmReadPort.readGuardianLabel) throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE");
+      const result = await tx.query<GrantRow & { guardian_relationship_id: string | null }>({
+        text: `SELECT g.*, viewer.guardian_relationship_id
+          FROM portal_access_grants AS g
+          LEFT JOIN portal_viewers AS viewer ON viewer.id=g.portal_viewer_id
+            AND viewer.organization_id=g.organization_id AND viewer.service_case_id=g.service_case_id
+          WHERE g.organization_id=$1 AND g.service_case_id=$2 ORDER BY g.issued_at DESC`,
+        values: [input.organizationId, input.serviceCaseId],
+      });
+      const summaries = [];
+      for (const row of result.rows) {
+        const label = row.guardian_relationship_id
+          ? await this.crmReadPort.readGuardianLabel(tx, { organizationId: input.organizationId, relationshipId: row.guardian_relationship_id, studentId: caseFacts.studentId })
+          : null;
+        summaries.push({ ...mapGrant(row), secretFingerprint: row.secret_fingerprint,
+          displayName: label?.displayName ?? null, relationshipType: label?.relationshipType ?? null,
+          relationshipDescription: label?.relationshipDescription ?? null });
+      }
+      return summaries;
     });
   }
 
@@ -380,6 +397,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
     }
     if ((operation === "issue" || operation === "reissue") && caseFacts.primaryUserId !== actorUserId) throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH");
     if ((operation === "revoke" || operation === "list") && caseFacts.primaryUserId !== actorUserId && !actor.isFounder) throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH");
+    return caseFacts;
   }
 
   private async assertPublicGrant(tx: Queryable, organizationId: string, caseId: string, grantId: string, secretHash: string | undefined, nowMs: number, found?: any) {

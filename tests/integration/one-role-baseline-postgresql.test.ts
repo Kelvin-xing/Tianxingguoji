@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import test from "node:test";
 
 import { Client } from "pg";
+import { assertPortalGuardianLabels } from "./portal-guardian-label-assertions.ts";
 import { assertTrialMemberCommands } from "./trial-member-command-assertions.ts";
 import { assertTrialCaseReads } from "./trial-case-read-assertions.ts";
 import { assertTrialAuditReads } from "./trial-audit-read-assertions.ts";
@@ -274,6 +275,7 @@ test("dry-runs and applies the one-role baseline on disposable PostgreSQL 17", {
       manifestSha256,
     });
     assert.equal((await seedNeonTestRelease1(target, "apply")).status, "pass");
+    await assertPortalGuardianLabels(clientConfig);
     await assertTrialAccessSchema(clientConfig);
     await assertTrialCaseReads(clientConfig);
     await assertTrialAuditReads({
