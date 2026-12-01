@@ -143,9 +143,9 @@ export function RouteTabs({ label, items }: { label: string; items: readonly { h
 export function MissingCount({ count, label }: { count: number; label: (count: number) => string }) {
   return count > 0 ? <p className="ui-muted">{label(count)}</p> : null;
 }
-export function SystemData({ children }: { children?: ReactNode }) {
+export function SystemData({ children, title }: { children?: ReactNode; title?: string }) {
   const { t } = useTranslation();
-  return <details className="ui-history"><summary>{t('caseUi.systemData')}</summary><div className="ui-stack">{children}</div></details>;
+  return <details className="ui-history"><summary>{title ?? t('caseUi.systemData')}</summary><div className="ui-stack">{children}</div></details>;
 }
 
 /** Presentation-only editing boundary; children remain mounted to retain pending input. */

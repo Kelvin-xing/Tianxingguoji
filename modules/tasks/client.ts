@@ -45,6 +45,7 @@ export interface CurrentTaskAssignment {
 }
 
 interface TaskBase {
+  readonly completion_history?: readonly { readonly note: string | null; readonly completed_at: string }[];
   readonly id: string;
   readonly title: string;
   readonly task_brief: string;
@@ -436,7 +437,9 @@ function decodeTaskDetail(value: unknown): TaskDetailResult {
 }
 
 function decodeCaseWorkspaceTask(value: unknown): CaseWorkspaceTask {
+  const raw = expectRecord(value);
   const record = exactRecord(value, [
+    ...(raw.completion_history === undefined ? [] : ["completion_history"]),
     "id",
     "case_id",
     "case_number",
@@ -458,6 +461,7 @@ function decodeCaseWorkspaceTask(value: unknown): CaseWorkspaceTask {
   const schoolTargetId = nullableUuid(record.school_target_id, "task.school_target_id");
   assertTaskKindTarget(taskKind, schoolTargetId);
   return Object.freeze({
+    ...decodeCompletionHistory(record.completion_history),
     id: uuid(record.id, "task.id"),
     case_id: uuid(record.case_id, "task.case_id"),
     case_number: boundedText(record.case_number, "task.case_number", 100),
@@ -478,7 +482,9 @@ function decodeCaseWorkspaceTask(value: unknown): CaseWorkspaceTask {
 }
 
 function decodeAssignedTask(value: unknown): AssignedTask {
+  const raw = expectRecord(value);
   const record = exactRecord(value, [
+    ...(raw.completion_history === undefined ? [] : ["completion_history"]),
     "id",
     "title",
     "task_brief",
@@ -497,6 +503,7 @@ function decodeAssignedTask(value: unknown): AssignedTask {
   const schoolTargetId = nullableUuid(record.school_target_id, "task.school_target_id");
   assertTaskKindTarget(taskKind, schoolTargetId);
   return Object.freeze({
+    ...decodeCompletionHistory(record.completion_history),
     id: uuid(record.id, "task.id"),
     title: boundedText(record.title, "task.title", 300),
     task_brief: boundedText(record.task_brief, "task.task_brief", 4_000),
@@ -832,4 +839,19 @@ function isCanonicalAssigneeOrder(assignees: readonly TaskAssignee[]): boolean {
     left.id.localeCompare(right.id)
   ));
   return assignees.every((assignee, index) => assignee.id === sorted[index]?.id);
+}
+
+function decodeCompletionHistory(value: unknown) {
+  if (value === undefined) return {};
+  return { completion_history: expectArray(value, item => {
+    const row = exactRecord(item, ["note", "completed_at"]);
+    return { note: row.note === null ? null : historicalCompletionNote(row.note),
+      completed_at: isoTimestamp(row.completed_at, "completion.completed_at") };
+  }) };
+}
+
+function historicalCompletionNote(value: unknown): string {
+  const note = expectString(value);
+  if (note.length > 4000) throw new TypeError("Invalid completion note.");
+  return note;
 }

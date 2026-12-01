@@ -389,6 +389,16 @@
     "grantError": "無法建立訪問密鑰；如已有有效密鑰，請使用重新生成。",
     "expires": "到期時間",
     "version": "記錄版本",
-    "fingerprint": "密鑰指紋"
+    "fingerprint": "密鑰指紋",
+    "deniedError": "沒有管理此案件訪問權的權限，請返回案件。",
+    "conflictError": "資料已更新，請重新載入後再試。",
+    "serviceError": "訪問權服務暫時不可用，請稍後再試。",
+    "networkError": "網絡連線失敗，請檢查連線後再試。"
+  },
+  "manualTaskNote": {
+    "label": "完成說明",
+    "required": "請填寫完成說明；只有空白字元視為未填。",
+    "history": "完成紀錄",
+    "legacy": "此歷史任務沒有完成說明。"
   }
 }

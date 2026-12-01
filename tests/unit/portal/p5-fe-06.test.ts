@@ -6,7 +6,7 @@ const root = new URL('../../../', import.meta.url)
 
 test('portal FE-06 stays read-only, isolated, and capability/DTO driven', async () => {
   const access = await readFile(new URL('app/(portal)/portal/access/page.tsx', root), 'utf8')
-  const internalAccess = await readFile(new URL('app/(erp)/cases/[caseId]/access/page.tsx', root), 'utf8')
+  const internalAccess = await readFile(new URL('app/(erp)/cases/[caseId]/access/page.tsx', root), 'utf8') + await readFile(new URL('components/portal/access-controller.ts', root), 'utf8')
   const workspace = await readFile(new URL('app/(portal)/portal/workspace/page.tsx', root), 'utf8')
   const client = await readFile(new URL('components/portal/f5-client.ts', root), 'utf8')
   const source = `${access}\n${workspace}\n${client}`

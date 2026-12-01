@@ -26,10 +26,11 @@ test("public 404 and denied portal have bounded translated presentation without 
   assert.match(notFound, /href="\/today"/);
   assert.match(portal, /canManage = state === 'empty' \|\| state === 'ready'/);
   assert.match(portal, /canManage && <Card>/);
-  assert.match(portal, /canManage && rawSecretOnce && <Card/);
+  assert.match(portal, /state !== 'denied' && rawSecretOnce && <Card/);
   assert.match(portal, /canManage && grants.length > 0 && <SystemData/);
-  assert.match(portal, /response.status === 401 \|\| response.status === 403/);
-  assert.match(portal, /setRawSecretOnce\(null\)/);
+  const controller = await readFile("components/portal/access-controller.ts", "utf8");
+  assert.match(controller, /response.status === 401 \|\| response.status === 403/);
+  assert.match(portal, /controller.clearSecret\(\)/);
   assert.match(frame, /href=\{defaultWorkspacePath\(auth.capabilities\)\}/);
   for (const language of ["zh-TW", "en"]) {
     const dictionary = JSON.parse(await readFile(`i18n/${language}.json`, "utf8"));

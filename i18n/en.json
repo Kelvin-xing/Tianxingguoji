@@ -389,6 +389,16 @@
     "grantError": "Could not create the access key. Regenerate if an active key already exists.",
     "expires": "Expires",
     "version": "Record version",
-    "fingerprint": "Key fingerprint"
+    "fingerprint": "Key fingerprint",
+    "deniedError": "You cannot manage access to this case. Return to the case.",
+    "conflictError": "This access record has changed. Reload before trying again.",
+    "serviceError": "The access service is unavailable. Please try again later.",
+    "networkError": "The network request failed. Check your connection and try again."
+  },
+  "manualTaskNote": {
+    "label": "Completion note",
+    "required": "Enter a completion note. Whitespace alone is not accepted.",
+    "history": "Completion history",
+    "legacy": "This historical task has no completion note."
   }
 }

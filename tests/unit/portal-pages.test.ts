@@ -8,7 +8,8 @@ test("portal pages cover bounded operational states without forbidden capabiliti
   const access = await readFile(new URL("app/(portal)/portal/access/page.tsx", root), "utf8");
   const workspace = await readFile(new URL("app/(portal)/portal/workspace/page.tsx", root), "utf8");
   const internal = await readFile(new URL("app/(erp)/cases/[caseId]/access/page.tsx", root), "utf8");
-  const source = `${access}\n${workspace}\n${internal}`;
+  const controller = await readFile(new URL("components/portal/access-controller.ts", root), "utf8");
+  const source = `${access}\n${workspace}\n${internal}\n${controller}`;
 
   for (const state of ["loading", "empty", "denied", "expired", "unavailable"]) {
     assert.match(source, new RegExp(`[\"']${state}[\"']`));

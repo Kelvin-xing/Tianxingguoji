@@ -1,4 +1,5 @@
 import "server-only";
+import { requiresManualCompletionNote, hasManualCompletionNote } from "../domain/manual-completion.ts";
 import { evaluateTrialAccess, evaluateTrialTaskAssignment, type K12BusinessCategory } from "../../access/public.ts";
 import { loadTrialPrincipal } from "../../access/server.ts";
 
@@ -76,8 +77,16 @@ export class PostgresqlTaskWorkspaceRepository implements TaskWorkspaceRepositor
     return this.run(input, async (tx, input) => {
       await assertActor(tx, input); const rows = await selectVisibleTasks(tx, input, null, input.taskId, false);
       const row = rows[0]; if (!row) return null; const rules = await loadApprovedRules(tx);
+      const completionHistory = row.task_kind === "manual"
+        ? (await tx.query<{ reason: string | null; created_at: Date | string }>(
+          `SELECT reason,created_at FROM tasks_task_transition_receipts
+           WHERE task_id=$1 AND organization_id=$2 AND to_state='completed' ORDER BY created_at,id`,
+          [row.id,input.organizationId])).rows.map(receipt => ({
+            note: receipt.reason, completedAt: new Date(receipt.created_at).toISOString(),
+          }))
+        : undefined;
       return Object.freeze({ audience: isTaskOnly(input) ? "assigned_task" : "case_workspace",
-        task: view(row, input, rules) });
+        task: { ...view(row, input, rules), ...(completionHistory === undefined ? {} : { completionHistory }) } });
     });
   }
 
@@ -183,7 +192,7 @@ export class PostgresqlTaskWorkspaceRepository implements TaskWorkspaceRepositor
       const rules = await loadApprovedRules(tx, true); const rule = rules.find((candidate) =>
         candidate.from === task.state && candidate.to === input.to && canActorUseRule(candidate, task, input));
       if (!rule) conflict();
-      if (rule.requiresReason && input.reason === "") invalid();
+      if ((rule.requiresReason || requiresManualCompletionNote(task.task_kind, input.to)) && !hasManualCompletionNote(input.reason)) invalid();
       let nextAssignee: AssigneeRow | null = null;
       if (input.to === "assigned") { nextAssignee = input.nextAssigneeUserId ? await lockAssignee(tx, input.nextAssigneeUserId,input,serviceCase) : null;
         if (!nextAssignee) notFound(); }
@@ -395,7 +404,7 @@ function view(row: TaskRow, actor: TaskActorContext, rules: readonly TaskTransit
     if (!transitionsByState.has(rule.to)) {
       transitionsByState.set(rule.to, Object.freeze({
         to: rule.to,
-        requiresReason: rule.requiresReason,
+        requiresReason: rule.requiresReason || requiresManualCompletionNote(row.task_kind, rule.to),
         requiresAssignee: rule.to === "assigned",
       }));
     }

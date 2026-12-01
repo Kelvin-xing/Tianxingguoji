@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { hashRequestPayload } from "../../../modules/shared/public.ts";
 
 import { TaskWorkspaceService } from "../../../modules/tasks/application/workspace-service.ts";
 import { RELEASE_1_TASK_TRANSITION_RULES } from "../../../modules/tasks/domain/release1-policy.ts";
@@ -175,11 +176,12 @@ function command() {
   });
 }
 
-function transitionSeam(updateRowCount: number, taskKind: "manual" | "application_prepare_submit" | "interview_support" = "manual") {
+function transitionSeam(updateRowCount: number, taskKind: "manual" | "application_prepare_submit" | "interview_support" = "manual", replay = false) {
   const observedLockOrder: string[] = [];
   let caseLockingQuery = "";
   let taskLockingQuery = "";
   let taskUpdateValues: readonly unknown[] | undefined;
+  let replayHash = "";
   const runner: TenantTransactionRunner = Object.freeze({
     async run<Result>(
       _context: { readonly organizationId: string; readonly actorUserId: string },
@@ -192,10 +194,11 @@ function transitionSeam(updateRowCount: number, taskKind: "manual" | "applicatio
           const sql = query.text;
           if (sql.includes("FROM access_trial_members t\n")) return result([]) as DatabaseQueryResult<Row>;
           if (sql.includes("INSERT INTO shared_idempotency_records")) {
-            return result([{ id: IDS[0] }]) as DatabaseQueryResult<Row>;
+            replayHash = String(query.values?.[4]);
+            return result(replay ? [] : [{ id: IDS[0] }]) as DatabaseQueryResult<Row>;
           }
           if (sql.includes("SELECT request_hash,state,result_reference")) {
-            return result([]) as DatabaseQueryResult<Row>;
+            return result(replay ? [{request_hash:replayHash,state:"completed",result_reference:`${TASK_ID}:2`,response_hash:hashRequestPayload({id:TASK_ID,record_version:2})}] : []) as DatabaseQueryResult<Row>;
           }
           if (sql.includes("SELECT service_case_id FROM tasks_tasks")) {
             observedLockOrder.push("locate");
@@ -298,3 +301,12 @@ function taskRow(taskKind: "manual" | "application_prepare_submit" | "interview_
 function result(rows: readonly Record<string, unknown>[], rowCount = rows.length) {
   return Object.freeze({ rows, rowCount });
 }
+
+test("historical successful empty-note completion replays before new-note validation", async () => {
+  const seam = transitionSeam(1, "manual", true);
+  const receipt = await service(seam.runner).transition({ actor: ACTOR, taskId: TASK_ID,
+    command: { ...command(), to: "completed", reason: "" } });
+  assert.deepEqual(receipt, { id: TASK_ID, recordVersion: 2 });
+  assert.equal(seam.updateValues(), undefined);
+  assert.deepEqual(seam.lockOrder(), ["locate", "case", "actor", "task", "assignment"]);
+});
