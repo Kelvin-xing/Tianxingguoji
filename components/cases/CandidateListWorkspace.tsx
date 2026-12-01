@@ -263,7 +263,7 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
               </label>
               <span className="ui-tag shrink-0">已選 {selectedSchoolIds.length} / 50</span>
             </div>
-            {schoolState === "ready" && schools.length === 0 ? (<div className="ui-empty mt-3">目前沒有可選學校。</div>) : (<div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto" role="group" aria-label="候選學校">
+            {schoolState === "ready" && schools.length === 0 ? (<div className="ui-empty mt-3">目前沒有可選學校。</div>) : (<div className="ui-choice-grid mt-3 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto" role="group" aria-label="候選學校">
                 {filteredSchools.map((school) => {
                     const selected = selectedSchoolIds.includes(school.school_id);
                     return (

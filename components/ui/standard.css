@@ -710,7 +710,7 @@
 
 /* Keep a choice title and its secondary explanation on separate lines. */
 .ui-choice-copy {
-  min-height:3.8em;
+  min-height:0;
   align-content:start;
   display:grid;
   gap:4px;
@@ -721,3 +721,7 @@
   font-size:14px;
   color:var(--ui-muted)
 }
+
+.ui-choice-grid { grid-auto-rows: minmax(max-content, 1fr); }
+
+.ui-choice-grid:has(.selected) .ui-choice-copy { min-height: 52px; }

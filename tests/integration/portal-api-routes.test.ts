@@ -298,3 +298,18 @@ test("external context mismatch keeps the generic invalid-access response", asyn
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: { code: "PORTAL_ACCESS_INVALID" } });
 });
+
+
+test("internal storage failures remain unavailable rather than access denied", async () => {
+  const unavailable = async (): Promise<never> => { throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE"); };
+  const handlers = createPortalGrantCollectionHandlers(internalDependencies({ listGrants: unavailable, issueGrant: unavailable }));
+  const response = await handlers.GET(new Request("https://app.test"), context);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: { code: "PORTAL_RUNTIME_UNAVAILABLE" } });
+  const post = await handlers.POST(new Request("https://app.test", {
+    method: "POST", headers: { "content-type": "application/json", "idempotency-key": "storage-failure", origin: "https://app.test" },
+    body: JSON.stringify({ portal_viewer_id: VIEWER_ID }),
+  }), context);
+  assert.equal(post.status, 503);
+  assert.deepEqual(await post.json(), { error: { code: "PORTAL_RUNTIME_UNAVAILABLE" } });
+});

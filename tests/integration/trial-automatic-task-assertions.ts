@@ -187,6 +187,21 @@ export async function assertTrialAutomaticTasks(client:Client,runner:TenantTrans
     const resultVersion=Number((await client.query("SELECT record_version FROM cases_school_targets WHERE id=$1",[deliveryResult.targetId])).rows[0].record_version);
     const schoolResult={actor:restricted,caseId,targetId:deliveryResult.targetId,state:"waitlisted" as const,expectedVersion:resultVersion,date:"2026-11-28",source:"official_portal",reference:"Synthetic school result",requestId:randomUUID(),key:randomUUID()};
     await assert.rejects(recordSchoolResult({...schoolResult,actor:taskOnly},runner),{code:"NOT_FOUND"});
+    await assert.rejects(recordSchoolResult({...schoolResult,key:""},runner),{code:"VALIDATION_FAILED"});
+    await assert.rejects(recordSchoolResult({...schoolResult,key:"invalid key with spaces"},runner),{code:"VALIDATION_FAILED"});
+    const closedCaseRunner: TenantTransactionRunner = {
+      run: (context, operation) => runner.run(context, tx => operation({
+        ...tx,
+        query: async <Row>(query: import("../../modules/shared/server.ts").DatabaseQuery) => {
+          const result = await tx.query<Row>(query);
+          if (query.text.startsWith("SELECT business_category,stage,workflow_status FROM cases_service_cases")) {
+            return { ...result, rows: result.rows.map(row => ({ ...row, stage: "closed" })) } as typeof result;
+          }
+          return result;
+        },
+      })),
+    };
+    await assert.rejects(recordSchoolResult(schoolResult,closedCaseRunner),{code:"CONFLICT"});
     const waitlisted=await recordSchoolResult(schoolResult,runner);
     assert.equal(waitlisted.state,"waitlisted");
     assert.deepEqual(await recordSchoolResult(schoolResult,runner),waitlisted);

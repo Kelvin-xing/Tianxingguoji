@@ -65,7 +65,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
     if (options.secretPepper.trim().length < 32) throw new PortalRepositoryError("PORTAL_SECRET_CONFLICT");
     this.runner = options.runner;
     this.pepper = Buffer.from(options.secretPepper, "utf8");
-    if (!options.accessReadPort || !options.casesReadPort || !options.crmReadPort || !options.schoolsReadPort) throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH");
+    if (!options.accessReadPort || !options.casesReadPort || !options.crmReadPort || !options.schoolsReadPort) throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE");
     this.accessReadPort = options.accessReadPort;
     this.casesReadPort = options.casesReadPort;
     this.crmReadPort = options.crmReadPort;
@@ -154,6 +154,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
             input.portalViewerId, input.keyedSecretHash, input.secretFingerprint, input.capabilitySetVersion,
             input.issuedByUserId, input.issuedAtMs, input.expiresAtMs],
         });
+        if (!row.rows[0]) throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE");
         const grant = mapGrant(row.rows[0]);
         await appendAtomicMutationEffects(asAtomicTransaction(tx), input.effects);
         return terminal(grant, grant.id, input.effects.outbox.eventType);
@@ -181,6 +182,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
             input.revokedAtMs, input.reasonCode, input.expectedRecordVersion],
         });
         if (row.rows.length !== 1) throw new PortalRepositoryError("PORTAL_VERSION_CONFLICT");
+        if (!row.rows[0]) throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE");
         const grant = mapGrant(row.rows[0]);
         await appendAtomicMutationEffects(asAtomicTransaction(tx), input.effects);
         return terminal(grant, grant.id, input.effects.outbox.eventType);
@@ -219,6 +221,7 @@ export class PostgreSqlPortalRepository implements PortalRepository {
             old.rows[0].portal_viewer_id, input.keyedSecretHash, input.secretFingerprint, input.capabilitySetVersion,
             input.actorUserId, input.rotatedAtMs, input.expiresAtMs],
         });
+        if (!row.rows[0]) throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE");
         const grant = mapGrant(row.rows[0]);
         await appendAtomicMutationEffects(asAtomicTransaction(tx), input.effects);
         return terminal(grant, grant.id, input.effects.outbox.eventType);
@@ -433,7 +436,7 @@ function mapSession(row: SessionRow): PortalSessionRecord {
 }
 
 function mapViewer(row: ViewerRow | undefined): PortalViewerRecord {
-  if (!row) throw new PortalRepositoryError("PORTAL_CONTEXT_MISMATCH");
+  if (!row) throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE");
   return {
     id: row.id,
     organizationId: row.organization_id,

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { Card, Empty, Page } from "@/components/ui/standard";
 
@@ -10,7 +9,7 @@ export default function NotFound() {
     <Page>
       <Card>
         <Empty title={t("notFound.title")} detail={t("notFound.detail")}
-          action={<Link className="ui-button ui-secondary" href="/">{t("notFound.home")}</Link>} />
+          action={<a className="ui-button ui-secondary" href="/today">{t("notFound.home")}</a>} />
       </Card>
     </Page>
   );

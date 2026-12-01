@@ -47,6 +47,7 @@ export interface PortalViewerRecord {
 
 export type PortalRepositoryErrorCode =
   | "PORTAL_CONTEXT_MISMATCH"
+  | "PORTAL_STORAGE_FAILURE"
   | "PORTAL_GRANT_NOT_FOUND"
   | "PORTAL_GRANT_NOT_ACTIVE"
   | "PORTAL_SECRET_CONFLICT"
