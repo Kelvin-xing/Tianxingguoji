@@ -82,7 +82,7 @@ export function TaskDetailView({ taskId }: { readonly taskId: string }) {
             : ["taskUi.unavailable", "taskUi.retryLater"];
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <TaskPageState standard title={t(content[0])} detail={t(content[1])} login={state === "unauthenticated"} onRetry={state === "unavailable" ? () => void load() : undefined} />
+        <TaskPageState title={t(content[0])} detail={t(content[1])} login={state === "unauthenticated"} onRetry={state === "unavailable" ? () => void load() : undefined} />
         {state === "assignment_ended" ? <div className="flex justify-center"><Link href="/tasks" className="ui-button ui-primary">{t("workUi.backTasks")}</Link></div> : null}
       </div>
     );

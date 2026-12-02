@@ -6,7 +6,7 @@ import './standard.css';
 export function Page({ children }: { children?: ReactNode }) {
   return <div className="ui-page ui-standard">{children}</div>;
 }
-export function PageHeader({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ title, description, action, children }: { title: ReactNode; description?: string; action?: ReactNode; children?: ReactNode }) {
   return <header className="ui-header">
     <div>
       <h1>{title}</h1>

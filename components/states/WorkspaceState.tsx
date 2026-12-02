@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/workspace/Icon";
-import { TranslatedText } from "@/components/ui/standard";
+import { Button, TranslatedText } from "@/components/ui/standard";
 
 export type WorkspaceStateKind = "loading" | "empty" | "error" | "denied" | "unavailable" | "stale" | "success";
 
@@ -32,15 +32,15 @@ export function WorkspaceState({ kind, title, detail, requestId, action, onRetry
   const safeRequestId = requestId && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(requestId) ? requestId : null;
 
   return (
-    <section className="workspace-state" role={role} aria-live="polite" aria-busy={isLoading || undefined}>
-      <div className={`workspace-state-icon workspace-state-${kind}`} aria-hidden="true">
-        <Icon name={STATE_ICONS[kind]} size={20} />
+    <section className="ui-card" role={role} aria-live="polite" aria-busy={isLoading || undefined}>
+      <div className="ui-empty ui-state">
+        <span aria-hidden="true"><Icon name={STATE_ICONS[kind]} size={20} /></span>
+        <h2>{title}</h2>
+        {detail ? <p>{detail}</p> : null}
+        {safeRequestId ? <p className="ui-muted"><TranslatedText translationKey="ui.referencePrefix" />{safeRequestId}</p> : null}
+        {onRetry ? <Button type="button" variant="secondary" onClick={onRetry}>{retryLabel ?? <TranslatedText translationKey="ui.reload" />}</Button> : null}
+        {action ? <div className="ui-actions">{action}</div> : null}
       </div>
-      <h2 className="workspace-state-title">{title}</h2>
-      {detail ? <p className="workspace-state-detail">{detail}</p> : null}
-      {safeRequestId ? <p className="workspace-state-request"><TranslatedText translationKey="ui.referencePrefix" />{safeRequestId}</p> : null}
-      {onRetry ? <button type="button" className="secondary-button mt-4" onClick={onRetry}>{retryLabel ?? <TranslatedText translationKey="ui.reload" />}</button> : null}
-      {action ? <div className="mt-4">{action}</div> : null}
     </section>
   );
 }

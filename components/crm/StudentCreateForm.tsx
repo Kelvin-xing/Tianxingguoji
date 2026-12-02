@@ -228,7 +228,7 @@ export function StudentCreateForm() {
     const pending = submitState.kind === 'submitting' || submitState.kind === 'success';
     return (<form className="space-y-6" onSubmit={handleSubmit} noValidate>
       <Card className=" space-y-5">
-        <div><div className="eyebrow">{i18n.t("studentUi.form.step1")}</div><h3 className="ui-card-title mt-1">{i18n.t("studentUi.form.studentSection")}</h3><p className="ui-muted">{i18n.t("studentUi.form.studentHint")}</p></div>
+        <div><p className="ui-muted">{i18n.t("studentUi.form.step1")}</p><h3 className="ui-card-title mt-1">{i18n.t("studentUi.form.studentSection")}</h3><p className="ui-muted">{i18n.t("studentUi.form.studentHint")}</p></div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field label={i18n.t("studentUi.form.studentName")} required error={validation.studentDisplayName} id="student-display-name">
             <FieldInput id="student-display-name" name="student_display_name" value={draft.student.display_name} onChange={(event) => changeStudent('display_name', event.target.value)} required autoComplete="off" aria-invalid={Boolean(validation.studentDisplayName)} aria-describedby={validation.studentDisplayName ? 'student-display-name-error' : undefined}/>
@@ -246,7 +246,7 @@ export function StudentCreateForm() {
       </Card>
 
       <Card className=" space-y-5">
-        <div><div className="eyebrow">{i18n.t("studentUi.form.step2")}</div><h3 className="ui-card-title mt-1">{i18n.t("studentUi.form.guardianSection")}</h3><p className="ui-muted">{i18n.t("studentUi.form.guardianHint")}</p></div>
+        <div><p className="ui-muted">{i18n.t("studentUi.form.step2")}</p><h3 className="ui-card-title mt-1">{i18n.t("studentUi.form.guardianSection")}</h3><p className="ui-muted">{i18n.t("studentUi.form.guardianHint")}</p></div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field label={i18n.t("studentUi.form.guardianName")} required error={validation.guardianDisplayName} id="guardian-display-name">
             <FieldInput id="guardian-display-name" name="guardian_display_name" value={draft.primary_guardian.display_name} onChange={(event) => changeGuardian('display_name', event.target.value)} required autoComplete="name" aria-invalid={Boolean(validation.guardianDisplayName)} aria-describedby={validation.guardianDisplayName ? 'guardian-display-name-error' : undefined}/>

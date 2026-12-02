@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Notice } from "@/components/ui/standard";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from 'react'
@@ -17,17 +18,14 @@ export function InviteActivationForm() {
     return () => window.clearTimeout(timer)
   }, [])
 
-  if (credential === null) return <p className="section-detail">{i18n.t("loginUi.activate.reading")}</p>
-  if (credential === '') return <p className="form-error" role="alert">{i18n.t("loginUi.activate.badLink")}</p>
+  if (credential === null) return <p className="ui-muted" role="status">{i18n.t("loginUi.activate.reading")}</p>
+  if (credential === '') return <Notice warning>{i18n.t("loginUi.activate.badLink")}</Notice>
 
-  return <form action="/api/v1/auth/invite-activations" method="post" className="space-y-4">
+  return <form action="/api/v1/auth/invite-activations" method="post" className="ui-stack">
     <input type="hidden" name="activation_credential" value={credential} />
-    <label className="block text-sm font-medium" htmlFor="display_name">{i18n.t("loginUi.activate.nickname")}</label>
-    <input className="w-full" id="display_name" name="display_name" type="text" maxLength={100} autoComplete="nickname" required />
-    <label className="block text-sm font-medium" htmlFor="password">{i18n.t("loginUi.activate.password")}</label>
-    <input className="w-full" id="password" name="password" type="password" minLength={8} maxLength={256} autoComplete="new-password" required />
-    <label className="block text-sm font-medium" htmlFor="password_confirmation">{i18n.t("loginUi.activate.confirmPassword")}</label>
-    <input className="w-full" id="password_confirmation" name="password_confirmation" type="password" minLength={8} maxLength={256} autoComplete="new-password" required />
-    <button className="primary-button w-full justify-center" type="submit">{i18n.t("loginUi.activate.submit")}</button>
+    <Input label={i18n.t("loginUi.activate.nickname")} id="display_name" name="display_name" type="text" maxLength={100} autoComplete="nickname" required />
+    <Input label={i18n.t("loginUi.activate.password")} id="password" name="password" type="password" minLength={8} maxLength={256} autoComplete="new-password" required />
+    <Input label={i18n.t("loginUi.activate.confirmPassword")} id="password_confirmation" name="password_confirmation" type="password" minLength={8} maxLength={256} autoComplete="new-password" required />
+    <Button className="ui-full" type="submit" variant="primary">{i18n.t("loginUi.activate.submit")}</Button>
   </form>
 }

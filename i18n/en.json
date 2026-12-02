@@ -1358,7 +1358,6 @@
       "deniedDetail": "This account does not have permission to view this record.",
       "notFound": "Referral source not found",
       "notFoundDetail": "This record does not exist or is not visible right now.",
-      "crumb": "Source details",
       "section": "Source details",
       "sectionHint": "The source type cannot change after creation; a deactivated source cannot be reactivated.",
       "edit": "Edit source",

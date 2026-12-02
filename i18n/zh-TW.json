@@ -1358,7 +1358,6 @@
       "deniedDetail": "目前帳號沒有查看此資料的權限。",
       "notFound": "找不到推薦來源",
       "notFoundDetail": "這筆資料不存在或目前不可見。",
-      "crumb": "來源詳情",
       "section": "來源資料",
       "sectionHint": "來源類型建立後不能更改；停用後不能重新啟用。",
       "edit": "編輯來源",
