@@ -212,6 +212,7 @@ async function assertInternalUserBrowserFlow(input: Readonly<{
     await page.waitForURL('**/profile')
     await page.getByRole('heading', { name: '個人資料', level: 1, exact: true }).waitFor({ state: 'visible' })
     await page.getByText(input.invitedEmail, { exact: true }).waitFor({ state: 'visible' })
+    await page.getByRole('button', { name: '編輯資料', exact: true }).click()
     const nickname = page.locator('input[maxlength="100"]')
     assert.equal(await nickname.inputValue(), input.invitedNickname)
     const updatedNickname = `${input.invitedNickname}更新`
@@ -281,7 +282,9 @@ async function assertInternalEmailHttpFlow(baseUrl: string, email: string, passw
     redirect: 'manual',
   })
   assert.equal(login.status, 303)
-  assert.equal(new URL(login.headers.get('location')!).pathname, '/today')
+  const location = login.headers.get('location')
+  assert.ok(location)
+  assert.equal(new URL(location, login.url).href, new URL('/today', baseUrl).href)
   const setCookie = login.headers.get('set-cookie')
   assert.match(setCookie ?? '', /; HttpOnly/i)
   assert.match(setCookie ?? '', /; SameSite=Lax/i)
