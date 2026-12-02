@@ -1965,5 +1965,56 @@
       "description": "Enter the activation details from your invitation to finish setting up your account.",
       "back": "Back to sign-in"
     }
+  },
+  "portalUi": {
+    "progress": "Case progress",
+    "updatedAt": "Updated: ",
+    "signOut": "Sign out",
+    "noUpdates": "No new updates",
+    "noUpdatesDetail": "Updates from your advisor will appear here.",
+    "schools": "Confirmed schools",
+    "actionItems": "Action items",
+    "messages": "Latest messages",
+    "completed": "Done",
+    "status": {
+      "pending": "Pending",
+      "candidate": "Shortlisted",
+      "preparing": "Preparing",
+      "submitted": "Submitted",
+      "interview": "Interviewing",
+      "accepted": "Offer received",
+      "rejected": "Declined",
+      "in_progress": "In progress"
+    },
+    "state": {
+      "loading": "Loading case progress…",
+      "denied": "You do not have access to this case.",
+      "expired": "Your session has expired. Please enter the access key again.",
+      "unavailable": "The case portal is unavailable right now."
+    },
+    "backToAccess": "Back to access page",
+    "noItems": "No items yet",
+    "stage": {
+      "signed": "Signed",
+      "background_collection": "Background collection",
+      "school_selection_confirmed": "School selection confirmed",
+      "interview_preparation": "Interview preparation",
+      "application_in_progress": "Applications in progress",
+      "application_submitted": "Applications submitted",
+      "awaiting_result": "Awaiting results",
+      "offer_confirmed": "Offer confirmed",
+      "closed": "Closed"
+    },
+    "access": {
+      "mark": "Tianxing case portal",
+      "title": "View case progress",
+      "description": "Enter the access key from your advisor. The key is never added to the address or stored on this device.",
+      "key": "Access key",
+      "verifying": "Verifying…",
+      "enter": "Open case portal",
+      "expired": "The key is invalid or has expired. Please ask your advisor for a new one.",
+      "denied": "This case portal is not available right now.",
+      "unavailable": "The case portal is unavailable. Please try again later."
+    }
   }
 }

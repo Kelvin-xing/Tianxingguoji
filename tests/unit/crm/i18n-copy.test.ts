@@ -41,6 +41,8 @@ const files = [
   "app/(auth)/login/DatabaseTestLoginForm.tsx",
   "app/(auth)/login/activate/page.tsx",
   "app/(auth)/login/activate/InviteActivationForm.tsx",
+  "app/(portal)/portal/workspace/page.tsx",
+  "app/(portal)/portal/access/page.tsx",
 ];
 // Business data that must stay Chinese whatever the UI language: the default sender name
 // saved into email settings, and the fixed text of the real invitation email shown in the preview.
@@ -51,7 +53,7 @@ test("student and case intake screens take every label from both language files"
     JSON.parse(await readFile(new URL(`i18n/${language}.json`, root), "utf8")) as Record<string, unknown>));
   const keys = (value: unknown, prefix = ""): string[] => typeof value === "object" && value !== null
     ? Object.entries(value).flatMap(([key, child]) => keys(child, `${prefix}${key}.`)) : [prefix.slice(0, -1)];
-  for (const namespace of ["studentUi", "caseIntakeUi", "referralUi", "deletionUi", "caseUi", "assessmentUi", "todayUi", "accessUi", "emailUi", "profileUi", "notificationUi", "auditUi", "loginUi"]) assert.deepEqual(keys(en[namespace]).sort(), keys(zh[namespace]).sort(), namespace);
+  for (const namespace of ["studentUi", "caseIntakeUi", "referralUi", "deletionUi", "caseUi", "assessmentUi", "todayUi", "accessUi", "emailUi", "profileUi", "notificationUi", "auditUi", "loginUi", "portalUi"]) assert.deepEqual(keys(en[namespace]).sort(), keys(zh[namespace]).sort(), namespace);
   const lookup = (language: Record<string, unknown>, key: string) =>
     key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], language);
   for (const path of files) {
