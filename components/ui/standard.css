@@ -791,6 +791,8 @@
   .ui-pagination { margin-top:8px; }
 
   /* The login page has no content pressure; it keeps the original proportions. */
+  .ui-login .ui-stack { gap:24px; }
+  .ui-login .ui-notice { padding:16px 20px; }
   .ui-login .ui-card { padding:28px; border-radius:16px; }
   .ui-login .ui-card h2 { font-size:32px; }
   .ui-login .ui-brand { font-size:20px; }
