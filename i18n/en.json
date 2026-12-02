@@ -1905,5 +1905,116 @@
       "denied": "Denied",
       "failed": "Failed"
     }
+  },
+  "loginUi": {
+    "error": {
+      "fallback": "Sign-in was not completed. Try again or contact an administrator.",
+      "incomplete": "Sign-in verification was not completed. Try again or contact an administrator.",
+      "disabled": "This company account is disabled.",
+      "failed": "Sign-in verification failed. Try again or contact an administrator.",
+      "configuration": "The sign-in service is not fully configured. Please contact an administrator.",
+      "role": "Choose a valid sign-in role.",
+      "unverified": "This company account's email is not verified yet.",
+      "expired": "The sign-in link has expired. Please start again.",
+      "logout": "Sign-out is not fully confirmed yet. Please sign in again later.",
+      "notInvited": "This account has not been invited to the workspace.",
+      "sessions": "You have reached the session limit. Sign out on another device first.",
+      "unavailable": "The sign-in service is unavailable. Please contact the system administrator."
+    },
+    "tagline1": "Turn every case",
+    "tagline2": "into a shared workspace.",
+    "taglineDetail": "From student details to cases, school selection, documents and tasks, everything that needs a decision is in one workspace.",
+    "title": "Sign in to the workspace",
+    "role": "Sign-in role",
+    "signInAsRole": "Sign in as role",
+    "signInCompany": "Sign in with company account",
+    "activateLink": "First time with an invitation? Activate your company account",
+    "eyebrow": "Company workspace",
+    "mode": {
+      "synthetic": "Choose a sign-in role to enter the workspace.",
+      "database": "Sign in to the workspace with your company account.",
+      "email": "Sign in with your company email and password.",
+      "cognito": "Sign in with your company account to see the cases and students you can access.",
+      "unavailable": "The sign-in service is not available. Please ask the system administrator to check the settings."
+    },
+    "footer": "Account sign-in",
+    "notice": {
+      "company": "Sign in with the account provided by the company.",
+      "invited": "Accounts are created by Founder invitation; there is no public sign-up.",
+      "cognito": "Sign-in is handled by the company account system.",
+      "none": "No sign-in method is available right now."
+    },
+    "footerCompany": "Company sign-in",
+    "footerService": "Sign-in service",
+    "email": "Account email",
+    "password": "Password",
+    "signingIn": "Signing in…",
+    "activate": {
+      "reading": "Reading the invitation.",
+      "badLink": "The confirmation link is invalid. Use the full link in the invitation email.",
+      "nickname": "Nickname",
+      "password": "Set password",
+      "confirmPassword": "Confirm password",
+      "submit": "Activate account",
+      "error": {
+        "invalid_invite": "The activation details are invalid, already used or expired.",
+        "service_unavailable": "The activation service is unavailable. Please contact the system administrator.",
+        "configuration": "The activation service is not fully set up."
+      },
+      "title": "Activate company account",
+      "description": "Enter the activation details from your invitation to finish setting up your account.",
+      "back": "Back to sign-in"
+    }
+  },
+  "portalUi": {
+    "progress": "Case progress",
+    "updatedAt": "Updated: ",
+    "signOut": "Sign out",
+    "noUpdates": "No new updates",
+    "noUpdatesDetail": "Updates from your advisor will appear here.",
+    "schools": "Confirmed schools",
+    "actionItems": "Action items",
+    "messages": "Latest messages",
+    "completed": "Done",
+    "status": {
+      "pending": "Pending",
+      "candidate": "Shortlisted",
+      "preparing": "Preparing",
+      "submitted": "Submitted",
+      "interview": "Interviewing",
+      "accepted": "Offer received",
+      "rejected": "Declined",
+      "in_progress": "In progress"
+    },
+    "state": {
+      "loading": "Loading case progress…",
+      "denied": "You do not have access to this case.",
+      "expired": "Your session has expired. Please enter the access key again.",
+      "unavailable": "The case portal is unavailable right now."
+    },
+    "backToAccess": "Back to access page",
+    "noItems": "No items yet",
+    "stage": {
+      "signed": "Signed",
+      "background_collection": "Background collection",
+      "school_selection_confirmed": "School selection confirmed",
+      "interview_preparation": "Interview preparation",
+      "application_in_progress": "Applications in progress",
+      "application_submitted": "Applications submitted",
+      "awaiting_result": "Awaiting results",
+      "offer_confirmed": "Offer confirmed",
+      "closed": "Closed"
+    },
+    "access": {
+      "mark": "Tianxing case portal",
+      "title": "View case progress",
+      "description": "Enter the access key from your advisor. The key is never added to the address or stored on this device.",
+      "key": "Access key",
+      "verifying": "Verifying…",
+      "enter": "Open case portal",
+      "expired": "The key is invalid or has expired. Please ask your advisor for a new one.",
+      "denied": "This case portal is not available right now.",
+      "unavailable": "The case portal is unavailable. Please try again later."
+    }
   }
 }

@@ -1905,5 +1905,116 @@
       "denied": "拒絕",
       "failed": "失敗"
     }
+  },
+  "loginUi": {
+    "error": {
+      "fallback": "登入流程未完成，請重新嘗試或聯絡管理員。",
+      "incomplete": "登入驗證未完成，請重新嘗試或聯絡管理員。",
+      "disabled": "此公司帳戶目前已停用。",
+      "failed": "登入驗證失敗，請重新嘗試或聯絡管理員。",
+      "configuration": "登入服務尚未完成部署設定，請聯絡管理員。",
+      "role": "請選擇有效的登入角色。",
+      "unverified": "此公司帳戶的電郵尚未驗證。",
+      "expired": "登入連結已失效，請重新開始登入。",
+      "logout": "登出請求尚未完全確認，請稍後重新登入。",
+      "notInvited": "此帳戶尚未獲邀加入工作台。",
+      "sessions": "目前登入工作階段已達上限，請先登出其他裝置。",
+      "unavailable": "登入服務暫時不可用，請聯絡系統管理員。"
+    },
+    "tagline1": "把每一個案件，",
+    "tagline2": "變成可協作的工作面。",
+    "taglineDetail": "從學生資料到案件、選校、文件與任務，所有需要判斷的資訊集中在同一個工作區。",
+    "title": "登入工作台",
+    "role": "登入角色",
+    "signInAsRole": "使用角色登入",
+    "signInCompany": "使用公司帳戶登入",
+    "activateLink": "第一次使用邀請？啟用公司帳戶",
+    "eyebrow": "公司工作台",
+    "mode": {
+      "synthetic": "選擇登入角色進入工作台。",
+      "database": "使用公司帳戶登入工作台。",
+      "email": "使用公司電郵和密碼登入工作台。",
+      "cognito": "使用公司帳戶登入，查看你有權限的案件與學生資料。",
+      "unavailable": "登入服務目前不可使用，請聯絡系統管理員確認設定。"
+    },
+    "footer": "帳戶登入",
+    "notice": {
+      "company": "請使用公司提供的帳戶登入。",
+      "invited": "帳戶由 Founder 邀請建立；不提供公開註冊。",
+      "cognito": "登入服務由公司帳戶系統處理。",
+      "none": "目前沒有可用的登入方式。"
+    },
+    "footerCompany": "公司登入",
+    "footerService": "登入服務",
+    "email": "帳戶電郵",
+    "password": "密碼",
+    "signingIn": "登入中…",
+    "activate": {
+      "reading": "正在讀取邀請資料。",
+      "badLink": "確認連結無效，請使用邀請郵件內的完整連結。",
+      "nickname": "暱稱",
+      "password": "設定密碼",
+      "confirmPassword": "確認密碼",
+      "submit": "啟用帳戶",
+      "error": {
+        "invalid_invite": "啟用資訊無效、已使用或已過期。",
+        "service_unavailable": "啟用服務暫時不可用，請聯絡系統管理員。",
+        "configuration": "啟用服務尚未完成設定。"
+      },
+      "title": "啟用公司帳戶",
+      "description": "輸入邀請通知提供的啟用資訊，完成帳戶設定。",
+      "back": "返回登入"
+    }
+  },
+  "portalUi": {
+    "progress": "案件進度",
+    "updatedAt": "更新時間：",
+    "signOut": "退出",
+    "noUpdates": "暫無新進度",
+    "noUpdatesDetail": "顧問發布對客更新後會顯示在這裡。",
+    "schools": "已確認學校",
+    "actionItems": "行動項目",
+    "messages": "最新消息",
+    "completed": "已完成",
+    "status": {
+      "pending": "待處理",
+      "candidate": "候選",
+      "preparing": "準備中",
+      "submitted": "已提交",
+      "interview": "面試中",
+      "accepted": "已錄取",
+      "rejected": "已拒絕",
+      "in_progress": "處理中"
+    },
+    "state": {
+      "loading": "正在載入案件進度…",
+      "denied": "目前沒有查看此案件的權限。",
+      "expired": "工作階段已失效，請重新輸入訪問密鑰。",
+      "unavailable": "案件門戶暫時無法使用。"
+    },
+    "backToAccess": "返回訪問頁",
+    "noItems": "暫無項目",
+    "stage": {
+      "signed": "已簽約",
+      "background_collection": "背景資料收集",
+      "school_selection_confirmed": "選校已確認",
+      "interview_preparation": "面試準備",
+      "application_in_progress": "申請處理中",
+      "application_submitted": "已提交申請",
+      "awaiting_result": "等待結果",
+      "offer_confirmed": "錄取已確認",
+      "closed": "已結案"
+    },
+    "access": {
+      "mark": "天星案件門戶",
+      "title": "查看案件進度",
+      "description": "輸入顧問提供的訪問密鑰。密鑰不會加入網址或儲存在此裝置。",
+      "key": "訪問密鑰",
+      "verifying": "正在驗證…",
+      "enter": "進入案件門戶",
+      "expired": "密鑰無效或已失效，請向顧問索取新的密鑰。",
+      "denied": "目前無法使用此案件門戶。",
+      "unavailable": "案件門戶暫時無法使用，請稍後再試。"
+    }
   }
 }

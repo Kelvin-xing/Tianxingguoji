@@ -13,10 +13,16 @@ function lookup(key: string): string {
  * assertions written against the original Chinese text keep checking the same wording.
  * Throws when a referenced key is missing, so a typo cannot pass silently.
  */
-export function withZhCopy(source: string): string {
+export function withZhCopy(source: string, options: { readonly keyLiterals?: string } = {}): string {
   const call = /\bi18n\.t\(\s*(["'])([\w.]+)\1\s*\)/;
-  return source
+  const withCalls = source
     .replace(new RegExp(`=\\{${call.source}\\}`, "g"), (_match, _quote, key: string) => `="${lookup(key)}"`)
     .replace(new RegExp(`\\{${call.source}\\}`, "g"), (_match, _quote, key: string) => lookup(key))
     .replace(new RegExp(call.source, "g"), (_match, _quote, key: string) => `'${lookup(key)}'`);
+  if (!options.keyLiterals) return withCalls;
+  // Server pages keep translation keys as plain strings and render them through TranslatedText.
+  const namespace = options.keyLiterals.replace(/\./g, "\\.");
+  return withCalls
+    .replace(new RegExp(`<TranslatedText translationKey="(${namespace}\\.[\\w.]+)" />`, "g"), (_match, key: string) => lookup(key))
+    .replace(new RegExp(`(["'])(${namespace}\\.[\\w.]+)\\1`, "g"), (_match, quote: string, key: string) => `${quote}${lookup(key)}${quote}`);
 }
