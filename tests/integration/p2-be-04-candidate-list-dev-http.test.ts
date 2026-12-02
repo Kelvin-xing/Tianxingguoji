@@ -175,6 +175,17 @@ test("P2-BE-04 self-managed PostgreSQL 17 + Next HTTP candidate-list fixture", {
       application_deadline: `2027-0${index + 4}-15T12:00:00.000Z`,
     }));
     const countsBefore = await readCandidateCounts(target);
+    const staleList = await request(
+      baseUrl, `/api/v1/cases/${caseId}/candidate-lists`, advisorCookie, "POST", {
+        change_summary: "Synthetic stale school selection",
+        expected_case_record_version: caseRecordVersion,
+        items: items.map((item, index) => index === 0 ? { ...item, pinned_resolution_sha256: "0".repeat(64) } : item),
+        previous_version_id: null,
+      }, "case04-list-stale-pin",
+    );
+    assert.equal(staleList.response.status, 409);
+    assert.equal(staleList.body.error?.code, "CONFLICT");
+    assert.deepEqual(await readCandidateCounts(target), countsBefore);
     const createdList = await request(
       baseUrl, `/api/v1/cases/${caseId}/candidate-lists`, advisorCookie, "POST", {
         change_summary: "Synthetic P2-BE-04 candidate list",

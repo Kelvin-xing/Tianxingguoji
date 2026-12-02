@@ -76,5 +76,26 @@ export async function assertTrialDocumentTransfers(input:{client:Client;runner:T
   await service.abandonPendingUpload({actor:taskOnly,taskId,caseId,documentId,versionId:pending.id,
     command:{expectedDocumentRecordVersion:currentVersion,expectedVersionRecordVersion:1,...key()}});
   assert.equal((await client.query('SELECT state FROM documents_document_versions WHERE id=$1',[pending.id])).rows[0]!.state,'abandoned');
+  // Isolate a legacy deleted-owner fixture without changing deletion authorization.
+  await client.query('SAVEPOINT deleted_document_owner');
+  const studentId=(await client.query('SELECT student_id FROM cases_service_cases WHERE id=$1',[caseId])).rows[0]!.student_id;
+  await client.query(`UPDATE crm_students SET status='pending_delete',deletion_requested_at=clock_timestamp(),
+    deletion_requested_by_user_id=$2,deletion_reason='privacy_request',record_version=record_version+1,
+    updated_at=clock_timestamp() WHERE id=$1`,[studentId,business.userId]);
+  await client.query(`UPDATE crm_students SET status='deleted',deletion_approved_at=clock_timestamp(),
+    deletion_approved_by_user_id=$2,deleted_at=clock_timestamp(),record_version=record_version+1,
+    updated_at=clock_timestamp() WHERE id=$1`,[studentId,business.userId]);
+  for(const actor of [business,restricted,taskOnly]) {
+    assert.equal(await documents.listCase(actor,caseId),null);
+    assert.equal(await documents.detail(actor,caseId,documentId),null);
+    assert.equal((await documents.list(actor)).documents.some(row=>row.id===documentId),false);
+    await assert.rejects(links.list(actor,taskId),error=>isDocumentWorkspaceError(error,'DOCUMENT_WORKSPACE_NOT_FOUND'));
+    await assert.rejects(service.issueDownloadIntent({actor,caseId,taskId:actor===taskOnly?taskId:undefined,documentId,requestId:randomUUID()}),denied('NOT_FOUND'));
+  }
+  await assert.rejects(service.consumeCapability(capability),denied('NOT_FOUND'));
+  assert.equal(delivered,1);
+  await client.query('ROLLBACK TO SAVEPOINT deleted_document_owner');
+  await client.query('RELEASE SAVEPOINT deleted_document_owner');
+  process.stdout.write(JSON.stringify({deleted_student_files:'pass',levels:'l1_l2_l3',metadata:'hidden',download:'denied',prior_token:'denied'})+'\n');
   process.stdout.write(JSON.stringify({trial_document_transfers:'pass',metadata:'grade_category_scoped',l3_case_endpoint:'denied',task_version:'create_replay_abandon',token:'actor_bound_revalidated',revocation:'callback_not_executed'})+'\n');
 }

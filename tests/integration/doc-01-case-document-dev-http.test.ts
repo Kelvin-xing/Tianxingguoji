@@ -270,6 +270,11 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
     assertApiError(await getJson(baseUrl,
       `/api/v1/cases/${advisorCaseId}/documents`, cookies.get("advisor")!), 404, "NOT_FOUND");
 
+    assertApiError(await getJson(baseUrl,
+      `/api/v1/cases/${advisorCaseId}/documents/${advisorReceipt.id}`, cookies.get("advisor")!), 404, "NOT_FOUND");
+    const filteredDirectory = assertCollection(await getJson(baseUrl, "/api/v1/documents", cookies.get("founder")!));
+    assert.equal(filteredDirectory.some(item => item.id === advisorReceipt.id), false);
+    evidence.deleted_student_read = "list_and_metadata_404_directory_hidden";
     stage = "fault_rollback";
     const beforeFault = await readDocumentCounts(target);
     await installDocumentFailure(target);
@@ -320,6 +325,7 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
     stage = "complete";
   } catch (error) {
     failureStage = stage;
+    if (error instanceof HarnessError) evidence.failure_reason = error.message;
   } finally {
     cleanup.dev_stopped = await stopNextDev(devServer);
     cleanup.app_removed = await removeDirectory(appDirectory);
@@ -628,7 +634,10 @@ async function removeDocumentFailure(target: OneRoleBaselineTarget): Promise<voi
 async function executeDdl(target: OneRoleBaselineTarget, sql: string): Promise<void> {
   const client = new Client(createOneRoleBaselineClientConfig(target));
   try { await client.connect(); await client.query(sql); }
-  catch { throw new HarnessError("test_ddl"); }
+  catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "OTHER";
+    throw new HarnessError(`test_ddl_${/^[0-9A-Z]{5}$/.test(code) ? code : "OTHER"}`);
+  }
   finally { await client.end().catch(() => {}); }
 }
 

@@ -425,6 +425,7 @@ async function selectVisibleCase(
       JOIN crm_students AS student
         ON student.id=service_case.student_id
        AND student.organization_id=service_case.organization_id
+       AND student.status<>'deleted'
       JOIN access_role_bindings AS primary_binding
         ON primary_binding.id=service_case.primary_role_binding_id
        AND primary_binding.organization_id=service_case.organization_id

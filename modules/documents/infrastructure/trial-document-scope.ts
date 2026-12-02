@@ -21,7 +21,7 @@ export async function selectTrialDocumentCase(tx:TenantTransaction,input:Documen
   const result=await tx.query<TrialDocumentCase>({text:`SELECT c.id,c.stage,c.workflow_status,c.business_category,s.status AS student_status
     FROM cases_service_cases c JOIN crm_students s ON s.id=c.student_id AND s.organization_id=c.organization_id
     WHERE c.id=$1 AND c.organization_id=$2 FOR ${scope.write?'UPDATE':'SHARE'} OF c FOR SHARE OF s`,values:[caseId,input.organizationId]});
-  const row=result.rows[0];if(!row || !isK12BusinessCategory(row.business_category))return null;
+  const row=result.rows[0];if(!row || row.student_status==='deleted' || !isK12BusinessCategory(row.business_category))return null;
   const manager=evaluateTrialAccess(principal,'case.read',{organizationId:input.organizationId,category:row.business_category}).allowed;
   if(!manager && principal.level!=='l3')return null;
   if(!scope.taskId)return manager?row:null;
