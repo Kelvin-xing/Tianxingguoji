@@ -210,7 +210,7 @@ async function assertInternalUserBrowserFlow(input: Readonly<{
 
     await profileLink.click()
     await page.waitForURL('**/profile')
-    await page.locator('h2.page-title').filter({ hasText: '個人資料' }).waitFor({ state: 'visible' })
+    await page.getByRole('heading', { name: '個人資料', level: 1, exact: true }).waitFor({ state: 'visible' })
     await page.getByText(input.invitedEmail, { exact: true }).waitFor({ state: 'visible' })
     const nickname = page.locator('input[maxlength="100"]')
     assert.equal(await nickname.inputValue(), input.invitedNickname)
@@ -234,7 +234,7 @@ async function assertInternalUserBrowserFlow(input: Readonly<{
     await page.getByRole('button', { name: '登入工作台', exact: true }).click()
     await page.waitForURL('**/today')
     await page.goto('/admin/access', { waitUntil: 'domcontentloaded' })
-    await page.locator('h2.page-title').filter({ hasText: '身份與權限' }).waitFor({ state: 'visible' })
+    await page.getByRole('heading', { name: '身份與權限', level: 1, exact: true }).waitFor({ state: 'visible' })
     await page.getByRole('button', { name: '邀請使用者', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: '邀請使用者', exact: true })
     const pendingEmail = `browser-pending-${input.suffix}@tianxing.test.invalid`
@@ -388,7 +388,7 @@ async function assertEmailAdministrationBrowserFlow(baseUrl: string, adminCookie
     await context.addCookies([{ name: adminCookie.slice(0, separator), value: adminCookie.slice(separator + 1), url: baseUrl, httpOnly: true, sameSite: 'Lax' }])
     const page = await context.newPage()
     await page.goto('/admin/email', { waitUntil: 'domcontentloaded' })
-    await page.locator('h2.page-title').filter({ hasText: 'Resend 郵件設定' }).waitFor({ state: 'visible' })
+    await page.getByRole('heading', { name: 'Resend 郵件設定', level: 1, exact: true }).waitFor({ state: 'visible' })
     assert.equal(await page.getByLabel(/^發件電郵/).inputValue(), 'accounts@example.test.invalid')
     assert.equal(await page.getByLabel('發件名稱', { exact: true }).inputValue(), '天星顧問')
     await page.getByLabel(/^Resend API 密鑰/).fill('re_synthetic_browser_rotation')
