@@ -83,3 +83,16 @@ test("CandidateList client enforces exact DTO keys and command route contracts",
 async function source(path: string): Promise<string> {
   return readFile(new URL(path, root), "utf8");
 }
+
+test("a stale school pin reloads school options and keeps the advisor draft for review", async () => {
+  const workspace = await source("components/cases/CandidateListWorkspace.tsx");
+  assert.match(workspace, /if \(!\(await refreshChangedSchools\(error, chosen\)\)\)\s*await handleCommandFailure\(error\);/);
+  const refresh = workspace.slice(workspace.indexOf("async function refreshChangedSchools"), workspace.indexOf("async function reloadAfterCommand"));
+  assert.match(refresh, /classifyCandidateListFailure\(error\) !== "conflict"/);
+  assert.match(refresh, /latest = await listCandidateSchoolOptions\(\)/);
+  assert.match(refresh, /now\.resolved_revision_id !== school\.resolved_revision_id \|\| now\.resolution_sha256 !== school\.resolution_sha256/);
+  assert.match(refresh, /setSchools\(latest\)/);
+  assert.match(refresh, /所選學校的資料剛更新/);
+  // The draft (deadlines and summary) survives; only schools that no longer exist are deselected.
+  assert.doesNotMatch(refresh, /setApplicationDeadlines|setChangeSummary/);
+});

@@ -157,11 +157,46 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
             setFeedback({ kind: "success", message: "候選學校名單已提交，最新版本已重新載入。" });
         }
         catch (error: unknown) {
-            await handleCommandFailure(error);
+            if (!(await refreshChangedSchools(error, chosen)))
+                await handleCommandFailure(error);
         }
         finally {
             setCreating(false);
         }
+    }
+    /**
+     * A submitted list pins each school's directory reference. When the directory changed after the
+     * options were loaded, the server rejects the stale pin with CONFLICT; resubmitting the same pins
+     * would fail again, so reload the options and keep the advisor's draft for review.
+     */
+    async function refreshChangedSchools(error: unknown, chosen: readonly CandidateSchoolOption[]): Promise<boolean> {
+        if (classifyCandidateListFailure(error) !== "conflict")
+            return false;
+        let latest: readonly CandidateSchoolOption[];
+        try {
+            latest = await listCandidateSchoolOptions();
+        }
+        catch {
+            return false;
+        }
+        const current = new Map(latest.map((school) => [school.school_id, school]));
+        const changed = chosen.some((school) => {
+            const now = current.get(school.school_id);
+            return !now || now.resolved_revision_id !== school.resolved_revision_id || now.resolution_sha256 !== school.resolution_sha256;
+        });
+        if (!changed)
+            return false;
+        setSchools(latest);
+        setSelectedSchoolIds((ids) => ids.filter((id) => current.has(id)));
+        createAttempt.current.complete();
+        try {
+            applyCandidateLists((await listCandidateLists(caseId)).items);
+        }
+        catch {
+            // The draft is still valid to review; the version list reloads with the next read.
+        }
+        setFeedback({ kind: "conflict", message: "所選學校的資料剛更新，已載入最新資料。請確認學校及截止時間後重新提交。" });
+        return true;
     }
     async function reloadAfterCommand(receipt: CandidateListReceipt): Promise<void> {
         const authoritative = await listCandidateLists(caseId);
