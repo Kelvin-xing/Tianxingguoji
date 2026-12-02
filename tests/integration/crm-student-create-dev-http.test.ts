@@ -10,6 +10,7 @@ import test from "node:test";
 
 import { Client, Pool } from "pg";
 
+import { buildAccessContext } from "../../modules/access/public.ts";
 import { StudentReadService } from "../../modules/crm/application/read-service.ts";
 import { StudentCreateService } from "../../modules/crm/application/student-create-service.ts";
 import { GuardianRelationshipService } from "../../modules/crm/application/guardian-relationship-service.ts";
@@ -187,7 +188,7 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
     const access = await getJson(baseUrl, "/api/v1/auth/me", advisorCookie);
     assert.equal(access.response.status, 200);
     assert.equal(access.body.data?.role, "advisor");
-    assert.equal(access.body.data?.policy_version, "release1-bootstrap-v15");
+    assert.equal(access.body.data?.policy_version, "release1-bootstrap-v17");
     assert.equal((access.body.data?.capabilities as unknown[])?.includes("students.create"), true);
 
     const initialCounts = await readScopedCounts(target);
@@ -198,17 +199,17 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
     const studentData = requiredRecord(first.body.data?.student);
     const guardianData = requiredRecord(first.body.data?.primary_guardian);
     const relationshipData = requiredRecord(first.body.data?.relationship);
-    assert.deepEqual(Object.keys(studentData).sort(), ["display_name", "id"]);
-    assert.deepEqual(Object.keys(guardianData).sort(), ["display_name", "id"]);
-    assert.deepEqual(Object.keys(relationshipData).sort(), ["id", "relationship_type"]);
+    assert.deepEqual(Object.keys(studentData).sort(), ["id", "record_version"]);
+    assert.deepEqual(Object.keys(guardianData).sort(), ["id", "record_version"]);
+    assert.deepEqual(Object.keys(relationshipData).sort(), ["id", "record_version"]);
     const studentId = requiredString(studentData, "id");
     const guardianId = requiredString(guardianData, "id");
     const relationshipId = requiredString(relationshipData, "id");
     assert.notEqual(relationshipId, studentId);
     assert.notEqual(relationshipId, guardianId);
-    assert.equal(requiredString(studentData, "display_name"), "CRM01 Synthetic Student");
-    assert.equal(requiredString(guardianData, "display_name"), "CRM01 Synthetic Guardian");
-    assert.equal(requiredString(relationshipData, "relationship_type"), "father");
+    assert.equal(studentData.record_version,1); assert.equal(guardianData.record_version,1); assert.equal(relationshipData.record_version,1);
+    const createdFacts = await readCreatedFacts(target,studentId,guardianId,relationshipId);
+    assert.deepEqual(createdFacts,{student_name:"CRM01 Synthetic Student",guardian_name:"CRM01 Synthetic Guardian",relationship_type:"father"});
 
     const afterCreate = await readScopedCounts(target);
     assert.deepEqual(delta(initialCounts, afterCreate), {
@@ -235,7 +236,7 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
 
     const invalidRelationship = await createStudent(baseUrl, advisorCookie, "crm-http-invalid-1", {
       ...body,
-      primary_guardian: { ...body.primary_guardian, relationship_type: "parent" },
+      primary_guardian: { ...body.primary_guardian, relationship_type: "invalid_relationship" },
     });
     assertApiError(invalidRelationship, 422, "VALIDATION_FAILED");
     assertNoPrivateErrorEcho(invalidRelationship, [body.student.display_name, body.primary_guardian.email!]);
@@ -265,6 +266,7 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
       const failed = await createStudent(baseUrl, advisorCookie, "crm-http-fault-1", {
         ...body,
         student: { ...body.student, display_name: "Rollback Synthetic Student" },
+        primary_guardian: { ...body.primary_guardian, display_name: "Rollback Synthetic Guardian", email: "rollback-only@example.invalid" },
       });
       assertApiError(failed, 503, "SERVICE_UNAVAILABLE");
       assertNoPrivateErrorEcho(failed, ["Rollback Synthetic Student"]);
@@ -299,6 +301,7 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
     assert.equal(JSON.stringify(search.body).includes(SHARED_GUARDIAN.guardianEmail!), false);
 
     const attachBody = {
+      relationship_description: null,
       guardian_id: SHARED_GUARDIAN.guardianId,
       relationship_type: "mother",
       is_legal_guardian: true,
@@ -317,7 +320,7 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
     const attachedRelationship = requiredRecord(requiredRecord(attached.body.data).relationship);
     assert.deepEqual(Object.keys(attachedRelationship).sort(), [
       "guardian_id", "is_billing_contact", "is_emergency_contact", "is_legal_guardian",
-      "is_primary_contact", "notification_consent", "record_version", "relationship_id",
+      "is_primary_contact", "notification_consent", "record_version", "relationship_description", "relationship_id",
       "relationship_type", "starts_at",
     ]);
     assert.equal(attachedRelationship.is_primary_contact, false);
@@ -456,8 +459,9 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
     ]);
     const afterHandoff = await readGuardianWorkflowCounts(target, studentId);
     assert.deepEqual(guardianDelta(afterTwoSecondaries, afterHandoff), {
-      relationships: 1,
-      current_relationships: -1,
+      // BR-025 retains the previous primary as an active related guardian.
+      relationships: 2,
+      current_relationships: 0,
       closed_relationships: 2,
       current_primary: 0,
       attach_receipts: 0,
@@ -499,10 +503,10 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
     const currentAfter = await getJson(baseUrl, `/api/v1/students/${studentId}/guardians`, advisorCookie);
     assert.equal(currentAfter.response.status, 200);
     const currentAfterRows = requiredArray(currentAfter.body.data?.relationships).map(requiredRecord);
-    assert.equal(currentAfterRows.length, 2);
+    assert.equal(currentAfterRows.length, 3);
     assert.equal(currentAfterRows.filter(({ is_primary_contact }) => is_primary_contact).length, 1);
     const currentPrimary = currentAfterRows.find(({ is_primary_contact }) => is_primary_contact);
-    const currentSecondary = currentAfterRows.find(({ is_primary_contact }) => !is_primary_contact);
+    const currentSecondary = currentAfterRows.find((row) => !row.is_primary_contact && requiredRecord(row.guardian).id === losingAttempt.body.successor_guardian_id);
     assert.equal(requiredRecord(currentPrimary?.guardian).id, winningAttempt.body.successor_guardian_id);
     assert.equal(requiredRecord(currentSecondary?.guardian).id, losingAttempt.body.successor_guardian_id);
 
@@ -1183,7 +1187,7 @@ test("CRM-01 through CRM-06 work through PostgreSQL 17 and the real local Next D
     const crm05PartnerCreate = await createStudent(baseUrl, founderCookie, "crm05-partner-create", {
       student: { display_name: "CRM05 Partner Student", date_of_birth: null,
         contact_email: null, contact_phone: null },
-      primary_guardian: { display_name: "CRM05 Partner Guardian",
+      primary_guardian: { kind: "new", is_emergency_contact: true, is_billing_contact: false, notification_consent: true, display_name: "CRM05 Partner Guardian",
         email: "crm05-partner-guardian@example.invalid", phone: null,
         relationship_type: "other_guardian", is_legal_guardian: true },
     });
@@ -1678,6 +1682,7 @@ function validCreateBody() {
       contact_phone: null,
     },
     primary_guardian: {
+      kind: "new", is_emergency_contact: true, is_billing_contact: false, notification_consent: true,
       display_name: "CRM01 Synthetic Guardian",
       email: "crm01-guardian@example.invalid",
       phone: null,
@@ -1689,6 +1694,7 @@ function validCreateBody() {
 
 function advisorActor(): IdentitySessionActor {
   return {
+    ...buildAccessContext({ userId: ADVISOR.userId, organizationId: NEON_TEST_ORGANIZATION.id, membershipId: ADVISOR.membershipId, roles: ["advisor"], membershipRecordVersion: 1, roleBindingRecordVersions: [1] }),
     userId: ADVISOR.userId,
     organizationId: NEON_TEST_ORGANIZATION.id,
     role: "advisor",
@@ -1747,7 +1753,7 @@ function assertCurrentRelationshipResponse(
   assert.ok(relationship);
   assert.deepEqual(Object.keys(relationship).sort(), [
     "guardian", "is_billing_contact", "is_emergency_contact", "is_legal_guardian",
-    "is_primary_contact", "notification_consent", "record_version", "relationship_id",
+    "is_primary_contact", "notification_consent", "record_version", "relationship_description", "relationship_id",
     "relationship_type", "starts_at",
   ]);
   const guardian = requiredRecord(relationship.guardian);
@@ -2284,7 +2290,7 @@ async function login(baseUrl: string, email: string, password: string): Promise<
     redirect: "manual",
   });
   assert.equal(response.status, 303);
-  assert.equal(new URL(response.headers.get("location")!).pathname, "/today");
+  assert.equal(new URL(response.headers.get("location")!, baseUrl).pathname, "/today");
   const setCookie = response.headers.get("set-cookie");
   if (!setCookie) throw new HarnessError("login_cookie_missing");
   assert.match(setCookie, /; HttpOnly/i);
@@ -2966,4 +2972,11 @@ async function runDocker(
     });
     child.stdin.end(input);
   });
+}
+
+async function readCreatedFacts(target: OneRoleBaselineTarget, student: string, guardian: string, relationship: string) {
+ const client=new Client(createOneRoleBaselineClientConfig(target));
+ try { await client.connect(); await client.query("BEGIN"); await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_user_id',$2,true)",[NEON_TEST_ORGANIZATION.id,ADVISOR.userId]);
+ return (await client.query(`SELECT s.display_name AS student_name,g.display_name AS guardian_name,r.relationship_type FROM crm_student_guardian_relationships r JOIN crm_students s ON s.id=r.student_id AND s.organization_id=r.organization_id JOIN crm_guardians g ON g.id=r.guardian_id AND g.organization_id=r.organization_id WHERE s.id=$1 AND g.id=$2 AND r.id=$3`,[student,guardian,relationship])).rows[0];
+ } finally {await client.query("ROLLBACK").catch(()=>{});await client.end();}
 }

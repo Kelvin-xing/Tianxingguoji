@@ -154,7 +154,7 @@ export interface PortalRepository {
     organizationId: string;
     serviceCaseId: string;
     actorUserId: string;
-  }>): Promise<readonly (PortalAccessGrant & { readonly secretFingerprint: string })[]>;
+  }>): Promise<readonly (PortalAccessGrant & { readonly secretFingerprint: string; readonly displayName: string | null; readonly relationshipType: string | null; readonly relationshipDescription: string | null })[]>;
 
   /** Public portal operations. Bearer material is accepted only at this boundary. */
   redeemAccess?(input: Readonly<{

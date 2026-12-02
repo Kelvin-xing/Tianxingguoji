@@ -115,7 +115,7 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
       dependencies: baselineDependencies(target),
     });
     assert.equal(baseline.status, "pass");
-    assert.equal(baseline.generated_files, 36);
+    assert.equal(baseline.generated_files, ONE_ROLE_SOURCE_COUNT + 1);
     assertDatabaseContract(await inspectBaselineWithNewClient(target), target, manifestSha256);
     assert.equal((await seedNeonTestRelease1(target, "apply")).status, "pass");
 
@@ -134,16 +134,19 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
 
     stage = "login";
     const cookies = new Map<Role, string>();
+    const userCookies = new Map<string, string>();
     for (const value of NEON_TEST_PRINCIPALS) {
       const role = value.role as Role;
       const cookie = await login(baseUrl, value.email, passwords.get(role)!);
-      cookies.set(role, cookie);
+      if (!cookies.has(role)) cookies.set(role, cookie);
+      userCookies.set(value.userId, cookie);
       assert.equal((await getJson(baseUrl, "/api/v1/auth/me", cookie)).response.status, 200);
     }
 
     stage = "founder_case";
-    const founderCaseId = await createCase(baseUrl, cookies.get("founder")!,
-      NEON_TEST_STUDENTS[0]!.id, ADVISOR.roleBindingId, 2051, "doc01-founder-case");
+    const otherAdvisor = NEON_TEST_PRINCIPALS.find((person) => person.role === "advisor" && person.userId !== ADVISOR.userId)!;
+    const founderCaseId = await createCase(baseUrl, userCookies.get(otherAdvisor.userId)!,
+      NEON_TEST_STUDENTS[0]!.id, otherAdvisor.roleBindingId, 2051, "doc01-founder-case");
     stage = "advisor_case";
     const advisorCaseId = await createCase(baseUrl, cookies.get("advisor")!,
       NEON_TEST_STUDENTS[1]!.id, ADVISOR.roleBindingId, 2052, "doc01-advisor-case");
@@ -193,6 +196,7 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
     const founderItem = assertDetail(founderDetail, founderCaseId, founderName);
     assert.equal(founderItem.record_version, 1);
     assert.equal(founderItem.latest_version_state, null);
+    assert.equal(founderItem.pending_upload, null);
     assert.equal(founderItem.has_active_version, false);
     const caseList = assertCollection(await getJson(baseUrl,
       `/api/v1/cases/${founderCaseId}/documents`, cookies.get("founder")!));
@@ -216,10 +220,14 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
 
     stage = "denied_roles";
     for (const role of ["admin", "data_reviewer", "contractor"] as const) {
-      assertApiError(await getJson(baseUrl, "/api/v1/documents", cookies.get(role)!), 403, "FORBIDDEN");
+      const deniedRead = await getJson(baseUrl, "/api/v1/documents", cookies.get(role)!);
+      // Retired Data Reviewer has no request access context; still deny every operation.
+      const deniedStatus = role === "data_reviewer" ? 401 : 403;
+      const deniedCode = role === "data_reviewer" ? "UNAUTHENTICATED" : "FORBIDDEN";
+      assertApiError(deniedRead, deniedStatus, deniedCode);
       const denied = await postDocument(baseUrl, cookies.get(role)!, founderCaseId,
         `doc01-denied-${role}`, { display_name: "Synthetic denied", classification: "operational_attachment" });
-      assertApiError(denied, 403, "FORBIDDEN");
+      assertApiError(denied, deniedStatus, deniedCode);
       assertNoPrivateEcho(denied, ["Synthetic denied"]);
     }
     assertApiError(await getJson(baseUrl, "/api/v1/documents", ""), 401, "UNAUTHENTICATED");
@@ -250,17 +258,17 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
     assert.deepEqual(await readDocumentCounts(target), beforeOpaqueProbe);
     await assertRepositoryTenantScope(target, founderCaseId);
 
-    stage = "pending_purged_owner";
+    stage = "pending_deleted_owner";
     await markStudentPending(target, NEON_TEST_STUDENTS[1]!.id);
     assertApiError(await postDocument(baseUrl, cookies.get("advisor")!, advisorCaseId,
       "doc01-pending", { display_name: "Synthetic pending", classification: "operational_attachment" }),
     404, "NOT_FOUND");
-    await purgeStudent(target, NEON_TEST_STUDENTS[1]!.id);
+    await softDeleteStudent(target, NEON_TEST_STUDENTS[1]!.id);
     assertApiError(await postDocument(baseUrl, cookies.get("advisor")!, advisorCaseId,
-      "doc01-purged", { display_name: "Synthetic purged", classification: "operational_attachment" }),
+      "doc01-deleted", { display_name: "Synthetic deleted", classification: "operational_attachment" }),
     404, "NOT_FOUND");
-    assert.equal(assertCollection(await getJson(baseUrl,
-      `/api/v1/cases/${advisorCaseId}/documents`, cookies.get("advisor")!)).length, 1);
+    assertApiError(await getJson(baseUrl,
+      `/api/v1/cases/${advisorCaseId}/documents`, cookies.get("advisor")!), 404, "NOT_FOUND");
 
     stage = "fault_rollback";
     const beforeFault = await readDocumentCounts(target);
@@ -275,7 +283,7 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
     stage = "directory_relogin";
     const founderDirectory = assertCollection(await getJson(baseUrl, "/api/v1/documents",
       cookies.get("founder")!));
-    assert.equal(founderDirectory.length, 3);
+    assert.equal(founderDirectory.length, 2);
     assertSorted(founderDirectory);
     assert.equal(founderDirectory.length <= 100, true);
     const replacementFounderCookie = await login(baseUrl, FOUNDER.email, passwords.get("founder")!);
@@ -293,7 +301,7 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
       applicationPassword, ...passwords.values(), ...NEON_TEST_PRINCIPALS.map((value) => value.email),
       founderName, advisorName, "postgresql://", "tx_session=",
     ]);
-    evidence.baseline = { source_migrations: 35, generated_files: 36, postgres_version: 17 };
+    evidence.baseline = { source_migrations: ONE_ROLE_SOURCE_COUNT, generated_files: ONE_ROLE_SOURCE_COUNT + 1, postgres_version: 17 };
     evidence.http = {
       founder_create_read: 201,
       advisor_create_read: 201,
@@ -301,7 +309,7 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
       unassigned: 404,
       closed: 409,
       pending: 404,
-      purged: 404,
+      deleted: 404,
       opaque_not_visible_uuid_http: 404,
       tenant_isolation_basis: "repository_service_scope_force_rls_minimum_grants",
       idempotency: "exact_concurrent_replay",
@@ -310,7 +318,7 @@ test("DOC-01 works through PostgreSQL 17 and the real local Next Dev HTTP API", 
       relogin: true,
     };
     stage = "complete";
-  } catch {
+  } catch (error) {
     failureStage = stage;
   } finally {
     cleanup.dev_stopped = await stopNextDev(devServer);
@@ -346,13 +354,14 @@ async function createCase(baseUrl: string, cookie: string, studentId: string,
     student_id: studentId,
     intake_year: intakeYear,
     admission_type: "transfer",
-    primary_role_binding_id: bindingId,
-    manifest_id: NEON_TEST_MANIFEST_ID,
+    primary_advisor_role_binding_id: bindingId,
+    referral_source_id: null,
+    signed_at: "2026-12-01T00:00:00.000Z",
   });
-  assert.equal(result.response.status, 200);
+  assert.equal(result.response.status, 200, JSON.stringify({status:result.response.status,code:result.body.error?.code}));
   const data = requiredRecord(result.body.data);
-  assert.deepEqual(Object.keys(data).sort(), ["id", "record_version"]);
-  const id = requiredString(data.id);
+  assert.deepEqual(Object.keys(data).sort(), ["assessment_manifest", "assessment_url", "case_id", "record_version", "stage", "workflow_status"]);
+  const id = requiredString(data.case_id);
   assert.equal(data.record_version, 2);
   const authority = await getJson(baseUrl, `/api/v1/cases/${id}`, cookie);
   assert.equal(authority.response.status, 200);
@@ -418,7 +427,7 @@ function assertDetail(result: HttpResult, caseId: string, displayName: string): 
 function assertDocumentItem(item: Record<string, unknown>): void {
   assert.deepEqual(Object.keys(item).sort(), [
     "id", "case_id", "case_number", "display_name", "classification", "lifecycle_state",
-    "latest_version_state", "has_active_version", "record_version", "updated_at",
+    "latest_version_state", "pending_upload", "has_active_version", "record_version", "updated_at",
   ].sort());
 }
 
@@ -562,11 +571,13 @@ async function insertClosedFixture(target: OneRoleBaselineTarget): Promise<void>
     await client.query(`INSERT INTO cases_service_cases
       (id,organization_id,student_id,case_number,application_type,intake_year,admission_type,
        primary_role_binding_id,primary_membership_id,primary_user_id,primary_role,stage,
-       workflow_status,record_version)
+       workflow_status,record_version,current_primary_advisor_assignment_id)
       VALUES ($1,$2,$3,'DOC01-CLOSED','k12',2053,'transfer',$4,$5,$6,'advisor','closed',
-        'closed',1)`,
+        'closed',1,'82000000-0000-4000-8000-000000000209')`,
     [CLOSED_CASE_ID, NEON_TEST_ORGANIZATION.id, NEON_TEST_STUDENTS[0]!.id,
       ADVISOR.roleBindingId, ADVISOR.membershipId, ADVISOR.userId]);
+    await client.query(`INSERT INTO cases_primary_advisor_assignments(id,organization_id,service_case_id,advisor_role_binding_id,membership_id,advisor_user_id,advisor_role,starts_at,assignment_reason) VALUES('82000000-0000-4000-8000-000000000209',$1,$2,$3,$4,$5,'advisor',transaction_timestamp(),'synthetic_closed_case')`, [NEON_TEST_ORGANIZATION.id,CLOSED_CASE_ID,ADVISOR.roleBindingId,ADVISOR.membershipId,ADVISOR.userId]);
+    await client.query("SET CONSTRAINTS ALL IMMEDIATE");
     await client.query("ALTER TABLE cases_service_cases ENABLE TRIGGER USER");
     const triggerState = await client.query<{ all_enabled: boolean }>(`SELECT bool_and(tgenabled = 'O') AS all_enabled
       FROM pg_trigger WHERE tgrelid = 'cases_service_cases'::regclass AND NOT tgisinternal`);
@@ -587,16 +598,16 @@ async function markStudentPending(target: OneRoleBaselineTarget, studentId: stri
   });
 }
 
-async function purgeStudent(target: OneRoleBaselineTarget, studentId: string): Promise<void> {
+async function softDeleteStudent(target: OneRoleBaselineTarget, studentId: string): Promise<void> {
   await tenantQuery(target, NEON_TEST_ORGANIZATION.id, FOUNDER.userId, async (client) => {
     await client.query(`UPDATE crm_student_guardian_relationships SET
       ends_at=transaction_timestamp(),ended_by_user_id=$2,end_reason_code='privacy_purge',
       record_version=record_version+1,updated_at=transaction_timestamp()
       WHERE student_id=$1 AND ends_at IS NULL`, [studentId, FOUNDER.userId]);
-    await client.query(`UPDATE crm_students SET status='purged',display_name=NULL,date_of_birth=NULL,
-      contact_email=NULL,contact_phone=NULL,deletion_reason=NULL,
-      purge_approved_at=transaction_timestamp(),purge_approved_by_user_id=$2,
-      purged_at=transaction_timestamp(),record_version=record_version+1,
+    // BR-029 keeps the row and its personal data; new purge transitions are forbidden.
+    await client.query(`UPDATE crm_students SET status='deleted',
+      deletion_approved_at=transaction_timestamp(),deletion_approved_by_user_id=$2,
+      deleted_at=transaction_timestamp(),record_version=record_version+1,
       updated_at=transaction_timestamp() WHERE id=$1`, [studentId, FOUNDER.userId]);
   });
 }

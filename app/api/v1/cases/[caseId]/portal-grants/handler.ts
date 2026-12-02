@@ -15,6 +15,9 @@ const IDEMPOTENCY_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const NO_STORE = { "Cache-Control": "private, no-store, max-age=0", Pragma: "no-cache" };
 
 export interface PortalGrantSummary {
+  readonly displayName?: string | null;
+  readonly relationshipType?: string | null;
+  readonly relationshipDescription?: string | null;
   readonly grantId: string;
   readonly portalViewerId: string;
   readonly fingerprint: string;
@@ -237,6 +240,9 @@ export function mapInternalError(error: unknown): Response {
 
 function toGrantJson(grant: PortalGrantSummary) {
   return {
+    display_name: grant.displayName ?? null,
+    relationship_type: grant.relationshipType ?? null,
+    relationship_description: grant.relationshipDescription ?? null,
     grant_id: grant.grantId,
     portal_viewer_id: grant.portalViewerId,
     fingerprint: grant.fingerprint,

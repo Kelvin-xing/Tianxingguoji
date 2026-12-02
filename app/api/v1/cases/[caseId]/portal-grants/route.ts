@@ -16,6 +16,9 @@ export const portalGrantOperations = {
     workspaceCapabilities: input.actor?.workspaceCapabilities ?? [],
     roles: input.actor?.roles ?? [],
   }, serviceCaseId: input.caseId }).then((grants) => grants.map((grant) => ({
+    displayName: grant.displayName,
+    relationshipType: grant.relationshipType,
+    relationshipDescription: grant.relationshipDescription,
     grantId: grant.id,
     portalViewerId: grant.portalViewerId,
     fingerprint: grant.secretFingerprint,
