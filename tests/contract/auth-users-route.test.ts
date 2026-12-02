@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { withZhCopy } from "../unit/helpers/zh-source.ts";
 
 test("auth/users is a request-time Access directory without credential fields", async () => {
   const source = await readFile("app/api/v1/auth/users/route.ts", "utf8");
@@ -17,10 +18,11 @@ test("auth/users is a request-time Access directory without credential fields", 
 });
 
 test("access page reads users and submits the frozen member access command", async () => {
-  const source = await readFile("app/(erp)/admin/access/page.tsx", "utf8");
+  const source = withZhCopy(await readFile("app/(erp)/admin/access/page.tsx", "utf8"));
 
   assert.match(source, /\/api\/v1\/auth\/users/);
-  assert.match(source, /共 \{total\} 位使用者/);
+  assert.match(source, /i18n\.t\('accessUi\.users\.total', \{ count: total \}\)/);
+  assert.equal(JSON.parse(await readFile("i18n/zh-TW.json", "utf8")).accessUi.users.total, "共 {{count}} 位使用者");
   assert.match(source, /重新載入/);
   assert.match(source, /重發邀請/);
   assert.match(source, /method: 'PATCH'/);

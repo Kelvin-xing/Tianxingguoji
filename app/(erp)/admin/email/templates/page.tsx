@@ -1,4 +1,5 @@
 'use client';
+import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react';
 import { StateNotice, Page, PageHeader, Card, Button, ConfirmButton, Input, TextArea, Tag, FilledData, Notice, SystemData } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
@@ -74,7 +75,7 @@ export default function EmailTemplatesPage() {
     }, []);
     async function save() {
         if (!attempt && (!template || !subject.trim() || subject.trim().length > 160 || !bodyText.trim() || bodyText.trim().length > 4000)) {
-            setMessage('請填寫有效的郵件主旨和正文說明。');
+            setMessage(i18n.t("emailUi.template.validation"));
             return;
         }
         const submitted = attempt ?? {
@@ -92,14 +93,14 @@ export default function EmailTemplatesPage() {
             setSubject(refreshed.subject);
             setBodyText(refreshed.bodyText);
             setAttempt(null);
-            setMessage('郵件範本已儲存。');
+            setMessage(i18n.t("emailUi.template.saved"));
             setEditing(false);
         }
         catch (error) {
             if (error instanceof ApiClientError && (error.code === 'STALE_VERSION' || error.code === 'CONFLICT')) {
                 setAttempt(null);
                 setState('error');
-                setMessage('範本已變更，請重新載入後再核對。');
+                setMessage(i18n.t("emailUi.template.stale"));
             }
             else if (error instanceof ApiClientError && (error.code === 'FORBIDDEN' || error.code === 'UNAUTHENTICATED')) {
                 setAttempt(null);
@@ -110,48 +111,48 @@ export default function EmailTemplatesPage() {
             }
             else if (error instanceof ApiClientError && (error.code === 'INVALID_REQUEST' || error.code === 'VALIDATION_FAILED')) {
                 setAttempt(null);
-                setMessage('請核對輸入內容後重新儲存。');
+                setMessage(i18n.t("emailUi.checkInput"));
             }
             else
-                setMessage('儲存結果尚未確認，請重試原範本。');
+                setMessage(i18n.t("emailUi.template.unknown"));
         }
         finally {
             setSaving(false);
         }
     }
     return <Page>
-    <PageHeader title="使用者註冊邀請" description="管理邀請郵件的主旨和正文說明。"/>
-    {state === 'loading' && <StateNotice title="正在載入郵件範本" detail="請稍候。"/>}
-    {state === 'denied' && <StateNotice warning title="無法查看郵件範本" detail="你目前沒有管理郵件範本的權限。"/>}
-    {state === 'unavailable' && <StateNotice warning title="郵件範本服務暫時不可用" detail="請聯絡系統管理員確認郵件服務設定。" onRetry={load}/>}
-    {state === 'error' && <StateNotice warning title="郵件範本讀取失敗" detail={message ?? "請稍後重試。"} onRetry={load}/>}
+    <PageHeader title={i18n.t("emailUi.template.title")} description={i18n.t("emailUi.template.description")}/>
+    {state === 'loading' && <StateNotice title={i18n.t("emailUi.template.loading")} detail={i18n.t("emailUi.wait")}/>}
+    {state === 'denied' && <StateNotice warning title={i18n.t("emailUi.template.denied")} detail={i18n.t("emailUi.template.deniedDetail")}/>}
+    {state === 'unavailable' && <StateNotice warning title={i18n.t("emailUi.template.unavailable")} detail={i18n.t("emailUi.contactAdmin")} onRetry={load}/>}
+    {state === 'error' && <StateNotice warning title={i18n.t("emailUi.template.loadFailed")} detail={message ?? i18n.t("emailUi.retryLater")} onRetry={load}/>}
 
     {state === 'ready' && template ? <>
-      <Card title="範本內容" editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
-        <div className="ui-row"><Tag tone="primary">{template.customized ? t('adminUi.customized') : '系統預設'}</Tag></div>
-        <p className="ui-muted">確認連結、有效期和按鈕由系統自動加入。</p>
+      <Card title={i18n.t("emailUi.template.content")} editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
+        <div className="ui-row"><Tag tone="primary">{template.customized ? t('adminUi.customized') : i18n.t("emailUi.template.default")}</Tag></div>
+        <p className="ui-muted">{i18n.t("emailUi.template.autoHint")}</p>
         {!editing ? <FilledData items={[
-                    { label: '郵件主旨', value: template.subject, filled: Boolean(template.subject) },
-                    { label: '正文說明', value: <span className="ui-preserve-lines">{template.bodyText}</span>, filled: Boolean(template.bodyText) },
+                    { label: i18n.t("emailUi.template.subject"), value: template.subject, filled: Boolean(template.subject) },
+                    { label: i18n.t("emailUi.template.body"), value: <span className="ui-preserve-lines">{template.bodyText}</span>, filled: Boolean(template.bodyText) },
                 ]} missingLabel={count => t('caseUi.missing', { count })}/> : <>
-          <Input label="郵件主旨" aria-label="郵件主旨" disabled={saving || attempt !== null} value={subject} maxLength={160} onChange={event => { setSubject(event.target.value); setMessage(null); }}/>
-          <p className="ui-muted">最多 160 個字元。</p>
-          <label className="ui-field"><span>正文說明</span><TextArea aria-label="正文說明" disabled={saving || attempt !== null} value={bodyText} maxLength={4000} onChange={event => { setBodyText(event.target.value); setMessage(null); }}/></label>
-          <p className="ui-muted">只接受純文字；系統會安全處理換行和特殊字元。</p>
+          <Input label={i18n.t("emailUi.template.subject")} aria-label={i18n.t("emailUi.template.subject")} disabled={saving || attempt !== null} value={subject} maxLength={160} onChange={event => { setSubject(event.target.value); setMessage(null); }}/>
+          <p className="ui-muted">{i18n.t("emailUi.template.subjectLimit")}</p>
+          <label className="ui-field"><span>{i18n.t("emailUi.template.body")}</span><TextArea aria-label={i18n.t("emailUi.template.body")} disabled={saving || attempt !== null} value={bodyText} maxLength={4000} onChange={event => { setBodyText(event.target.value); setMessage(null); }}/></label>
+          <p className="ui-muted">{i18n.t("emailUi.template.bodyHint")}</p>
           <div className="ui-actions">
             <Button disabled={saving || attempt !== null} onClick={() => { setEditing(false); setSubject(template.subject); setBodyText(template.bodyText); setMessage(null); }}>{t('ui.cancel')}</Button>
-            <ConfirmButton confirmation="還原預設內容" disabled={saving || attempt !== null} onClick={() => { setSubject(template.defaultSubject); setBodyText(template.defaultBodyText); setMessage('已還原為系統預設內容；儲存後才會生效。'); }}>還原預設內容</ConfirmButton>
-            <Button variant="primary" disabled={saving || (!attempt && (!subject.trim() || !bodyText.trim()))} onClick={() => void save()}>{saving ? '儲存中' : attempt ? '重試原範本' : '儲存範本'}</Button>
+            <ConfirmButton confirmation={i18n.t("emailUi.template.restore")} disabled={saving || attempt !== null} onClick={() => { setSubject(template.defaultSubject); setBodyText(template.defaultBodyText); setMessage(i18n.t("emailUi.template.restored")); }}>{i18n.t("emailUi.template.restore")}</ConfirmButton>
+            <Button variant="primary" disabled={saving || (!attempt && (!subject.trim() || !bodyText.trim()))} onClick={() => void save()}>{saving ? i18n.t("emailUi.saving") : attempt ? i18n.t("emailUi.template.retry") : i18n.t("emailUi.template.save")}</Button>
           </div>
         </>}
-        {template.updatedAt && <p className="ui-muted">最後更新：{formatDateTime(template.updatedAt)}</p>}
+        {template.updatedAt && <p className="ui-muted">{i18n.t("emailUi.updatedAt")}{formatDateTime(template.updatedAt)}</p>}
         {message && <Notice>{message}</Notice>}
       </Card>
-      <Card title="郵件預覽" aria-label="郵件預覽">
-        <p className="ui-muted">收件人看到的內容會包含以下固定安全資訊。</p>
+      <Card title={i18n.t("emailUi.template.preview")} aria-label={i18n.t("emailUi.template.preview")}>
+        <p className="ui-muted">{i18n.t("emailUi.template.previewHint")}</p>
         <div className="ui-inset ui-stack">
-          <p className="ui-muted">主旨</p><strong>{subject.trim() || '尚未填寫郵件主旨'}</strong>
-          <p className="ui-preserve-lines">{bodyText.trim() || '尚未填寫正文說明'}</p>
+          <p className="ui-muted">{i18n.t("emailUi.template.subjectLabel")}</p><strong>{subject.trim() || i18n.t("emailUi.template.noSubject")}</strong>
+          <p className="ui-preserve-lines">{bodyText.trim() || i18n.t("emailUi.template.noBody")}</p>
           <p>請在邀請有效期前完成帳戶設定。</p>
           <div className="ui-row"><Tag tone="primary">確認並設定帳戶</Tag></div>
         </div>

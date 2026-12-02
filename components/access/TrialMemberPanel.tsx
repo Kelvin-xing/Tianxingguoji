@@ -1,4 +1,5 @@
 'use client';
+import i18n from "i18next";
 import { Page, Card, PageHeader, Button, ConfirmButton, FieldInput, FieldSelect, Table, Tag, SystemData } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -18,8 +19,8 @@ type Directory = Readonly<{
     bootstrapRequired: boolean;
     members: readonly Member[];
 }>;
-const levelNames: Record<TrialLevel, string> = { founder: '創始人', l1: 'L1 · 全部業務', l2: 'L2 · 分類業務', l3: 'L3 · 指派任務' };
-const categoryNames: Record<K12BusinessCategory, string> = { international_school: '國際學校', local_school: '本地學校' };
+const levelNames = (): Record<TrialLevel, string> => ({ founder: i18n.t("accessUi.level.founder"), l1: i18n.t("accessUi.level.l1"), l2: i18n.t("accessUi.level.l2"), l3: i18n.t("accessUi.level.l3") });
+const categoryNames = (): Record<K12BusinessCategory, string> => ({ international_school: i18n.t("accessUi.category.international_school"), local_school: i18n.t("accessUi.category.local_school") });
 export function TrialMemberPanel() {
     const { t } = useTranslation();
     const [directory, setDirectory] = useState<Directory | null>(null);
@@ -54,23 +55,23 @@ export function TrialMemberPanel() {
         return () => controller.abort();
     }, [load]);
     return <Page>
-    <PageHeader title="員工等級與業務範圍" description="只有創始人可以設定等級。L2 按業務分類工作，L3 只處理被指派的任務。"/>
+    <PageHeader title={i18n.t("accessUi.member.title")} description={i18n.t("accessUi.member.description")}/>
     {message && <div role="alert" className="form-error">{message}</div>}
-    {loading && <p role="status">正在載入員工資料…</p>}
-    {!loading && !denied && !directory && <Button variant="secondary" onClick={() => void load()}>重新載入</Button>}
+    {loading && <p role="status">{i18n.t("accessUi.member.loading")}</p>}
+    {!loading && !denied && !directory && <Button variant="secondary" onClick={() => void load()}>{i18n.t("accessUi.reload")}</Button>}
     {!loading && !denied && directory && <>
       {directory.bootstrapRequired && <Card>
-        <h3 className="ui-card-title">開始使用員工等級</h3><p className="mt-2 text-sm">先啟用你的創始人等級，再逐一設定同事的等級與範圍。其他員工不會自動獲得新權限。</p>
-        <Button variant="secondary" onClick={() => setSelected(directory.members.find((m) => m.userId === directory.currentUserId) ?? null)}>設定我的創始人等級</Button>
+        <h3 className="ui-card-title">{i18n.t("accessUi.member.bootstrapTitle")}</h3><p className="mt-2 text-sm">{i18n.t("accessUi.member.bootstrapDetail")}</p>
+        <Button variant="secondary" onClick={() => setSelected(directory.members.find((m) => m.userId === directory.currentUserId) ?? null)}>{i18n.t("accessUi.member.bootstrap")}</Button>
       </Card>}
       <Card>
-        <div className="flex flex-wrap justify-between gap-3 mb-4"><h3 className="ui-card-title">員工列表</h3><Button variant="secondary" onClick={() => void load()}>重新載入</Button></div>
-        {directory.members.length === 0 && <p>目前沒有可管理的員工。</p>}
-        <Table headings={["使用者", "員工等級", "業務範圍", "操作"]}>{directory.members.map(member => <tr key={member.userId}>
+        <div className="flex flex-wrap justify-between gap-3 mb-4"><h3 className="ui-card-title">{i18n.t("accessUi.member.list")}</h3><Button variant="secondary" onClick={() => void load()}>{i18n.t("accessUi.reload")}</Button></div>
+        {directory.members.length === 0 && <p>{i18n.t("accessUi.member.empty")}</p>}
+        <Table headings={[i18n.t("accessUi.member.userColumn"), i18n.t("accessUi.member.levelColumn"), i18n.t("accessUi.member.scopeColumn"), i18n.t("accessUi.member.actionsColumn")]}>{directory.members.map(member => <tr key={member.userId}>
           <td><strong>{member.name || member.email}</strong><p className="ui-muted">{member.email}</p></td>
-          <td><Tag tone={member.status === 'disabled' || !member.level ? 'warning' : 'primary'}>{member.status === 'disabled' ? '已停用' : member.level ? levelNames[member.level] : '尚未設定等級'}</Tag></td>
-          <td>{member.level === 'l2' ? member.categories.map(c => categoryNames[c]).join('、') || '尚未授權業務分類' : member.level === 'l3' ? '權限由任務指派決定' : member.level ? '全部業務範圍' : '待創始人設定'}</td>
-          <td><Button variant="text" disabled={directory.bootstrapRequired && member.userId !== directory.currentUserId} onClick={() => setSelected(member)}>設定 {member.name} 的權限</Button></td>
+          <td><Tag tone={member.status === 'disabled' || !member.level ? 'warning' : 'primary'}>{member.status === 'disabled' ? i18n.t("accessUi.member.disabled") : member.level ? levelNames()[member.level] : i18n.t("accessUi.member.noLevel")}</Tag></td>
+          <td>{member.level === 'l2' ? member.categories.map(c => categoryNames()[c]).join(i18n.t('accessUi.listSeparator')) || i18n.t("accessUi.member.noCategories") : member.level === 'l3' ? i18n.t("accessUi.member.taskScoped") : member.level ? i18n.t("accessUi.member.allScope") : i18n.t("accessUi.member.awaitingFounder")}</td>
+          <td><Button variant="text" disabled={directory.bootstrapRequired && member.userId !== directory.currentUserId} onClick={() => setSelected(member)}>{i18n.t('accessUi.member.configure', { name: member.name })}</Button></td>
         </tr>)}</Table>
         <p className="ui-muted">{t('adminUi.memberCount', { count: directory.members.length })}</p>
       </Card>
@@ -84,6 +85,7 @@ function LevelEditor({ member, bootstrap, onCancel, onSaved }: {
     onCancel: () => void;
     onSaved: () => void;
 }) {
+  useTranslation();
     const [level, setLevel] = useState<TrialLevel>(bootstrap ? 'founder' : member.level ?? 'l3');
     const [categories, setCategories] = useState<readonly K12BusinessCategory[]>(member.categories);
     const [enabled, setEnabled] = useState(member.status !== 'disabled');
@@ -120,29 +122,29 @@ function LevelEditor({ member, bootstrap, onCancel, onSaved }: {
         }
     }
     return <Card editing aria-labelledby="level-editor-title">
-    <h3 id="level-editor-title" tabIndex={-1} ref={heading} className="ui-card-title">設定 {member.name} 的權限</h3>
-    <label className="block mt-4">員工等級<FieldSelect className="block w-full mt-2" value={level} disabled={saving || bootstrap} onChange={(e) => { setLevel(e.target.value as TrialLevel); setMessage(null); }}>
-      {Object.entries(levelNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</FieldSelect></label>
-    {level === 'l2' && <fieldset className="mt-4"><legend>可負責的 K12 業務分類</legend><div className="flex flex-wrap gap-4 mt-2">{Object.entries(categoryNames).map(([key, name]) => <label key={key} className="flex items-center gap-2"><FieldInput type="checkbox" checked={categories.includes(key as K12BusinessCategory)} disabled={saving} onChange={(e) => setCategories(e.target.checked ? [...categories, key as K12BusinessCategory] : categories.filter((c) => c !== key))}/>{name}</label>)}</div>
-      {categories.length === 0 && <p className="text-sm mt-2">未選分類時，不能查看或操作任何分類案件。</p>}</fieldset>}
-    {!bootstrap && <label className="flex items-center gap-2 mt-4"><FieldInput type="checkbox" checked={enabled} disabled={saving || member.status === "disabled"} onChange={(e) => setEnabled(e.target.checked)}/>啟用此員工帳號</label>}
+    <h3 id="level-editor-title" tabIndex={-1} ref={heading} className="ui-card-title">{i18n.t('accessUi.member.configure', { name: member.name })}</h3>
+    <label className="block mt-4">{i18n.t("accessUi.member.levelColumn")}<FieldSelect className="block w-full mt-2" value={level} disabled={saving || bootstrap} onChange={(e) => { setLevel(e.target.value as TrialLevel); setMessage(null); }}>
+      {Object.entries(levelNames()).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</FieldSelect></label>
+    {level === 'l2' && <fieldset className="mt-4"><legend>{i18n.t("accessUi.member.categoriesLegend")}</legend><div className="flex flex-wrap gap-4 mt-2">{Object.entries(categoryNames()).map(([key, name]) => <label key={key} className="flex items-center gap-2"><FieldInput type="checkbox" checked={categories.includes(key as K12BusinessCategory)} disabled={saving} onChange={(e) => setCategories(e.target.checked ? [...categories, key as K12BusinessCategory] : categories.filter((c) => c !== key))}/>{name}</label>)}</div>
+      {categories.length === 0 && <p className="text-sm mt-2">{i18n.t("accessUi.member.categoriesHint")}</p>}</fieldset>}
+    {!bootstrap && <label className="flex items-center gap-2 mt-4"><FieldInput type="checkbox" checked={enabled} disabled={saving || member.status === "disabled"} onChange={(e) => setEnabled(e.target.checked)}/>{i18n.t("accessUi.member.enable")}</label>}
     <SystemData><p>{member.userId}</p><p>{member.version}</p></SystemData>
     {message && <p role="alert" className="form-error mt-4">{message}</p>}
-    <div className="flex flex-wrap justify-end gap-2 mt-5"><Button variant="secondary" disabled={saving} onClick={onCancel}>取消</Button><ConfirmButton confirmation="儲存權限" confirmationDetail={<><p>{member.name || member.email}</p><p>{levelNames[level]} · {enabled ? '啟用此員工帳號' : '已停用'}</p>{level === 'l2' && <p>{categories.map(category => categoryNames[category]).join('、') || '尚未授權業務分類'}</p>}</>} variant="primary" disabled={saving} onClick={() => void save()}>{saving ? '正在儲存…' : '儲存權限'}</ConfirmButton></div>
+    <div className="flex flex-wrap justify-end gap-2 mt-5"><Button variant="secondary" disabled={saving} onClick={onCancel}>{i18n.t("accessUi.member.cancel")}</Button><ConfirmButton confirmation={i18n.t("accessUi.member.save")} confirmationDetail={<><p>{member.name || member.email}</p><p>{levelNames()[level]} · {enabled ? i18n.t("accessUi.member.enable") : i18n.t("accessUi.member.disabled")}</p>{level === 'l2' && <p>{categories.map(category => categoryNames()[category]).join(i18n.t('accessUi.listSeparator')) || i18n.t("accessUi.member.noCategories")}</p>}</>} variant="primary" disabled={saving} onClick={() => void save()}>{saving ? i18n.t("accessUi.member.saving") : i18n.t("accessUi.member.save")}</ConfirmButton></div>
   </Card>;
 }
 function errorMessage(error: unknown): string {
     if (!(error instanceof ApiClientError))
-        return '暫時無法完成操作，請稍後重試。';
+        return i18n.t("accessUi.member.notice.failed");
     if (error.code === 'FORBIDDEN')
-        return '只有目前有效的創始人帳號可以管理員工等級。';
+        return i18n.t("accessUi.member.notice.founderOnly");
     if (error.code === 'STALE_VERSION')
-        return '權限已被其他人修改，請重新載入後再設定。';
+        return i18n.t("accessUi.member.notice.stale");
     if (error.code === 'CONFLICT')
-        return '無法儲存：請保留至少一位有效創始人，並重新載入確認目前設定。';
+        return i18n.t("accessUi.member.notice.lastFounder");
     if (error.code === 'VALIDATION_FAILED')
-        return '請檢查員工等級和業務分類。';
-    return '權限服務暫時不可用，請稍後重試。';
+        return i18n.t("accessUi.member.notice.validation");
+    return i18n.t("accessUi.member.notice.unavailable");
 }
 function decodeDirectory(value: unknown): Directory {
     const root = expectRecord(value);
