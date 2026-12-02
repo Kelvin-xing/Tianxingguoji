@@ -1,7 +1,8 @@
 'use client';
+import { copy, copyText, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react';
-import { StateNotice, Page, PageHeader, Card, Button, ConfirmButton, Input, TextArea, Tag, FilledData, Notice, SystemData } from '@/components/ui/standard';
+import { StateNotice, Page, PageHeader, Card, Button, ConfirmButton, Input, TextArea, Tag, FilledData, Notice, SystemData, CopyText } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError, requestApi } from '@/lib/api/client';
 interface EmailTemplateDto {
@@ -31,7 +32,7 @@ export default function EmailTemplatesPage() {
             expected_record_version: number | null;
         };
     } | null>(null);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<Copy | null>(null);
     const load = useCallback(() => {
         setState('loading');
         setAttempt(null);
@@ -75,7 +76,7 @@ export default function EmailTemplatesPage() {
     }, []);
     async function save() {
         if (!attempt && (!template || !subject.trim() || subject.trim().length > 160 || !bodyText.trim() || bodyText.trim().length > 4000)) {
-            setMessage(i18n.t("emailUi.template.validation"));
+            setMessage(copy("emailUi.template.validation"));
             return;
         }
         const submitted = attempt ?? {
@@ -93,14 +94,14 @@ export default function EmailTemplatesPage() {
             setSubject(refreshed.subject);
             setBodyText(refreshed.bodyText);
             setAttempt(null);
-            setMessage(i18n.t("emailUi.template.saved"));
+            setMessage(copy("emailUi.template.saved"));
             setEditing(false);
         }
         catch (error) {
             if (error instanceof ApiClientError && (error.code === 'STALE_VERSION' || error.code === 'CONFLICT')) {
                 setAttempt(null);
                 setState('error');
-                setMessage(i18n.t("emailUi.template.stale"));
+                setMessage(copy("emailUi.template.stale"));
             }
             else if (error instanceof ApiClientError && (error.code === 'FORBIDDEN' || error.code === 'UNAUTHENTICATED')) {
                 setAttempt(null);
@@ -111,10 +112,10 @@ export default function EmailTemplatesPage() {
             }
             else if (error instanceof ApiClientError && (error.code === 'INVALID_REQUEST' || error.code === 'VALIDATION_FAILED')) {
                 setAttempt(null);
-                setMessage(i18n.t("emailUi.checkInput"));
+                setMessage(copy("emailUi.checkInput"));
             }
             else
-                setMessage(i18n.t("emailUi.template.unknown"));
+                setMessage(copy("emailUi.template.unknown"));
         }
         finally {
             setSaving(false);
@@ -125,7 +126,7 @@ export default function EmailTemplatesPage() {
     {state === 'loading' && <StateNotice title={i18n.t("emailUi.template.loading")} detail={i18n.t("emailUi.wait")}/>}
     {state === 'denied' && <StateNotice warning title={i18n.t("emailUi.template.denied")} detail={i18n.t("emailUi.template.deniedDetail")}/>}
     {state === 'unavailable' && <StateNotice warning title={i18n.t("emailUi.template.unavailable")} detail={i18n.t("emailUi.contactAdmin")} onRetry={load}/>}
-    {state === 'error' && <StateNotice warning title={i18n.t("emailUi.template.loadFailed")} detail={message ?? i18n.t("emailUi.retryLater")} onRetry={load}/>}
+    {state === 'error' && <StateNotice warning title={i18n.t("emailUi.template.loadFailed")} detail={message ? copyText(message) : i18n.t("emailUi.retryLater")} onRetry={load}/>}
 
     {state === 'ready' && template ? <>
       <Card title={i18n.t("emailUi.template.content")} editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
@@ -141,12 +142,12 @@ export default function EmailTemplatesPage() {
           <p className="ui-muted">{i18n.t("emailUi.template.bodyHint")}</p>
           <div className="ui-actions">
             <Button disabled={saving || attempt !== null} onClick={() => { setEditing(false); setSubject(template.subject); setBodyText(template.bodyText); setMessage(null); }}>{t('ui.cancel')}</Button>
-            <ConfirmButton confirmation={i18n.t("emailUi.template.restore")} disabled={saving || attempt !== null} onClick={() => { setSubject(template.defaultSubject); setBodyText(template.defaultBodyText); setMessage(i18n.t("emailUi.template.restored")); }}>{i18n.t("emailUi.template.restore")}</ConfirmButton>
+            <ConfirmButton confirmation={i18n.t("emailUi.template.restore")} disabled={saving || attempt !== null} onClick={() => { setSubject(template.defaultSubject); setBodyText(template.defaultBodyText); setMessage(copy("emailUi.template.restored")); }}>{i18n.t("emailUi.template.restore")}</ConfirmButton>
             <Button variant="primary" disabled={saving || (!attempt && (!subject.trim() || !bodyText.trim()))} onClick={() => void save()}>{saving ? i18n.t("emailUi.saving") : attempt ? i18n.t("emailUi.template.retry") : i18n.t("emailUi.template.save")}</Button>
           </div>
         </>}
         {template.updatedAt && <p className="ui-muted">{i18n.t("emailUi.updatedAt")}{formatDateTime(template.updatedAt)}</p>}
-        {message && <Notice>{message}</Notice>}
+        {message && <Notice><CopyText value={message} /></Notice>}
       </Card>
       <Card title={i18n.t("emailUi.template.preview")} aria-label={i18n.t("emailUi.template.preview")}>
         <p className="ui-muted">{i18n.t("emailUi.template.previewHint")}</p>

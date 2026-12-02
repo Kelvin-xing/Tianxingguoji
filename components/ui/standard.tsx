@@ -1,4 +1,5 @@
 'use client';
+import type { Copy } from "./copy";
 import { useEffect, useRef, useState, type ReactNode, type ComponentPropsWithRef, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import './standard.css';
@@ -119,6 +120,11 @@ export function Confirm({ title, children, onCancel, onConfirm, confirmLabel, co
 export function TranslatedText({ translationKey }: { translationKey: string }) {
   const { t } = useTranslation();
   return <>{t(translationKey)}</>;
+}
+/** Renders a stored Copy in the current language and re-renders when the language changes. */
+export function CopyText({ value }: { value: Copy }) {
+  const { t } = useTranslation();
+  return <>{t(value.key, value.values)}</>;
 }
 
 /** Bare controls for existing labelled forms; retain their names, refs and native validation. */

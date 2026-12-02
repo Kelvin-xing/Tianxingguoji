@@ -1,7 +1,8 @@
 "use client";
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { Card, TextArea, Button, DataList } from "@/components/ui/standard";
+import { Card, TextArea, Button, DataList, CopyText } from "@/components/ui/standard";
 import { CaseSystemDataEntry } from "./CaseSystemData";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/workspace/Icon";
@@ -18,7 +19,7 @@ interface CaseWorkflowControlsProps {
 type AccessState = "loading" | "manage" | "read_only" | "unavailable";
 type Feedback = Readonly<{
     kind: "success" | "stale" | "validation" | "conflict" | "unavailable";
-    message: string;
+    message: Copy;
 }> | null;
 export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStatus, initialRecordVersion, initialAvailableWorkflowActions, }: CaseWorkflowControlsProps) {
   useTranslation();
@@ -52,7 +53,7 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
             return;
         const normalizedReason = action === "pause" ? reason.trim() : null;
         if (action === "pause" && (!normalizedReason || normalizedReason.length > 1000)) {
-            setFeedback({ kind: "validation", message: i18n.t("caseUi.flow.reasonRequired") });
+            setFeedback({ kind: "validation", message: copy("caseUi.flow.reasonRequired") });
             return;
         }
         const command = {
@@ -76,9 +77,7 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
             setPauseEditorOpen(false);
             setFeedback({
                 kind: "success",
-                message: action === "pause"
-                    ? i18n.t("caseUi.flow.paused")
-                    : i18n.t("caseUi.flow.resumed"),
+                message: copy(action === "pause" ? "caseUi.flow.paused" : "caseUi.flow.resumed"),
             });
             headingRef.current?.focus();
         }
@@ -89,20 +88,20 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
                     const authoritative = await getCase(caseId);
                     applyAuthoritative(authoritative);
                     attempt.current.complete();
-                    setFeedback({ kind: "stale", message: i18n.t("caseUi.flow.stale") });
+                    setFeedback({ kind: "stale", message: copy("caseUi.flow.stale") });
                 }
                 catch {
-                    setFeedback({ kind: "unavailable", message: i18n.t("caseUi.flow.reloadFailed") });
+                    setFeedback({ kind: "unavailable", message: copy("caseUi.flow.reloadFailed") });
                 }
             }
             else if (failure === "validation") {
-                setFeedback({ kind: "validation", message: i18n.t("caseUi.flow.reasonInvalid") });
+                setFeedback({ kind: "validation", message: copy("caseUi.flow.reasonInvalid") });
             }
             else if (failure === "conflict") {
-                setFeedback({ kind: "conflict", message: i18n.t("caseUi.flow.conflict") });
+                setFeedback({ kind: "conflict", message: copy("caseUi.flow.conflict") });
             }
             else {
-                setFeedback({ kind: "unavailable", message: i18n.t("caseUi.flow.unavailable") });
+                setFeedback({ kind: "unavailable", message: copy("caseUi.flow.unavailable") });
             }
         }
         finally {
@@ -179,7 +178,7 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
 
       {feedback ? (<div className={`ui-notice mt-4 ${feedback.kind === "success" ? "" : "warning"}`} role={feedback.kind === "success" ? "status" : "alert"}>
           <Icon name={feedback.kind === "success" ? "check-circle" : "activity"} size={15}/>
-          <span>{feedback.message}</span>
+          <span><CopyText value={feedback.message} /></span>
         </div>) : null}
     </Card><CaseSystemDataEntry><DataList items={[{label: i18n.t("caseUi.flow.caseVersion"), value: recordVersion}, {label: i18n.t("caseUi.flow.dataVersion"), value: recordVersion}]} /></CaseSystemDataEntry></>);
 }

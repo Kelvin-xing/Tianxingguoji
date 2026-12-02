@@ -1,11 +1,12 @@
 'use client'
 
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import Link from 'next/link'
 import { SchoolResultForm } from './SchoolResultForm'
 import { listTasks, type CaseWorkspaceTask } from '@/modules/tasks/client'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Empty, Notice, Table, Tag } from '@/components/ui/standard'
+import { Button, Card, Empty, Notice, Table, Tag, CopyText } from '@/components/ui/standard'
 import { useCallback, useEffect, useState } from 'react'
 import { getCaseF3, completeCaseAction } from '@/components/tasks/f3-client'
 import { LoadingState } from '@/components/states/WorkspaceState'
@@ -53,7 +54,7 @@ export function F3CaseSection({ caseId, section }: { readonly caseId: string; re
   </Card>;
 }
 
-function ClosePanel({ caseId }: { readonly caseId: string }) { const [notice, setNotice] = useState<string | null>(null); return <section className="workspace-section"><h3 className="section-title">{i18n.t("caseUi.f3.closeTitle")}</h3><p className="section-detail">{i18n.t("caseUi.f3.closeHint")}</p><button className="primary-button mt-4" onClick={() => void completeCaseAction(caseId, 'close', { reason: 'founder_case_close' }).then(() => setNotice(i18n.t("caseUi.f3.closed"))).catch(() => setNotice(i18n.t("caseUi.f3.closeFailed")))}>{i18n.t("caseUi.f3.closeTitle")}</button>{notice ? <p className="mt-3" role="status">{notice}</p> : null}<Link className="secondary-button mt-4" href={`/cases/${caseId}`}>{i18n.t("caseUi.f3.backToCase")}</Link></section> }
+function ClosePanel({ caseId }: { readonly caseId: string }) { const [notice, setNotice] = useState<Copy | null>(null); return <section className="workspace-section"><h3 className="section-title">{i18n.t("caseUi.f3.closeTitle")}</h3><p className="section-detail">{i18n.t("caseUi.f3.closeHint")}</p><button className="primary-button mt-4" onClick={() => void completeCaseAction(caseId, 'close', { reason: 'founder_case_close' }).then(() => setNotice(copy("caseUi.f3.closed"))).catch(() => setNotice(copy("caseUi.f3.closeFailed")))}>{i18n.t("caseUi.f3.closeTitle")}</button>{notice ? <p className="mt-3" role="status"><CopyText value={notice} /></p> : null}<Link className="secondary-button mt-4" href={`/cases/${caseId}`}>{i18n.t("caseUi.f3.backToCase")}</Link></section> }
 
 function itemStateLabel(value: string): string {
   const labels: Readonly<Record<string, string>> = { candidate: i18n.t("caseUi.targetState.candidate"), preparing: i18n.t("caseUi.targetState.preparing"), submitted: i18n.t("caseUi.targetState.submitted"), interview: i18n.t("caseUi.targetState.interview"), waitlisted: i18n.t("caseUi.targetState.waitlisted"), accepted: i18n.t("caseUi.targetState.accepted"), withdrawn: i18n.t("caseUi.targetState.withdrawn"), offer_confirmed: i18n.t("caseUi.targetState.offer_confirmed"), offer_declined: i18n.t("caseUi.targetState.offer_declined"), awaiting_reassignment: i18n.t("caseUi.targetState.awaiting_reassignment"), pending: i18n.t("caseUi.targetState.pending"), in_progress: i18n.t("caseUi.targetState.in_progress"), completed: i18n.t("caseUi.targetState.completed"), rejected: i18n.t("caseUi.targetState.rejected"), cancelled: i18n.t("caseUi.targetState.cancelled"), not_started: i18n.t("caseUi.targetState.not_started"), created: i18n.t("caseUi.targetState.created"), assigned: i18n.t("caseUi.targetState.assigned") };

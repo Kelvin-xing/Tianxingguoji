@@ -1,8 +1,9 @@
 "use client";
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import Link from "next/link";
-import { Button, Card, Empty, FieldInput, FieldSelect, Notice, Tag, TextArea } from "@/components/ui/standard";
+import { Button, Card, Empty, FieldInput, FieldSelect, Notice, Tag, TextArea, CopyText } from "@/components/ui/standard";
 import { useTranslation } from "react-i18next";
 import { getSchoolTargets, recordInterviewInvitation, resumeInterviewTask, type SchoolTargetsView, type InterviewInvitationInput } from "@/modules/cases/client";
 import { listCaseDocuments, type DocumentListItem } from "@/modules/documents/client";
@@ -13,7 +14,7 @@ export function InterviewInvitationsPanel({ caseId }: {
     const { t } = useTranslation();
     const [editing, setEditing] = useState(false);
     const [view, setView] = useState<SchoolTargetsView | null>(null), [files, setFiles] = useState<readonly DocumentListItem[]>([]);
-    const [notice, setNotice] = useState(""), [loading, setLoading] = useState(true), [pending, setPending] = useState(false);
+    const [notice, setNotice] = useState<Copy | null>(null), [loading, setLoading] = useState(true), [pending, setPending] = useState(false);
     const [targetId, setTargetId] = useState(""), [time, setTime] = useState(""), [documentId, setDocumentId] = useState(""), [confirmed, setConfirmed] = useState(false);
     const [method, setMethod] = useState(""), [language, setLanguage] = useState(""), [requirements, setRequirements] = useState(""), [background, setBackground] = useState("");
     const [retrying, setRetrying] = useState(false);
@@ -31,12 +32,12 @@ export function InterviewInvitationsPanel({ caseId }: {
             setView(targets);
             setFiles(documents.documents.filter(file => file.lifecycle_state === 'active' && file.has_active_version));
         }).catch(() => { if (!controller.signal.aborted)
-            setNotice(i18n.t("caseUi.interview.loadFailed")); })
+            setNotice(copy("caseUi.interview.loadFailed")); })
             .finally(() => { if (!controller.signal.aborted)
             setLoading(false); });
         return () => controller.abort();
     }, [caseId]);
-    function changed() { setRetrying(false); attempt.current = null; setConfirmed(false); setNotice(""); }
+    function changed() { setRetrying(false); attempt.current = null; setConfirmed(false); setNotice(null); }
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (busy.current || !confirmed || !view)
@@ -47,20 +48,20 @@ export function InterviewInvitationsPanel({ caseId }: {
         if (!attempt.current) {
             const date = new Date(`${time}:00+08:00`);
             if (!Number.isFinite(date.getTime())) {
-                setNotice(i18n.t("caseUi.interview.timeRequired"));
+                setNotice(copy("caseUi.interview.timeRequired"));
                 return;
             }
             attempt.current = { targetId, input: { expected_record_version: target.record_version, interview_at: date.toISOString(), invitation_document_id: documentId, interview_method: method.trim(), interview_language: language.trim(), coaching_requirements: requirements.trim(), background_summary: background.trim() }, key: crypto.randomUUID() };
         }
         busy.current = true;
         setPending(true);
-        setNotice("");
+        setNotice(null);
         try {
             const command = attempt.current;
             const result = await recordInterviewInvitation(caseId, command.targetId, command.input, command.key);
             if (result.interview_task === 'pending') {
                 setRetrying(true);
-                setNotice(i18n.t("caseUi.interview.taskPending"));
+                setNotice(copy("caseUi.interview.taskPending"));
                 return;
             }
             setView(await getSchoolTargets(caseId));
@@ -70,16 +71,16 @@ export function InterviewInvitationsPanel({ caseId }: {
             setTime("");
             setDocumentId("");
             setConfirmed(false);
-            setNotice(i18n.t("caseUi.interview.created"));
+            setNotice(copy("caseUi.interview.created"));
         }
         catch (error) {
             if (error instanceof ApiClientError && ['STALE_VERSION', 'FORBIDDEN', 'NOT_FOUND', 'VALIDATION_FAILED', 'CONFLICT'].includes(error.code)) {
                 attempt.current = null;
                 setConfirmed(false);
-                setNotice(error.code === 'STALE_VERSION' ? i18n.t("caseUi.interview.stale") : error.code === 'VALIDATION_FAILED' ? i18n.t("caseUi.interview.validation") : i18n.t("caseUi.interview.conflict"));
+                setNotice(error.code === 'STALE_VERSION' ? copy("caseUi.interview.stale") : error.code === 'VALIDATION_FAILED' ? copy("caseUi.interview.validation") : copy("caseUi.interview.conflict"));
             }
             else
-                setNotice(i18n.t("caseUi.interview.unavailable"));
+                setNotice(copy("caseUi.interview.unavailable"));
         }
         finally {
             busy.current = false;
@@ -91,13 +92,13 @@ export function InterviewInvitationsPanel({ caseId }: {
             return;
         busy.current = true;
         setPending(true);
-        setNotice("");
+        setNotice(null);
         try {
             const result = await resumeInterviewTask(caseId, target);
-            setNotice(result === 'completed' ? i18n.t("caseUi.interview.taskReady") : i18n.t("caseUi.interview.taskFailed"));
+            setNotice(result === 'completed' ? copy("caseUi.interview.taskReady") : copy("caseUi.interview.taskFailed"));
         }
         catch {
-            setNotice(i18n.t("caseUi.interview.recoverFailed"));
+            setNotice(copy("caseUi.interview.recoverFailed"));
         }
         finally {
             busy.current = false;
@@ -108,7 +109,7 @@ export function InterviewInvitationsPanel({ caseId }: {
         return <Card title={i18n.t("caseUi.interview.title")}><Notice>{i18n.t("caseUi.interview.loading")}</Notice></Card>;
     return <Card title={i18n.t("caseUi.interview.title")} editing={editing} action={view?.can_record_interview && view.items.some(item => item.state === 'submitted') ? <Button variant="text" disabled={pending} onClick={() => setEditing(!editing)}>{t(editing ? 'ui.cancel' : 'caseUi.registerInterview')}</Button> : undefined}>
     <p className="ui-muted">{i18n.t("caseUi.interview.hint")}</p>
-    {notice ? <Notice>{notice}</Notice> : null}
+    {notice ? <Notice><CopyText value={notice} /></Notice> : null}
     {view?.items.filter(item => item.state === 'interview').map(item => <div className="ui-inset ui-actions" key={item.target_id}><strong>{item.school_name}</strong><Tag tone="primary">{i18n.t("caseUi.interview.registered")}</Tag>{view.can_record_interview ? <Button type="button" disabled={pending} variant="secondary" onClick={() => void recover(item.target_id)}>{i18n.t("caseUi.interview.recover")}</Button> : null}</div>)}
     {view?.can_record_interview && view.items.some(item => item.state === 'submitted') ? editing ? <form onSubmit={submit} className="space-y-4" aria-busy={pending}>
       <label className="ui-field">{i18n.t("caseUi.interview.school")}<FieldSelect aria-label={i18n.t("caseUi.interview.school")} required disabled={pending} value={targetId} onChange={e => { changed(); setTargetId(e.target.value); }}>

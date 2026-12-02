@@ -1,7 +1,8 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { FieldInput, FieldSelect, Button, Card } from '@/components/ui/standard';
+import { FieldInput, FieldSelect, Button, Card, CopyText } from '@/components/ui/standard';
 import { useRef, useState, type FormEvent } from 'react';
 import { createAndAttachGuardian, precheckPotentialDuplicates, classifyGuardianRelationshipFailure, RELATIONSHIP_TYPES, type CrmGender, type RelationshipType, type PotentialDuplicateResult, type NewGuardianRelationshipDraft } from '@/modules/crm/client';
 const empty = { name: '', email: '', phone: '', birth: '', gender: '' as CrmGender | '', type: 'parent' as RelationshipType, description: '', legal: false, emergency: false, billing: false, consent: false };
@@ -18,7 +19,7 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
     const [draft, setDraft] = useState(empty);
     const [warning, setWarning] = useState<PotentialDuplicateResult | null>(null);
     const [confirmed, setConfirmed] = useState(false);
-    const [message, setMessage] = useState('');
+    const [message, setMessage] = useState<Copy | null>(null);
     const lock = useRef(false);
     const attempt = useRef<{
         fingerprint: string;
@@ -29,7 +30,7 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
         setDraft(current => ({ ...current, [field]: value }));
         setWarning(null);
         setConfirmed(false);
-        setMessage('');
+        setMessage(null);
         attempt.current = null;
     }
     async function submit(event: FormEvent) {
@@ -37,12 +38,12 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
         if (lock.current || busy)
             return;
         if (!draft.name.trim() || (!draft.email.trim() && !draft.phone.trim())) {
-            setMessage(i18n.t("studentUi.newGuardian.validation"));
+            setMessage(copy("studentUi.newGuardian.validation"));
             return;
         }
         lock.current = true;
         onBusy(true);
-        setMessage('');
+        setMessage(null);
         try {
             const fingerprint = JSON.stringify(draft);
             if (attempt.current?.fingerprint !== fingerprint) {
@@ -75,10 +76,10 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
                 attempt.current = null;
                 setWarning(null);
                 setConfirmed(false);
-                setMessage(i18n.t("studentUi.newGuardian.stale"));
+                setMessage(copy("studentUi.newGuardian.stale"));
             }
             else
-                setMessage(kind === 'validation' ? i18n.t("studentUi.newGuardian.invalid") : i18n.t("studentUi.newGuardian.unavailable"));
+                setMessage(kind === 'validation' ? copy("studentUi.newGuardian.invalid") : copy("studentUi.newGuardian.unavailable"));
         }
         finally {
             lock.current = false;
@@ -99,7 +100,7 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
       <label><FieldInput type="checkbox" checked={draft.billing} onChange={e => change('billing', e.target.checked)}/> {i18n.t("studentUi.newGuardian.billing")}</label>
       <label><FieldInput type="checkbox" checked={draft.consent} onChange={e => change('consent', e.target.checked)}/> {i18n.t("studentUi.newGuardian.consent")}</label>
       {warning?.warnings.length ? <div className="ui-notice flex-col" role="alert"><strong>{i18n.t("studentUi.newGuardian.duplicateTitle")}</strong><ul>{warning.warnings.map(row => <li key={row.id}>{[row.display_name_hint, row.email_hint, row.phone_hint].filter(Boolean).join(' · ')}</li>)}</ul><p>{i18n.t("studentUi.newGuardian.duplicateHint")}</p><label><FieldInput type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> {i18n.t("studentUi.newGuardian.duplicateOverride")}</label></div> : null}
-      {message ? <p role="alert">{message}</p> : null}
+      {message ? <p role="alert"><CopyText value={message} /></p> : null}
       <Button type="submit" variant="secondary" className="ui-fit" disabled={busy || Boolean(warning?.warnings.length && !confirmed)}>{busy ? i18n.t("studentUi.newGuardian.processing") : i18n.t("studentUi.newGuardian.submit")}</Button>
     </fieldset></form>}
   </Card>;

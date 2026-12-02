@@ -1,7 +1,8 @@
 'use client';
+import { copy, copyText, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react';
-import { StateNotice, Page, PageHeader, Card, Button, ConfirmButton, Input, Tag, FilledData, Notice, SystemData } from '@/components/ui/standard';
+import { StateNotice, Page, PageHeader, Card, Button, ConfirmButton, Input, Tag, FilledData, Notice, SystemData, CopyText } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError, requestApi } from '@/lib/api/client';
 interface EmailSettingsDto {
@@ -30,7 +31,7 @@ export default function EmailSettingsPage() {
             expected_record_version: number | null;
         };
     } | null>(null);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<Copy | null>(null);
     const load = useCallback(() => {
         setState('loading');
         setAttempt(null);
@@ -77,7 +78,7 @@ export default function EmailSettingsPage() {
     }, []);
     async function save() {
         if (!attempt && (!settings || !/^re_[A-Za-z0-9_-]{8,252}$/.test(apiKey.trim()) || !/^\S+@\S+\.\S+$/.test(fromEmail.trim()))) {
-            setMessage(i18n.t("emailUi.settings.validation"));
+            setMessage(copy("emailUi.settings.validation"));
             return;
         }
         const submitted = attempt ?? {
@@ -97,7 +98,7 @@ export default function EmailSettingsPage() {
             setFromName(refreshed.fromName ?? '天星顧問');
             setApiKey('');
             setAttempt(null);
-            setMessage(i18n.t("emailUi.settings.saved"));
+            setMessage(copy("emailUi.settings.saved"));
             setEditing(false);
         }
         catch (error) {
@@ -105,7 +106,7 @@ export default function EmailSettingsPage() {
                 setAttempt(null);
                 setApiKey('');
                 setState('error');
-                setMessage(i18n.t("emailUi.settings.stale"));
+                setMessage(copy("emailUi.settings.stale"));
             }
             else if (error instanceof ApiClientError && (error.code === 'FORBIDDEN' || error.code === 'UNAUTHENTICATED')) {
                 setAttempt(null);
@@ -117,10 +118,10 @@ export default function EmailSettingsPage() {
             }
             else if (error instanceof ApiClientError && (error.code === 'INVALID_REQUEST' || error.code === 'VALIDATION_FAILED')) {
                 setAttempt(null);
-                setMessage(i18n.t("emailUi.checkInput"));
+                setMessage(copy("emailUi.checkInput"));
             }
             else
-                setMessage(i18n.t("emailUi.settings.unknown"));
+                setMessage(copy("emailUi.settings.unknown"));
         }
         finally {
             setSaving(false);
@@ -131,7 +132,7 @@ export default function EmailSettingsPage() {
     {state === 'loading' && <StateNotice title={i18n.t("emailUi.settings.loading")} detail={i18n.t("emailUi.wait")}/>}
     {state === 'denied' && <StateNotice warning title={i18n.t("emailUi.settings.denied")} detail={i18n.t("emailUi.settings.deniedDetail")}/>}
     {state === 'unavailable' && <StateNotice warning title={i18n.t("emailUi.settings.unavailable")} detail={i18n.t("emailUi.contactAdmin")} onRetry={load}/>}
-    {state === 'error' && <StateNotice warning title={i18n.t("emailUi.settings.loadFailed")} detail={message ?? i18n.t("emailUi.retryLater")} onRetry={load}/>}
+    {state === 'error' && <StateNotice warning title={i18n.t("emailUi.settings.loadFailed")} detail={message ? copyText(message) : i18n.t("emailUi.retryLater")} onRetry={load}/>}
 
     {state === 'ready' && settings ? <>
       <Card title={i18n.t("emailUi.settings.provider")} editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
@@ -150,7 +151,7 @@ export default function EmailSettingsPage() {
           </div>
         </>}
         {settings.updatedAt && <p className="ui-muted">{i18n.t("emailUi.updatedAt")}{formatDateTime(settings.updatedAt)}</p>}
-        {message && <Notice>{message}</Notice>}
+        {message && <Notice><CopyText value={message} /></Notice>}
       </Card>
       <SystemData>
         <p>{t('adminUi.recordVersion')}: {settings.recordVersion}</p>

@@ -1,8 +1,9 @@
 "use client";
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { guardianConfirmationDefault, guardianConfirmationTimeError } from "./guardian-confirmation-time";
-import { Button, Card, TextArea, FieldInput, FieldSelect } from "@/components/ui/standard";
+import { Button, Card, TextArea, FieldInput, FieldSelect, CopyText } from "@/components/ui/standard";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/workspace/Icon";
@@ -11,7 +12,7 @@ type ReadState = "loading" | "ready" | "empty" | "denied" | "unavailable";
 type SupportingState = "idle" | "loading" | "ready" | "denied" | "unavailable";
 type CommandFeedback = Readonly<{
     kind: "success" | "stale" | "validation" | "conflict" | "denied" | "unavailable";
-    message: string;
+    message: Copy;
 }> | null;
 interface CandidateListWorkspaceProps {
     readonly caseId: string;
@@ -130,7 +131,7 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
             .filter((school): school is CandidateSchoolOption => school !== undefined);
         if (summary.length < 1 || summary.length > 1000 || chosen.length < 1 ||
             chosen.length > 50 || !selectedDeadlinesValid) {
-            setFeedback({ kind: "validation", message: t("candidateUi.validation") });
+            setFeedback({ kind: "validation", message: copy("candidateUi.validation") });
             return;
         }
         const input = {
@@ -155,7 +156,7 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
             setApplicationDeadlines({});
             setApplicationDeadlineRisks({});
             setChangeSummary("");
-            setFeedback({ kind: "success", message: t("candidateUi.submitted") });
+            setFeedback({ kind: "success", message: copy("candidateUi.submitted") });
         }
         catch (error: unknown) {
             if (!(await refreshChangedSchools(error, chosen)))
@@ -196,7 +197,7 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
         catch {
             // The draft is still valid to review; the version list reloads with the next read.
         }
-        setFeedback({ kind: "conflict", message: t("candidateUi.schoolsChanged") });
+        setFeedback({ kind: "conflict", message: copy("candidateUi.schoolsChanged") });
         return true;
     }
     async function reloadAfterCommand(receipt: CandidateListReceipt): Promise<void> {
@@ -211,8 +212,8 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
     async function reloadAfterGuardianDecision(receipt: CandidateListGuardianReceipt): Promise<void> {
         await reloadAfterCommand(receipt);
         setFeedback(receipt.automation.application_tasks === "pending"
-            ? { kind: "success", message: t("candidateUi.guardianSavedPending") }
-            : { kind: "success", message: t("candidateUi.guardianSaved", { count: receipt.automation.provisioned_count }) });
+            ? { kind: "success", message: copy("candidateUi.guardianSavedPending") }
+            : { kind: "success", message: copy("candidateUi.guardianSaved", { count: receipt.automation.provisioned_count }) });
     }
     async function handleCommandFailure(error: unknown): Promise<void> {
         const failure = classifyCandidateListFailure(error);
@@ -223,7 +224,7 @@ export function CandidateListWorkspace({ caseId, initialCaseRecordVersion, initi
                 router.refresh();
             }
             catch {
-                setFeedback({ kind: "unavailable", message: t("candidateUi.reloadFailed") });
+                setFeedback({ kind: "unavailable", message: copy("candidateUi.reloadFailed") });
                 return;
             }
         }
@@ -549,18 +550,18 @@ function CandidateListState({ busy = false, title, detail, children }: {
 function FeedbackNotice({ feedback }: {
     readonly feedback: NonNullable<CommandFeedback>;
 }) {
-    return <div className={`ui-notice mt-4 ${feedback.kind === "success" ? "" : "warning"}`} role={feedback.kind === "success" ? "status" : "alert"}><Icon name={feedback.kind === "success" ? "check-circle" : "activity"} size={15}/><span>{feedback.message}</span></div>;
+    return <div className={`ui-notice mt-4 ${feedback.kind === "success" ? "" : "warning"}`} role={feedback.kind === "success" ? "status" : "alert"}><Icon name={feedback.kind === "success" ? "check-circle" : "activity"} size={15}/><span><CopyText value={feedback.message} /></span></div>;
 }
 function feedbackForFailure(failure: CandidateListFailure): NonNullable<CommandFeedback> {
     if (failure === "stale")
-        return { kind: "stale", message: i18n.t("candidateUi.failure.stale") };
+        return { kind: "stale", message: copy("candidateUi.failure.stale") };
     if (failure === "validation")
-        return { kind: "validation", message: i18n.t("candidateUi.failure.validation") };
+        return { kind: "validation", message: copy("candidateUi.failure.validation") };
     if (failure === "conflict")
-        return { kind: "conflict", message: i18n.t("candidateUi.failure.conflict") };
+        return { kind: "conflict", message: copy("candidateUi.failure.conflict") };
     if (failure === "denied" || failure === "unauthenticated")
-        return { kind: "denied", message: i18n.t("candidateUi.failure.denied") };
-    return { kind: "unavailable", message: i18n.t("candidateUi.failure.unavailable") };
+        return { kind: "denied", message: copy("candidateUi.failure.denied") };
+    return { kind: "unavailable", message: copy("candidateUi.failure.unavailable") };
 }
 function statusLabel(status: CandidateListVersion["status"]): string {
     return i18n.t(`candidateUi.status.${status}`);

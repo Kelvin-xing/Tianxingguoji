@@ -1,7 +1,8 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { FieldInput, FieldSelect, Button, Card } from '@/components/ui/standard';
+import { FieldInput, FieldSelect, Button, Card, CopyText } from '@/components/ui/standard';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -49,7 +50,7 @@ export function StudentCreateForm() {
     const [accessReloadToken, setAccessReloadToken] = useState(0);
     const [guardianLookup, setGuardianLookup] = useState<PotentialDuplicateResult | null>(null);
     const [guardianLookupState, setGuardianLookupState] = useState<'idle' | 'searching' | 'ready'>('idle');
-    const [guardianLookupError, setGuardianLookupError] = useState<string | null>(null);
+    const [guardianLookupError, setGuardianLookupError] = useState<Copy | null>(null);
     const [newGuardianConfirmed, setNewGuardianConfirmed] = useState(false);
     useEffect(() => {
         const controller = new AbortController();
@@ -108,7 +109,7 @@ export function StudentCreateForm() {
             return;
         }
         if (!existingGuardianId && (guardianLookup?.warnings.length ?? 0) > 0 && !newGuardianConfirmed) {
-            setValidation({ guardianSelection: i18n.t("studentUi.form.chooseGuardian") });
+            setValidation({ guardianSelection: copy("studentUi.form.chooseGuardian") });
             setSubmitState({ kind: 'validation', requestId: null });
             return;
         }
@@ -149,8 +150,8 @@ export function StudentCreateForm() {
     async function lookupExistingGuardian(): Promise<void> {
         const guardian = draft.primary_guardian;
         if (!guardian.display_name.trim() && !guardian.email.trim() && !guardian.phone.trim()) {
-            setGuardianLookupError(i18n.t("studentUi.form.lookupNeedsInput"));
-            setValidation({ guardianSelection: i18n.t("studentUi.form.lookupNeedsOne") });
+            setGuardianLookupError(copy("studentUi.form.lookupNeedsInput"));
+            setValidation({ guardianSelection: copy("studentUi.form.lookupNeedsOne") });
             setSubmitState({ kind: 'validation', requestId: null });
             return;
         }
@@ -178,7 +179,7 @@ export function StudentCreateForm() {
             setSubmitState({ kind: 'idle' });
             setValidation({});
             if (result.warnings.length === 0)
-                setGuardianLookupError(i18n.t("studentUi.form.lookupNone"));
+                setGuardianLookupError(copy("studentUi.form.lookupNone"));
         }
         catch (error: unknown) {
             setGuardianLookupState('idle');
@@ -188,7 +189,7 @@ export function StudentCreateForm() {
             else if (failure === 'forbidden')
                 setAccessState('denied');
             else
-                setGuardianLookupError(i18n.t("studentUi.form.lookupFailed"));
+                setGuardianLookupError(copy("studentUi.form.lookupFailed"));
             setSubmitState({ kind: 'validation', requestId: safeRequestId(error) });
         }
     }
@@ -271,7 +272,7 @@ export function StudentCreateForm() {
           </Button>
           {draft.primary_guardian.existing_guardian_id ? <span className="ui-muted" style={{ color: 'var(--text-secondary)' }}>{i18n.t("studentUi.form.existingChosen")}</span> : null}
         </div>
-        {guardianLookupError ? <p className="ui-muted" role="status" style={{ color: 'var(--text-secondary)' }}>{guardianLookupError}</p> : null}
+        {guardianLookupError ? <p className="ui-muted" role="status" style={{ color: 'var(--text-secondary)' }}><CopyText value={guardianLookupError} /></p> : null}
         {guardianLookup && guardianLookup.warnings.length > 0 && !draft.primary_guardian.existing_guardian_id ? (<div className="ui-notice" role="alert">
             <Icon name="users" size={15}/>
             <div className="space-y-2 w-full">
@@ -286,8 +287,8 @@ export function StudentCreateForm() {
               <Button type="button" variant="secondary" className="ui-fit" onClick={chooseNewGuardian}>{i18n.t("studentUi.form.createAnyway")}</Button>
             </div>
           </div>) : null}
-        {validation.guardianContact ? <p id="guardian-contact-error" role="alert" className="ui-muted text-red-700">{validation.guardianContact}</p> : null}
-        {validation.guardianSelection ? <p id="guardian-selection-error" role="alert" className="ui-muted text-red-700">{validation.guardianSelection}</p> : null}
+        {validation.guardianContact ? <p id="guardian-contact-error" role="alert" className="ui-muted text-red-700"><CopyText value={validation.guardianContact} /></p> : null}
+        {validation.guardianSelection ? <p id="guardian-selection-error" role="alert" className="ui-muted text-red-700"><CopyText value={validation.guardianSelection} /></p> : null}
         <label className="flex items-start gap-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
           <FieldInput type="checkbox" name="is_legal_guardian" checked={draft.primary_guardian.is_legal_guardian} onChange={(event) => changeGuardian('is_legal_guardian', event.target.checked)} className="mt-1"/>
           <span><strong className="block" style={{ color: 'var(--text-primary)' }}>{i18n.t("studentUi.form.legalGuardian")}</strong><span className="ui-muted">{i18n.t("studentUi.form.legalGuardianHint")}</span></span>
@@ -313,12 +314,12 @@ export function StudentCreateForm() {
 function Field({ label, required, error, id, children }: {
     readonly label: string;
     readonly required?: boolean;
-    readonly error?: string;
+    readonly error?: Copy;
     readonly id: string;
     readonly children: React.ReactNode;
 }) {
     const errorId = `${id}-error`;
-    return <div className="ui-field"><label htmlFor={id}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label>{children}{error ? <span id={errorId} role="alert" className="ui-muted font-normal text-red-700">{error}</span> : null}</div>;
+    return <div className="ui-field"><label htmlFor={id}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label>{children}{error ? <span id={errorId} role="alert" className="ui-muted font-normal text-red-700"><CopyText value={error} /></span> : null}</div>;
 }
 function matchingFieldLabel(field: string): string {
     if (field === 'display_name')

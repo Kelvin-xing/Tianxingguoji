@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { zhOfAll } from "../helpers/zh-source.ts";
 
 import { ApiClientError } from "../../../lib/api/client.ts";
 import {
@@ -205,7 +206,7 @@ test("creation validation enforces names, date and at least one guardian contact
     student: { display_name: " ", date_of_birth: "2026-02-31", gender: "", contact_email: "invalid", contact_phone: "" },
     primary_guardian: { display_name: "", email: "", phone: "", date_of_birth: "", gender: "", relationship_type: "mother", relationship_description: "", is_legal_guardian: false, is_emergency_contact: false, is_billing_contact: false, notification_consent: false },
   };
-  assert.deepEqual(validateStudentCreateDraft(invalid), {
+  assert.deepEqual(zhOfAll(validateStudentCreateDraft(invalid)), {
     studentDisplayName: "請輸入學生姓名。",
     studentDateOfBirth: "請輸入有效的出生日期。",
     studentEmail: "請輸入有效的學生 Email。",

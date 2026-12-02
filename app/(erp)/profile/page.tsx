@@ -1,9 +1,10 @@
 'use client'
 
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react'
 
-import { Page, PageHeader, Card, Button, Input, FilledData, Empty, Notice, SystemData, DataList } from '@/components/ui/standard'
+import { Page, PageHeader, Card, Button, Input, FilledData, Empty, Notice, SystemData, DataList, CopyText } from '@/components/ui/standard'
 import { useTranslation } from 'react-i18next'
 import { ApiClientError, requestApi } from '@/lib/api/client'
 
@@ -16,7 +17,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<OwnProfile | null>(null)
   const [displayName, setDisplayName] = useState('')
   const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'saved' | 'unavailable' | 'error'>('loading')
-  const [message, setMessage] = useState<string | null>(null)
+  const [message, setMessage] = useState<Copy | null>(null)
 
   const load = useCallback(() => {
     setState('loading')
@@ -32,7 +33,7 @@ export default function ProfilePage() {
   }, [])
 
   async function save() {
-    if (!profile || displayName.trim().length < 1) { setMessage(i18n.t("profileUi.nicknameRequired")); return }
+    if (!profile || displayName.trim().length < 1) { setMessage(copy("profileUi.nicknameRequired")); return }
     setState('saving')
     setMessage(null)
     try {
@@ -44,9 +45,9 @@ export default function ProfilePage() {
       setEditing(false)
     } catch (error) {
       setState('ready')
-      if (error instanceof ApiClientError && error.code === 'STALE_VERSION') setMessage(i18n.t("profileUi.stale"))
-      else if (error instanceof ApiClientError && error.code === 'CONFLICT') setMessage(i18n.t("profileUi.notInitialised"))
-      else setMessage(i18n.t("profileUi.saveFailed"))
+      if (error instanceof ApiClientError && error.code === 'STALE_VERSION') setMessage(copy("profileUi.stale"))
+      else if (error instanceof ApiClientError && error.code === 'CONFLICT') setMessage(copy("profileUi.notInitialised"))
+      else setMessage(copy("profileUi.saveFailed"))
     }
   }
 
@@ -65,7 +66,7 @@ export default function ProfilePage() {
           <Input label={i18n.t("profileUi.nickname")} value={displayName} maxLength={100} required disabled={state === 'saving'} onChange={event => { setDisplayName(event.target.value); setMessage(null); if (state === 'saved') setState('ready') }} />
           <div className="ui-actions"><Button type="button" disabled={state === 'saving'} onClick={() => { setDisplayName(profile.display_name ?? ''); setEditing(false) }}>{t('ui.cancel')}</Button><Button variant="primary" type="submit" disabled={state === 'saving' || displayName.trim().length < 1}>{state === 'saving' ? i18n.t("profileUi.saving") : i18n.t("profileUi.save")}</Button></div>
         </form>}
-        {message && <Notice warning>{message}</Notice>}
+        {message && <Notice warning><CopyText value={message} /></Notice>}
         {state === 'saved' && <Notice>{i18n.t("profileUi.saved")}</Notice>}
       </>}
     </Card>

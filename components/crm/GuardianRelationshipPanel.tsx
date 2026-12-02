@@ -1,6 +1,7 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
-import { Page, Empty, FilledData, Tag, PageHeader, RouteTabs, Confirm, FieldInput, FieldSelect, Button, Card } from '@/components/ui/standard';
+import { Page, Empty, FilledData, Tag, PageHeader, RouteTabs, Confirm, FieldInput, FieldSelect, Button, Card, CopyText } from '@/components/ui/standard';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { NewGuardianRelationshipForm } from './NewGuardianRelationshipForm';
@@ -37,7 +38,7 @@ export function GuardianRelationshipPanel({ studentId }: {
     const [view, setView] = useState<GuardianRelationshipsView | null>(null);
     const [canManage, setCanManage] = useState(false);
     const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading');
-    const [notice, setNotice] = useState('');
+    const [notice, setNotice] = useState<Copy | null>(null);
     const [busy, setBusy] = useState(false);
     const locked = useRef(false);
     const attempt = useRef<{
@@ -80,7 +81,7 @@ export function GuardianRelationshipPanel({ studentId }: {
             setState('denied');
             return;
         }
-        setNotice(kind === 'stale' ? i18n.t("studentUi.guardianPanel.stale") : kind === 'validation' ? i18n.t("studentUi.guardianPanel.validation") : kind === 'conflict' ? i18n.t("studentUi.guardianPanel.conflict") : i18n.t("studentUi.guardianPanel.unavailable"));
+        setNotice(kind === 'stale' ? copy("studentUi.guardianPanel.stale") : kind === 'validation' ? copy("studentUi.guardianPanel.validation") : kind === 'conflict' ? copy("studentUi.guardianPanel.conflict") : copy("studentUi.guardianPanel.unavailable"));
     }
     useEffect(() => { const controller = new AbortController(); void Promise.resolve().then(() => refresh(controller.signal)).catch(error => { if (!controller.signal.aborted) {
         setState('error');
@@ -92,7 +93,7 @@ export function GuardianRelationshipPanel({ studentId }: {
             return;
         locked.current = true;
         setBusy(true);
-        setNotice('');
+        setNotice(null);
         setCandidates([]);
         setSelected('');
         setSearched(false);
@@ -113,7 +114,7 @@ export function GuardianRelationshipPanel({ studentId }: {
             return;
         locked.current = true;
         setBusy(true);
-        setNotice('');
+        setNotice(null);
         const fingerprint = JSON.stringify(action);
         if (attempt.current?.fingerprint !== fingerprint)
             attempt.current = { fingerprint, key: `guardian-${crypto.randomUUID()}` };
@@ -127,7 +128,7 @@ export function GuardianRelationshipPanel({ studentId }: {
                 await endGuardianRelationship(studentId, action.relationshipId, action.version, key);
             attempt.current = null;
             await refresh();
-            setNotice(action.kind === 'attach' ? i18n.t("studentUi.guardianPanel.attached") : action.kind === 'handoff' ? i18n.t("studentUi.guardianPanel.handedOff") : i18n.t("studentUi.guardianPanel.ended"));
+            setNotice(action.kind === 'attach' ? copy("studentUi.guardianPanel.attached") : action.kind === 'handoff' ? copy("studentUi.guardianPanel.handedOff") : copy("studentUi.guardianPanel.ended"));
         }
         catch (error) {
             failure(error);
@@ -141,7 +142,7 @@ export function GuardianRelationshipPanel({ studentId }: {
         return; locked.current = true; setBusy(true); try {
         await refresh();
         attempt.current = null;
-        setNotice(i18n.t("studentUi.guardianPanel.reloaded"));
+        setNotice(copy("studentUi.guardianPanel.reloaded"));
     }
     catch (error) {
         failure(error);
@@ -161,14 +162,14 @@ export function GuardianRelationshipPanel({ studentId }: {
     <Link href={`/students/${studentId}`} className="ui-back">{i18n.t("studentUi.guardianPanel.backToStudent")}</Link>
     <PageHeader title={view.student.display_name} description={i18n.t("studentUi.guardianPanel.description")}/>
     <RouteTabs label={t('studentUi.sections')} items={[{ href: `/students/${studentId}`, label: t('studentUi.profile') }, { href: `/students/${studentId}/guardians`, label: t('studentUi.guardians'), current: true }]}/>
-    {notice ? <p role="status" className="ui-notice">{notice}</p> : null}
+    {notice ? <p role="status" className="ui-notice"><CopyText value={notice} /></p> : null}
     <Button type="button" variant="secondary" className="ui-fit" disabled={busy} onClick={() => void reload()}>{i18n.t("studentUi.reloadLatest")}</Button>
     <Card className="" aria-labelledby="current-relationships-heading"><h3 id="current-relationships-heading" className="ui-card-title">{i18n.t("studentUi.guardianPanel.current")}</h3><div className="space-y-3 mt-4">{view.relationships.map(row => <article className="ui-inset ui-stack" key={row.relationship_id}>
       <div className="ui-card-heading"><strong>{row.guardian.display_name}</strong><Tag tone={row.is_primary_contact ? 'primary' : 'neutral'}>{row.is_primary_contact ? i18n.t("studentUi.detail.primaryContact") : i18n.t("studentUi.detail.linkedGuardian")}</Tag></div>
       <FilledData missingLabel={count => t('caseUi.missing', {count})} items={[{ label: i18n.t("studentUi.guardianPanel.relationshipType"), value: labels[row.relationship_type], filled: true }, { label: i18n.t("studentUi.detail.contact"), value: [row.guardian.email_hint, row.guardian.phone_hint].filter(Boolean).join(' · '), filled: Boolean(row.guardian.email_hint || row.guardian.phone_hint) }]} />
       {canManage && !row.is_primary_contact ? <><Button type="button" variant="secondary" className="ui-fit" disabled={busy} onClick={() => setEndTarget(row.relationship_id)}>{i18n.t("studentUi.guardianPanel.endWith", { name: row.guardian.display_name })}</Button>{endTarget === row.relationship_id ? <Confirm title={i18n.t("studentUi.guardianPanel.endConfirmTitle")} onCancel={() => setEndTarget('')} cancelDisabled={busy} confirmDisabled={busy} confirmLabel={i18n.t("studentUi.guardianPanel.endConfirm")} onConfirm={() => void mutate({ kind: 'end', relationshipId: row.relationship_id, version: row.record_version })}><p>{i18n.t("studentUi.guardianPanel.historyKept")}</p></Confirm> : null}</> : null}
     </article>)}</div></Card>
-    {canManage ? <><NewGuardianRelationshipForm studentId={studentId} busy={busy} relationshipLabels={labels} onBusy={value => { locked.current = value; setBusy(value); }} onDenied={failure} onCreated={async () => { await refresh(); setNotice(i18n.t("studentUi.guardianPanel.created")); }}/>
+    {canManage ? <><NewGuardianRelationshipForm studentId={studentId} busy={busy} relationshipLabels={labels} onBusy={value => { locked.current = value; setBusy(value); }} onDenied={failure} onCreated={async () => { await refresh(); setNotice(copy("studentUi.guardianPanel.created")); }}/>
     <Card editing={openPanel === 'attach'} className="" aria-labelledby="attach-guardian-heading"><div className="ui-card-heading"><h3 id="attach-guardian-heading" className="ui-card-title">{i18n.t("studentUi.guardianPanel.attachTitle")}</h3><Button type="button" variant="text" disabled={busy} onClick={() => setOpenPanel(openPanel === 'attach' ? null : 'attach')}>{i18n.t("studentUi.guardianPanel.attachTitle")}</Button></div><p className="ui-muted">{i18n.t("studentUi.guardianPanel.attachHint")}</p>
       {openPanel === 'attach' && <><form className="ui-stack" onSubmit={search}><label className="ui-field">{i18n.t("studentUi.guardianPanel.searchLabel")}<FieldInput value={query} onChange={event => { setQuery(event.target.value); setCandidates([]); setSelected(''); setSearched(false); }} minLength={2} maxLength={100} required disabled={busy}/></label><Button variant="secondary" className="ui-fit" disabled={busy} type="submit">{i18n.t("studentUi.guardianPanel.search")}</Button></form>
       {searched && candidates.length === 0 ? <p role="status">{i18n.t("studentUi.guardianPanel.noResults")}</p> : null}
