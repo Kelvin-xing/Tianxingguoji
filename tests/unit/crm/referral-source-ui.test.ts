@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { withZhCopy } from '../helpers/zh-source.ts'
 
 const root = new URL('../../../', import.meta.url)
 
@@ -85,5 +86,5 @@ test('permanent Local Dev browser gate is registered without remote environment 
 })
 
 async function source(path: string): Promise<string> {
-  return readFile(new URL(path, root), 'utf8')
+  return withZhCopy(await readFile(new URL(path, root), 'utf8'))
 }
