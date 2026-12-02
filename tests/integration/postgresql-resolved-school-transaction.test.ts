@@ -9,10 +9,9 @@ import {
 
 const ORGANIZATION_ID = "20000000-0000-4000-8000-000000000001";
 const SCHOOL_ID = "20000000-0000-4000-8000-000000000002";
-const SNAPSHOT_ID = "20000000-0000-4000-8000-000000000003";
 const REVISION_ID = "20000000-0000-4000-8000-000000000004";
 
-test("reads the active snapshot into one deterministic resolved view", async () => {
+test("reads only the new directory with its immutable option token", async () => {
   const transaction = new ScriptedTransaction([
     rows([baseRow()]),
     empty(),
@@ -23,14 +22,13 @@ test("reads the active snapshot into one deterministic resolved view", async () 
 
   assert.equal(result.length, 1);
   assert.equal(result[0]?.view.schoolId, SCHOOL_ID);
-  assert.equal(result[0]?.view.baseSnapshotId, SNAPSHOT_ID);
+  assert.equal(result[0]?.pin.resolvedRevisionId, REVISION_ID);
   assert.equal(resolvedSchoolDisplayName(result[0]!.view.fields, "fallback"), "合成学校");
   assert.match(result[0]!.view.resolutionSha256, /^[0-9a-f]{64}$/);
 });
 
-test("locks the selected school and reuses an identical immutable revision", async () => {
+test("captures the exact new-directory token through the protected capture function", async () => {
   const readTransaction = new ScriptedTransaction([
-    rows([{ id: SCHOOL_ID }]),
     rows([baseRow()]),
     empty(),
   ]);
@@ -40,7 +38,7 @@ test("locks the selected school and reuses an identical immutable revision", asy
     organizationId: ORGANIZATION_ID,
     schoolId: SCHOOL_ID,
   });
-  assert.match(readTransaction.statements[0] ?? "", /FOR UPDATE/);
+  assert.match(readTransaction.statements[0] ?? "", /schools_directory_reference_options/);
 
   const appendTransaction = new ScriptedTransaction([
     empty(),
@@ -55,8 +53,8 @@ test("locks the selected school and reuses an identical immutable revision", asy
   });
 
   assert.equal(persisted.pin.resolvedRevisionId, REVISION_ID);
-  assert.match(appendTransaction.statements[0] ?? "", /INSERT INTO schools_resolved_revisions/);
-  assert.match(appendTransaction.statements[0] ?? "", /ON CONFLICT .* DO NOTHING/s);
+  assert.match(appendTransaction.statements[0] ?? "", /cases_capture_directory_references/);
+  assert.doesNotMatch(appendTransaction.statements.join("\n"), /schools_resolved_revisions|schools_snapshots/);
 });
 
 class ScriptedTransaction implements SchoolResolutionTransaction {
@@ -78,7 +76,7 @@ class ScriptedTransaction implements SchoolResolutionTransaction {
 function baseRow() {
   return {
     school_id: SCHOOL_ID,
-    snapshot_id: SNAPSHOT_ID,
+    id: REVISION_ID, organization_id: ORGANIZATION_ID, resolution_sha256: "a".repeat(64),
     source_school_key: "synthetic-school-001",
     fields_json: {
       school_key: "synthetic-school-001",

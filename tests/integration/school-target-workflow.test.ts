@@ -10,8 +10,6 @@ import {
 } from "../../modules/schools/domain/contract.ts";
 import {
   resolveSchoolTargetView,
-  ResolvedSchoolViewService,
-  SchoolResolutionError,
 } from "../../modules/schools/application/resolved-view.ts";
 import {
   SchoolTargetError,
@@ -281,103 +279,7 @@ test("a target pointer based on an older resolved hash fails with a stale confli
   });
 });
 
-test("disabling an approved revision creates a rollback view without rewriting an existing pin", async () => {
-  const repository = setup();
-  const first = approvedOverlay({
-    revisionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    revisionNumber: 1,
-    value: "Eastern",
-  });
-  const second = approvedOverlay({
-    revisionId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-    revisionNumber: 2,
-    value: "Northern",
-  });
-  repository.seedOverlay({ revision: first });
-  repository.seedOverlay({ revision: second });
-  const current = resolveSchoolTargetView({ base: baseRecord(), revisions: [first, second] });
-  const targetService = new SchoolTargetService({
-    repository,
-    clock: new FixedClock(),
-    createId: sequenceIds(300),
-  });
-  const target = await targetService.createSchoolTarget({
-    actor: ADVISOR,
-    caseId: CASE_ID,
-    schoolId: SCHOOL_ID,
-    command: targetCommand(current.pin.resolutionSha256),
-  });
-  const resolutionService = new ResolvedSchoolViewService({
-    repository,
-    clock: new FixedClock(),
-    createId: sequenceIds(400),
-  });
-
-  await assert.rejects(
-    resolutionService.disableApprovedOverlay({
-      actor: FOUNDER,
-      schoolId: SCHOOL_ID,
-      overlayRevisionId: second.revisionId,
-      command: {
-        expectedRecordVersion: 2,
-        reason: "Incorrect source",
-        requestId: "request-p1-09-disable-stale",
-        idempotencyKey: "school-overlay-disable-p1-09-stale",
-      },
-    }),
-    resolutionError("SCHOOL_OVERLAY_STALE_VERSION"),
-  );
-  const disabled = await resolutionService.disableApprovedOverlay({
-    actor: FOUNDER,
-    schoolId: SCHOOL_ID,
-    overlayRevisionId: second.revisionId,
-    command: {
-      expectedRecordVersion: 1,
-      reason: "Incorrect source",
-      requestId: "request-p1-09-disable-001",
-      idempotencyKey: "school-overlay-disable-p1-09-001",
-    },
-  });
-
-  const expectedRollback = resolveSchoolTargetView({ base: baseRecord(), revisions: [first] });
-  assert.equal(disabled.recordVersion, 2);
-  assert.match(
-    disabled.rollback.pin.resolvedRevisionId ?? "",
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-  );
-  assert.notEqual(disabled.rollback.pin.resolvedRevisionId, target.resolvedRevisionId);
-  assert.equal(disabled.rollback.pin.resolutionSha256, expectedRollback.pin.resolutionSha256);
-  assert.equal(disabled.rollback.pin.overlayRevisionId, first.revisionId);
-  assert.deepEqual(disabled.rollback.pin.provenance, expectedRollback.pin.provenance);
-  assert.equal(repository.overlay(second.revisionId)?.revision.status, "disabled");
-  assert.equal(repository.overlay(first.revisionId)?.revision.status, "approved");
-  assert.equal(repository.target(target.targetId)?.resolutionSha256, current.pin.resolutionSha256);
-  assert.deepEqual(
-    await resolutionService.disableApprovedOverlay({
-      actor: FOUNDER,
-      schoolId: SCHOOL_ID,
-      overlayRevisionId: second.revisionId,
-      command: {
-        expectedRecordVersion: 1,
-        reason: "Incorrect source",
-        requestId: "request-p1-09-disable-001",
-        idempotencyKey: "school-overlay-disable-p1-09-001",
-      },
-    }),
-    disabled,
-  );
-  assert.deepEqual(repository.snapshot(), {
-    targets: 1,
-    overlays: 2,
-    resolvedRevisions: 2,
-    audits: 2,
-    outbox: 2,
-    targetIdempotencyResults: 1,
-    overlayIdempotencyResults: 1,
-  });
-});
-
-test("a cross-case Advisor and a non-reviewer are denied without disclosing or changing facts", async () => {
+test("a cross-case Advisor is denied without disclosing or changing case facts", async () => {
   const repository = setup();
   repository.seedCase({
     caseId: OTHER_CASE_ID,
@@ -392,12 +294,6 @@ test("a cross-case Advisor and a non-reviewer are denied without disclosing or c
   repository.seedOverlay({ revision: first });
   const current = resolveSchoolTargetView({ base: baseRecord(), revisions: [first] });
   const targetService = new SchoolTargetService({ repository, clock: new FixedClock(), createId: sequenceIds(500) });
-  const resolutionService = new ResolvedSchoolViewService({
-    repository,
-    clock: new FixedClock(),
-    createId: sequenceIds(600),
-  });
-
   await assert.rejects(
     targetService.createSchoolTarget({
       actor: ADVISOR,
@@ -406,20 +302,6 @@ test("a cross-case Advisor and a non-reviewer are denied without disclosing or c
       command: targetCommand(current.pin.resolutionSha256),
     }),
     targetError("SCHOOL_TARGET_CASE_NOT_FOUND"),
-  );
-  await assert.rejects(
-    resolutionService.disableApprovedOverlay({
-      actor: ADVISOR,
-      schoolId: SCHOOL_ID,
-      overlayRevisionId: first.revisionId,
-      command: {
-        expectedRecordVersion: 1,
-        reason: "Not authorized",
-        requestId: "request-p1-09-disable-002",
-        idempotencyKey: "school-overlay-disable-p1-09-002",
-      },
-    }),
-    resolutionError("SCHOOL_OVERLAY_REVIEWER_REQUIRED"),
   );
   assert.deepEqual(repository.snapshot(), {
     targets: 0,
@@ -498,14 +380,6 @@ function sequenceIds(start: number): () => string {
 function targetError(code: SchoolTargetError["code"]) {
   return (error: unknown) => {
     assert.ok(error instanceof SchoolTargetError);
-    assert.equal(error.code, code);
-    return true;
-  };
-}
-
-function resolutionError(code: SchoolResolutionError["code"]) {
-  return (error: unknown) => {
-    assert.ok(error instanceof SchoolResolutionError);
     assert.equal(error.code, code);
     return true;
   };
