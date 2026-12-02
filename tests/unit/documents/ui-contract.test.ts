@@ -51,8 +51,21 @@ test("Document states, fixed filters, accessibility and null-version language re
   assert.match(directory, /DOCUMENT_CLASSIFICATIONS/);
   assert.match(directory, /DOCUMENT_LIFECYCLE_STATES/);
   assert.match(directory, /DOCUMENT_VERSION_STATES/);
-  assert.match(shared, /value === null\) return "等待上載"/);
-  assert.doesNotMatch(shared, /null.*(?:clean|available)|清潔|安全可用/i);
+  // A missing version reads as "awaiting upload", never as clean or available.
+  assert.match(shared, /i18n\.t\(`docUi\.versions\.\$\{value \?\? "none"\}`\)/);
+  const languages = await Promise.all(["zh-TW", "en"].map(async (language) =>
+    JSON.parse(await readFile(new URL(`../../../i18n/${language}.json`, import.meta.url), "utf8")).docUi));
+  assert.equal(languages[0].versions.none, "等待上載");
+  for (const docs of languages) assert.doesNotMatch(docs.versions.none, /clean|available|清潔|安全可用|可使用/i);
+  const keys = (value: unknown, prefix = ""): string[] => typeof value === "object" && value !== null
+    ? Object.entries(value).flatMap(([key, child]) => keys(child, `${prefix}${key}.`)) : [prefix.slice(0, -1)];
+  assert.deepEqual(keys(languages[1]).sort(), keys(languages[0]).sort());
+  const files = await Promise.all(["DocumentsDirectory", "CaseDocumentsPanel", "document-ui", "DocumentLifecycleControls", "DocumentTransferControls"]
+    .map((name) => source(`components/documents/${name}.tsx`)));
+  for (const file of files) {
+    assert.doesNotMatch(file, /[一-鿿]/u);
+    for (const [, key] of file.matchAll(/\bt\(\s*["'`]docUi\.([\w.]+)["'`]/g)) assert.ok(keys(languages[0]).includes(key!), `missing docUi.${key}`);
+  }
   assert.match(panel, /required/);
   assert.match(panel, /aria-busy=\{pending\}/);
   assert.match(panel, /nameInput\.current\?\.focus\(\)/);

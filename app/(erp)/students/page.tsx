@@ -1,5 +1,7 @@
 'use client'
 
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -12,6 +14,7 @@ import { listStudents, type StudentListItemDto } from '@/components/crm/f2-contr
 type LoadState = 'loading' | 'ready' | 'empty' | 'error' | 'unavailable' | 'denied'
 
 export default function StudentsPage() {
+  useTranslation();
   const [canCreate, setCanCreate] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
@@ -45,22 +48,22 @@ export default function StudentsPage() {
   useEffect(() => { queueMicrotask(load) }, [load])
 
   return <Page>
-    <PageHeader title="學生與監護人" description="使用姓名或聯絡方式搜尋學生。" action={canCreate ? <Link href="/students/new" className="ui-button ui-primary"><Icon name="plus" size={16} />建立學生</Link> : undefined} />
+    <PageHeader title={i18n.t("studentUi.list.title")} description={i18n.t("studentUi.list.description")} action={canCreate ? <Link href="/students/new" className="ui-button ui-primary"><Icon name="plus" size={16} />{i18n.t("studentUi.create")}</Link> : undefined} />
     <Card>
       <div className="ui-filters">
-        <Search label="搜尋學生" placeholder="姓名、電郵或電話" value={search} onChange={event => setSearch(event.target.value)} />
-        <Select label="學生狀態" value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="active">有效</option><option value="pending_delete">待刪除審查</option><option value="">全部</option></Select>
+        <Search label={i18n.t("studentUi.list.search")} placeholder={i18n.t("studentUi.list.searchPlaceholder")} value={search} onChange={event => setSearch(event.target.value)} />
+        <Select label={i18n.t("studentUi.list.statusFilter")} value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="active">{i18n.t("studentUi.status.active")}</option><option value="pending_delete">{i18n.t("studentUi.status.pending_delete")}</option><option value="">{i18n.t("studentUi.list.all")}</option></Select>
       </div>
-      {loadState === 'loading' && <Empty title="正在載入學生資料" detail="請稍候。" />}
-      {loadState === 'empty' && <Empty title="沒有符合條件的學生" detail="可清除搜尋或建立新的學生資料。" />}
-      {loadState === 'denied' && <Empty title="無法查看學生資料" detail="目前帳號沒有查看學生資料的權限。" />}
-      {(loadState === 'unavailable' || loadState === 'error') && <Empty title={loadState === 'unavailable' ? '學生服務暫時不可用' : '學生資料讀取失敗'} detail="請保留搜尋條件後重試。" action={<Button onClick={load}>重新載入</Button>} />}
-      {loadState === 'ready' && <Table headings={['學生', '狀態', '更新時間', '']}>
+      {loadState === 'loading' && <Empty title={i18n.t("studentUi.list.loading")} detail={i18n.t("studentUi.wait")} />}
+      {loadState === 'empty' && <Empty title={i18n.t("studentUi.list.empty")} detail={i18n.t("studentUi.list.emptyDetail")} />}
+      {loadState === 'denied' && <Empty title={i18n.t("studentUi.list.denied")} detail={i18n.t("studentUi.list.deniedDetail")} />}
+      {(loadState === 'unavailable' || loadState === 'error') && <Empty title={loadState === 'unavailable' ? i18n.t("studentUi.list.unavailable") : i18n.t("studentUi.list.loadFailed")} detail={i18n.t("studentUi.list.retryDetail")} action={<Button onClick={load}>{i18n.t("studentUi.reload")}</Button>} />}
+      {loadState === 'ready' && <Table headings={[i18n.t("studentUi.student"), i18n.t("studentUi.list.status"), i18n.t("studentUi.list.updatedAt"), '']}>
         {students.map(student => <tr key={student.id}>
           <td><Link href={`/students/${student.id}`}><strong>{student.display_name}</strong></Link>{student.contact_hint && <div className="ui-muted">{student.contact_hint}</div>}</td>
-          <td><Tag tone={student.status === 'active' ? 'primary' : 'warning'}>{student.status === 'active' ? '有效' : '待刪除審查'}</Tag></td>
+          <td><Tag tone={student.status === 'active' ? 'primary' : 'warning'}>{student.status === 'active' ? i18n.t("studentUi.status.active") : i18n.t("studentUi.status.pending_delete")}</Tag></td>
           <td>{formatDate(student.updated_at)}</td>
-          <td><Link href={`/students/${student.id}`} className="ui-button ui-text" aria-label="查看學生"><Icon name="chevron-right" size={16} /></Link></td>
+          <td><Link href={`/students/${student.id}`} className="ui-button ui-text" aria-label={i18n.t("studentUi.list.view")}><Icon name="chevron-right" size={16} /></Link></td>
         </tr>)}
       </Table>}
       {(loadState === 'ready' || loadState === 'empty') && <p className="ui-muted" aria-live="polite"><TranslatedText translationKey="studentUi.countPrefix" /> {students.length} <TranslatedText translationKey="studentUi.countSuffix" /></p>}

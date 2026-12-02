@@ -1,5 +1,7 @@
 "use client";
 
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Button, FieldInput, Notice } from "@/components/ui/standard";
@@ -65,6 +67,7 @@ export function DocumentTransferControls({
   readonly canDownload: boolean;
   readonly onAuthoritativeChange: (document: DocumentListItem) => void;
 }) {
+  useTranslation();
   const mounted = useRef(false);
   const uploadLocked = useRef(false);
   const abandonLocked = useRef(false);
@@ -375,7 +378,7 @@ export function DocumentTransferControls({
       {uploadAllowed ? (
         <form className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3 items-end" onSubmit={upload} aria-busy={uploadPending}>
           <label className="ui-field">
-            {canRecover ? "重新選擇原上載文件" : "選擇上載文件"}
+            {i18n.t(canRecover ? "docUi.transfer.reselect" : "docUi.transfer.select")}
             <FieldInput
               ref={fileInput}
               type="file"
@@ -387,20 +390,20 @@ export function DocumentTransferControls({
           </label>
           <Button type="submit" variant="secondary" disabled={uploadPending} aria-busy={uploadPending}>
             <Icon name={uploadPending ? "clock" : "upload"} size={15} />
-            {uploadPending ? "正在處理" : canRecover ? "繼續上載並掃描" : "上載並掃描"}
+            {i18n.t(uploadPending ? "docUi.processing" : canRecover ? "docUi.transfer.resume" : "docUi.transfer.upload")}
           </Button>
-          {selectedFile ? <p className="sm:col-span-2 ui-muted break-all">已選擇：{selectedFile.name}</p> : null}
+          {selectedFile ? <p className="sm:col-span-2 ui-muted break-all">{i18n.t("docUi.transfer.selected", { name: selectedFile.name })}</p> : null}
         </form>
       ) : null}
 
       <div className="flex flex-wrap gap-2">
         {canUpload && document.lifecycle_state === "active" && isInFlight(document.latest_version_state) ? (
-          <Notice><Icon name="clock" size={15} /><span>{canRecover ? "待上載版本可重新選擇原文件繼續，或確認放棄後重新開始。" : "目前版本仍在掃描，完成前不能開始另一個版本。"}</span></Notice>
+          <Notice><Icon name="clock" size={15} /><span>{i18n.t(canRecover ? "docUi.transfer.recoverHint" : "docUi.transfer.scanningHint")}</span></Notice>
         ) : null}
         {canDownload ? (
           <Button type="button" variant="weak" disabled={!downloadAllowed || downloadPending} aria-busy={downloadPending} onClick={() => void download()}>
             <Icon name={downloadPending ? "clock" : "file-text"} size={15} />
-            {downloadPending ? "正在準備下載" : "下載安全版本"}
+            {i18n.t(downloadPending ? "docUi.transfer.preparing" : "docUi.transfer.download")}
           </Button>
         ) : null}
       </div>
@@ -410,12 +413,12 @@ export function DocumentTransferControls({
           <label className="checkbox-row">
             <FieldInput
               type="checkbox"
-              aria-label="確認放棄待上載版本"
+              aria-label={i18n.t("docUi.transfer.abandonConfirmLabel")}
               checked={abandonConfirmed}
               disabled={abandonPending || uploadPending}
               onChange={(event) => { setAbandonConfirmed(event.target.checked); setNotice(null); }}
             />
-            <span className="min-w-0 break-words">我確認放棄目前待上載版本；即使舊連結在到期前被使用，遲到物件也只會由系統清理，不會進入掃描或成為可下載版本。</span>
+            <span className="min-w-0 break-words">{i18n.t("docUi.transfer.abandonConfirm")}</span>
           </label>
           <Button
             type="button"
@@ -425,7 +428,7 @@ export function DocumentTransferControls({
             onClick={() => void abandonPendingUpload()}
           >
             <Icon name={abandonPending ? "clock" : "x"} size={15} />
-            {abandonPending ? "正在放棄" : "放棄待上載版本"}
+            {i18n.t(abandonPending ? "docUi.transfer.abandoning" : "docUi.transfer.abandon")}
           </Button>
         </div>
       ) : null}
@@ -445,23 +448,7 @@ function isSettled(state: DocumentVersionState | null): state is "available" | "
 
 function TransferNotice({ notice }: { readonly notice: TransferNotice }) {
   if (notice === null) return null;
-  const message = notice === "hashing" ? "正在計算文件校驗值。"
-    : notice === "creating" ? "正在建立待上載版本。"
-      : notice === "uploading" ? "正在上載至私人儲存空間。"
-        : notice === "scanning" ? "上載完成，正在進行安全掃描。"
-          : notice === "available" ? "掃描完成，安全版本已可下載。"
-            : notice === "rejected" ? "文件未通過完整性或安全檢查，不能下載。"
-              : notice === "scan_failed" ? "安全掃描未能完成，可稍後建立新版本。"
-                : notice === "downloaded" ? "安全版本已下載，文件狀態已重新確認。"
-                  : notice === "abandoning" ? "正在放棄待上載版本。"
-                    : notice === "abandoned" ? "待上載版本已放棄，文件狀態已重新載入，可建立新版本。"
-                  : notice === "validation" ? "請選擇一個 PDF、JPEG 或 PNG 文件；大小須為 1 byte 至 10 MiB。"
-                    : notice === "stale" ? "文件已被更新，已重新載入目前版本，請再確認後上載。"
-                      : notice === "recovery_conflict" ? "所選文件與待上載版本不一致，未上載任何內容；請重新選擇原文件或放棄待上載版本。"
-                        : notice === "conflict" ? "文件狀態已變更或操作已逾期，請重新確認。"
-                        : notice === "denied" ? "目前帳號不能操作這份案件文件。"
-                          : notice === "timeout" ? "掃描仍未在 90 秒內完成，可稍後重新檢查。"
-                            : "結果暫時無法確認，請稍後重試；重試不會重複建立版本。";
+  const message = i18n.t(`docUi.transfer.notice.${notice}`);
   const isStatus = ["hashing", "creating", "uploading", "scanning", "available", "downloaded", "abandoning", "abandoned"].includes(notice);
   return (
     <Notice warning={!isStatus}>

@@ -1,4 +1,6 @@
 "use client";
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { Button, FieldInput, FieldSelect, Notice } from "@/components/ui/standard";
 import { useRef, useState } from 'react';
 import { classifyDocumentFailure, getCaseDocument, getDocumentVersionHistory, mutateDocumentLifecycle, type DocumentListItem, type DocumentVersionHistory, type DocumentLifecycleAction } from '@/modules/documents/client';
@@ -8,6 +10,7 @@ export function DocumentLifecycleControls({ caseId, document, onAuthoritativeCha
     readonly document: DocumentListItem;
     readonly onAuthoritativeChange: (document: DocumentListItem) => void;
 }) {
+  useTranslation();
     const [history, setHistory] = useState<DocumentVersionHistory | null>(null), [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
     const [selected, setSelected] = useState(''), [confirmed, setConfirmed] = useState(false);
     const locked = useRef(false);
@@ -59,7 +62,7 @@ export function DocumentLifecycleControls({ caseId, document, onAuthoritativeCha
             await mutateDocumentLifecycle(caseId, document.id, command.action, command.version, command.target, command.key);
             await refresh();
             attempt.current = null;
-            setNotice(action === 'delete' ? '文件已移至恢復區，30 天內可恢復安全版本。' : action === 'restore' ? '文件已恢復。' : '使用版本已更新，歷史版本仍保留。');
+            setNotice(`docUi.lifecycle.${action}`);
         }
         catch (error) {
             const failure = classifyDocumentFailure(error);
@@ -74,28 +77,28 @@ export function DocumentLifecycleControls({ caseId, document, onAuthoritativeCha
     }
     const options = history?.versions.filter(v => v.selectable && (history.lifecycle_state === 'pending_delete' || !v.active)) ?? [];
     return <div className="ui-history ui-stack" aria-busy={busy}>
-    <Button type="button" variant="weak" disabled={busy} onClick={() => void load()}>{busy ? '正在處理' : '版本與恢復管理'}</Button>
+    <Button type="button" variant="weak" disabled={busy} onClick={() => void load()}>{i18n.t(busy ? 'docUi.processing' : 'docUi.lifecycle.manage')}</Button>
     {history ? <div className="space-y-3">
-      <p className="text-sm">{history.legal_hold ? '此文件處於法律保留，不能刪除。' : history.lifecycle_state === 'pending_delete' ? `文件已停用。恢復期限：${history.restore_deadline ? formatDocumentDate(history.restore_deadline) : '不可恢復'}` : '回退只切換使用版本，不會移除歷史文件。'}</p>
-      {history.versions.length === 0 ? <p className="text-sm">尚未上傳任何版本。</p> : <ul className="text-sm space-y-1">{history.versions.map((version, index) => <li key={version.id}>版本 {history.versions.length - index} · {formatDocumentDate(version.created_at)} · {versionStateLabel(version.state)}{version.active ? ' · 目前使用' : ''}{!version.selectable ? ' · 不可選用' : ''}</li>)}</ul>}
-      {(history.can_restore || history.can_rollback) ? <label className="ui-field">選擇安全版本<FieldSelect aria-label="選擇安全版本" value={selected} disabled={busy} onChange={e => { setSelected(e.target.value); setConfirmed(false); attempt.current = null; }}><option value="">請選擇</option>{options.map(version => <option key={version.id} value={version.id}>版本 {history.versions.length - history.versions.findIndex(v => v.id === version.id)} · {formatDocumentDate(version.created_at)}</option>)}</FieldSelect></label> : null}
+      <p className="text-sm">{history.legal_hold ? i18n.t('docUi.lifecycle.legalHold') : history.lifecycle_state === 'pending_delete' ? i18n.t('docUi.lifecycle.disabled', { deadline: history.restore_deadline ? formatDocumentDate(history.restore_deadline) : i18n.t('docUi.lifecycle.notRestorable') }) : i18n.t('docUi.lifecycle.rollbackHint')}</p>
+      {history.versions.length === 0 ? <p className="text-sm">{i18n.t("docUi.lifecycle.noVersions")}</p> : <ul className="text-sm space-y-1">{history.versions.map((version, index) => <li key={version.id}>{i18n.t('docUi.lifecycle.version', { number: history.versions.length - index })} · {formatDocumentDate(version.created_at)} · {versionStateLabel(version.state)}{version.active ? i18n.t('docUi.lifecycle.activeSuffix') : ''}{!version.selectable ? i18n.t('docUi.lifecycle.unselectableSuffix') : ''}</li>)}</ul>}
+      {(history.can_restore || history.can_rollback) ? <label className="ui-field">{i18n.t("docUi.lifecycle.chooseVersion")}<FieldSelect aria-label={i18n.t("docUi.lifecycle.chooseVersion")} value={selected} disabled={busy} onChange={e => { setSelected(e.target.value); setConfirmed(false); attempt.current = null; }}><option value="">{i18n.t("docUi.choose")}</option>{options.map(version => <option key={version.id} value={version.id}>{i18n.t('docUi.lifecycle.version', { number: history.versions.length - history.versions.findIndex(v => v.id === version.id) })} · {formatDocumentDate(version.created_at)}</option>)}</FieldSelect></label> : null}
       {(history.can_delete || history.can_restore || history.can_rollback) ? <>
-        <label className="flex items-start gap-2 text-sm"><FieldInput type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)}/>我確認本次文件操作。</label>
+        <label className="flex items-start gap-2 text-sm"><FieldInput type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)}/>{i18n.t("docUi.lifecycle.confirm")}</label>
         <div className="flex flex-wrap gap-2">
-          {history.can_delete ? <Button type="button" variant="weak" disabled={busy || !confirmed} onClick={() => void submit('delete')}>刪除文件</Button> : null}
-          {history.can_restore ? <Button type="button" variant="secondary" disabled={busy || !confirmed || !selected} onClick={() => void submit('restore')}>恢復文件</Button> : null}
-          {history.can_rollback ? <Button type="button" variant="secondary" disabled={busy || !confirmed || !selected} onClick={() => void submit('rollback')}>使用所選版本</Button> : null}
+          {history.can_delete ? <Button type="button" variant="weak" disabled={busy || !confirmed} onClick={() => void submit('delete')}>{i18n.t('docUi.lifecycle.deleteButton')}</Button> : null}
+          {history.can_restore ? <Button type="button" variant="secondary" disabled={busy || !confirmed || !selected} onClick={() => void submit('restore')}>{i18n.t('docUi.lifecycle.restoreButton')}</Button> : null}
+          {history.can_rollback ? <Button type="button" variant="secondary" disabled={busy || !confirmed || !selected} onClick={() => void submit('rollback')}>{i18n.t('docUi.lifecycle.rollbackButton')}</Button> : null}
         </div>
-      </> : <p className="text-sm">目前沒有可執行的文件操作。</p>}
+      </> : <p className="text-sm">{i18n.t("docUi.lifecycle.noActions")}</p>}
     </div> : null}
-    {notice ? <Notice>{notice}</Notice> : null}
+    {notice ? <Notice>{i18n.t(notice)}</Notice> : null}
   </div>;
 }
 function failureMessage(error: unknown) {
     const failure = classifyDocumentFailure(error);
     if (['not_found', 'forbidden', 'unauthenticated'].includes(failure))
-        return '目前無法存取此文件，請確認登入與權限。';
+        return 'docUi.lifecycle.denied';
     if (failure === 'stale' || failure === 'conflict')
-        return '文件狀態已改變或操作不適用，請重新載入版本後確認。';
-    return '結果暫時無法確認，請重試原操作；重試不會重複寫入。';
+        return 'docUi.lifecycle.conflict';
+    return 'docUi.lifecycle.unavailable';
 }

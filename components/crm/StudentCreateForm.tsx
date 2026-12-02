@@ -1,4 +1,6 @@
 'use client';
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { FieldInput, FieldSelect, Button, Card } from '@/components/ui/standard';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -36,6 +38,7 @@ const INITIAL_DRAFT: StudentCreateDraft = {
     },
 };
 export function StudentCreateForm() {
+  useTranslation();
     const router = useRouter();
     const attempt = useRef(new StudentCreateIdempotencyAttempt());
     const submissionLocked = useRef(false);
@@ -105,7 +108,7 @@ export function StudentCreateForm() {
             return;
         }
         if (!existingGuardianId && (guardianLookup?.warnings.length ?? 0) > 0 && !newGuardianConfirmed) {
-            setValidation({ guardianSelection: '請選擇已有監護人，或明確確認建立新監護人。' });
+            setValidation({ guardianSelection: i18n.t("studentUi.form.chooseGuardian") });
             setSubmitState({ kind: 'validation', requestId: null });
             return;
         }
@@ -146,8 +149,8 @@ export function StudentCreateForm() {
     async function lookupExistingGuardian(): Promise<void> {
         const guardian = draft.primary_guardian;
         if (!guardian.display_name.trim() && !guardian.email.trim() && !guardian.phone.trim()) {
-            setGuardianLookupError('請先輸入監護人姓名、電郵或電話，再查詢現有監護人。');
-            setValidation({ guardianSelection: '至少輸入一項監護人資料才能查詢。' });
+            setGuardianLookupError(i18n.t("studentUi.form.lookupNeedsInput"));
+            setValidation({ guardianSelection: i18n.t("studentUi.form.lookupNeedsOne") });
             setSubmitState({ kind: 'validation', requestId: null });
             return;
         }
@@ -175,7 +178,7 @@ export function StudentCreateForm() {
             setSubmitState({ kind: 'idle' });
             setValidation({});
             if (result.warnings.length === 0)
-                setGuardianLookupError('找不到現有監護人；確認資料後可建立。');
+                setGuardianLookupError(i18n.t("studentUi.form.lookupNone"));
         }
         catch (error: unknown) {
             setGuardianLookupState('idle');
@@ -185,7 +188,7 @@ export function StudentCreateForm() {
             else if (failure === 'forbidden')
                 setAccessState('denied');
             else
-                setGuardianLookupError('暫時無法查詢現有監護人，請稍後重試。');
+                setGuardianLookupError(i18n.t("studentUi.form.lookupFailed"));
             setSubmitState({ kind: 'validation', requestId: safeRequestId(error) });
         }
     }
@@ -214,95 +217,95 @@ export function StudentCreateForm() {
         setSubmitState({ kind: 'idle' });
     }
     if (accessState === 'loading')
-        return <AccessMessage icon="clock" title="正在確認建立權限" detail="請稍候。"/>;
+        return <AccessMessage icon="clock" title={i18n.t("studentUi.form.checkingAccess")} detail={i18n.t("studentUi.wait")}/>;
     if (accessState === 'unauthenticated')
-        return <AccessMessage icon="lock" title="工作階段已失效" detail="請重新登入後再建立學生資料。" href="/login" action="重新登入"/>;
+        return <AccessMessage icon="lock" title={i18n.t("studentUi.form.sessionExpired")} detail={i18n.t("studentUi.form.sessionExpiredDetail")} href="/login" action={i18n.t("studentUi.form.relogin")}/>;
     if (accessState === 'denied')
-        return <AccessMessage icon="shield" title="無法建立學生資料" detail="你的帳號目前沒有建立學生的權限。" href="/students" action="返回學生名單"/>;
+        return <AccessMessage icon="shield" title={i18n.t("studentUi.form.denied")} detail={i18n.t("studentUi.form.deniedDetail")} href="/students" action={i18n.t("studentUi.form.backToList")}/>;
     if (accessState === 'error')
-        return <AccessMessage icon="x" title="暫時無法確認權限" detail="請稍後重試。" onRetry={() => { setAccessState('loading'); setAccessReloadToken((value) => value + 1); }}/>;
+        return <AccessMessage icon="x" title={i18n.t("studentUi.form.accessUnknown")} detail={i18n.t("studentUi.form.retryLater")} onRetry={() => { setAccessState('loading'); setAccessReloadToken((value) => value + 1); }}/>;
     const pending = submitState.kind === 'submitting' || submitState.kind === 'success';
     return (<form className="space-y-6" onSubmit={handleSubmit} noValidate>
       <Card className=" space-y-5">
-        <div><div className="eyebrow">步驟 1</div><h3 className="ui-card-title mt-1">學生基本資料</h3><p className="ui-muted">學生姓名必填；其他聯絡資料可稍後補充。</p></div>
+        <div><div className="eyebrow">{i18n.t("studentUi.form.step1")}</div><h3 className="ui-card-title mt-1">{i18n.t("studentUi.form.studentSection")}</h3><p className="ui-muted">{i18n.t("studentUi.form.studentHint")}</p></div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="學生姓名" required error={validation.studentDisplayName} id="student-display-name">
+          <Field label={i18n.t("studentUi.form.studentName")} required error={validation.studentDisplayName} id="student-display-name">
             <FieldInput id="student-display-name" name="student_display_name" value={draft.student.display_name} onChange={(event) => changeStudent('display_name', event.target.value)} required autoComplete="off" aria-invalid={Boolean(validation.studentDisplayName)} aria-describedby={validation.studentDisplayName ? 'student-display-name-error' : undefined}/>
           </Field>
-          <Field label="出生日期" error={validation.studentDateOfBirth} id="student-date-of-birth">
+          <Field label={i18n.t("studentUi.form.dateOfBirth")} error={validation.studentDateOfBirth} id="student-date-of-birth">
             <FieldInput id="student-date-of-birth" name="student_date_of_birth" type="date" value={draft.student.date_of_birth} onChange={(event) => changeStudent('date_of_birth', event.target.value)} aria-invalid={Boolean(validation.studentDateOfBirth)} aria-describedby={validation.studentDateOfBirth ? 'student-date-of-birth-error' : undefined}/>
           </Field>
-          <Field label="學生電郵" error={validation.studentEmail} id="student-contact-email">
+          <Field label={i18n.t("studentUi.form.studentEmail")} error={validation.studentEmail} id="student-contact-email">
             <FieldInput id="student-contact-email" name="student_contact_email" type="email" value={draft.student.contact_email} onChange={(event) => changeStudent('contact_email', event.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(validation.studentEmail)} aria-describedby={validation.studentEmail ? 'student-contact-email-error' : undefined}/>
           </Field>
-          <Field label="學生電話" id="student-contact-phone">
+          <Field label={i18n.t("studentUi.form.studentPhone")} id="student-contact-phone">
             <FieldInput id="student-contact-phone" name="student_contact_phone" type="tel" value={draft.student.contact_phone} onChange={(event) => changeStudent('contact_phone', event.target.value)} autoComplete="tel"/>
           </Field>
         </div>
       </Card>
 
       <Card className=" space-y-5">
-        <div><div className="eyebrow">步驟 2</div><h3 className="ui-card-title mt-1">主要監護人</h3><p className="ui-muted">先查詢是否已有監護人；選擇已有資料會建立關係，不會重複建檔。只有確認沒有合適記錄時才建立。若建立新資料，電郵和電話至少填寫一項。</p></div>
+        <div><div className="eyebrow">{i18n.t("studentUi.form.step2")}</div><h3 className="ui-card-title mt-1">{i18n.t("studentUi.form.guardianSection")}</h3><p className="ui-muted">{i18n.t("studentUi.form.guardianHint")}</p></div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="監護人姓名" required error={validation.guardianDisplayName} id="guardian-display-name">
+          <Field label={i18n.t("studentUi.form.guardianName")} required error={validation.guardianDisplayName} id="guardian-display-name">
             <FieldInput id="guardian-display-name" name="guardian_display_name" value={draft.primary_guardian.display_name} onChange={(event) => changeGuardian('display_name', event.target.value)} required autoComplete="name" aria-invalid={Boolean(validation.guardianDisplayName)} aria-describedby={validation.guardianDisplayName ? 'guardian-display-name-error' : undefined}/>
           </Field>
-          <Field label="與學生關係" required id="guardian-relationship-type">
+          <Field label={i18n.t("studentUi.form.relationship")} required id="guardian-relationship-type">
             <FieldSelect id="guardian-relationship-type" name="relationship_type" value={draft.primary_guardian.relationship_type} onChange={(event) => changeGuardian('relationship_type', event.target.value as RelationshipType)} required>
-              <option value="father">父親</option>
-              <option value="mother">母親</option>
-              <option value="other_guardian">其他監護人</option>
+              <option value="father">{i18n.t("studentUi.form.father")}</option>
+              <option value="mother">{i18n.t("studentUi.form.mother")}</option>
+              <option value="other_guardian">{i18n.t("studentUi.form.otherGuardian")}</option>
             </FieldSelect>
           </Field>
-          <Field label="監護人電郵" error={validation.guardianEmail} id="guardian-email">
+          <Field label={i18n.t("studentUi.form.guardianEmail")} error={validation.guardianEmail} id="guardian-email">
             <FieldInput id="guardian-email" name="guardian_email" type="email" value={draft.primary_guardian.email} onChange={(event) => changeGuardian('email', event.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(validation.guardianEmail ?? validation.guardianContact)} aria-describedby={[validation.guardianEmail && 'guardian-email-error', validation.guardianContact && 'guardian-contact-error'].filter(Boolean).join(' ') || undefined}/>
           </Field>
-          <Field label="監護人電話" id="guardian-phone">
+          <Field label={i18n.t("studentUi.form.guardianPhone")} id="guardian-phone">
             <FieldInput id="guardian-phone" name="guardian_phone" type="tel" value={draft.primary_guardian.phone} onChange={(event) => changeGuardian('phone', event.target.value)} autoComplete="tel" aria-invalid={Boolean(validation.guardianContact)} aria-describedby={validation.guardianContact ? 'guardian-contact-error' : undefined}/>
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" className="ui-fit" onClick={() => void lookupExistingGuardian()} disabled={guardianLookupState === 'searching' || pending}>
             <Icon name={guardianLookupState === 'searching' ? 'clock' : 'search'} size={15}/>
-            {guardianLookupState === 'searching' ? '查詢中…' : '查詢現有監護人'}
+            {guardianLookupState === 'searching' ? i18n.t("studentUi.form.lookingUp") : i18n.t("studentUi.form.lookup")}
           </Button>
-          {draft.primary_guardian.existing_guardian_id ? <span className="ui-muted" style={{ color: 'var(--text-secondary)' }}>已選擇現有監護人；儲存時只建立學生與關係。</span> : null}
+          {draft.primary_guardian.existing_guardian_id ? <span className="ui-muted" style={{ color: 'var(--text-secondary)' }}>{i18n.t("studentUi.form.existingChosen")}</span> : null}
         </div>
         {guardianLookupError ? <p className="ui-muted" role="status" style={{ color: 'var(--text-secondary)' }}>{guardianLookupError}</p> : null}
         {guardianLookup && guardianLookup.warnings.length > 0 && !draft.primary_guardian.existing_guardian_id ? (<div className="ui-notice" role="alert">
             <Icon name="users" size={15}/>
             <div className="space-y-2 w-full">
-              <strong>找到可能已有的監護人</strong>
-              <p className="ui-muted">以下顯示完整姓名與聯絡方式，請人工確認後選擇；系統不會依姓名或聯絡方式自動關聯。</p>
+              <strong>{i18n.t("studentUi.form.possibleMatches")}</strong>
+              <p className="ui-muted">{i18n.t("studentUi.form.possibleMatchesHint")}</p>
               <div className="space-y-2">
                 {guardianLookup.warnings.map((candidate) => (<label className="ui-inset" key={candidate.id}>
                     <FieldInput type="radio" name="existing-guardian" value={candidate.id} onChange={() => chooseExistingGuardian(candidate.id)}/>
-                    <span className="min-w-0"><strong>{candidate.display_name_hint ?? '已有監護人'}</strong><small>{[candidate.email_hint, candidate.phone_hint].filter(Boolean).join(' · ') || '未提供聯絡資料'} · 命中：{candidate.matching_fields.map(matchingFieldLabel).join('、')}</small></span>
+                    <span className="min-w-0"><strong>{candidate.display_name_hint ?? i18n.t("studentUi.form.existingGuardian")}</strong><small>{[candidate.email_hint, candidate.phone_hint].filter(Boolean).join(' · ') || i18n.t("studentUi.form.noContact")} · {i18n.t("studentUi.form.matched", { fields: candidate.matching_fields.map(matchingFieldLabel).join(i18n.t("studentUi.form.listSeparator")) })}</small></span>
                   </label>))}
               </div>
-              <Button type="button" variant="secondary" className="ui-fit" onClick={chooseNewGuardian}>確認仍要建立監護人</Button>
+              <Button type="button" variant="secondary" className="ui-fit" onClick={chooseNewGuardian}>{i18n.t("studentUi.form.createAnyway")}</Button>
             </div>
           </div>) : null}
         {validation.guardianContact ? <p id="guardian-contact-error" role="alert" className="ui-muted text-red-700">{validation.guardianContact}</p> : null}
         {validation.guardianSelection ? <p id="guardian-selection-error" role="alert" className="ui-muted text-red-700">{validation.guardianSelection}</p> : null}
         <label className="flex items-start gap-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
           <FieldInput type="checkbox" name="is_legal_guardian" checked={draft.primary_guardian.is_legal_guardian} onChange={(event) => changeGuardian('is_legal_guardian', event.target.checked)} className="mt-1"/>
-          <span><strong className="block" style={{ color: 'var(--text-primary)' }}>法定監護人</strong><span className="ui-muted">預設為是；如實際情況不同，請取消勾選。</span></span>
+          <span><strong className="block" style={{ color: 'var(--text-primary)' }}>{i18n.t("studentUi.form.legalGuardian")}</strong><span className="ui-muted">{i18n.t("studentUi.form.legalGuardianHint")}</span></span>
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="flex items-center gap-2 text-sm"><FieldInput type="checkbox" checked={draft.primary_guardian.is_emergency_contact} onChange={(event) => changeGuardian('is_emergency_contact', event.target.checked)}/>緊急聯絡人</label>
-          <label className="flex items-center gap-2 text-sm"><FieldInput type="checkbox" checked={draft.primary_guardian.is_billing_contact} onChange={(event) => changeGuardian('is_billing_contact', event.target.checked)}/>帳務聯絡人</label>
-          <label className="flex items-center gap-2 text-sm"><FieldInput type="checkbox" checked={draft.primary_guardian.notification_consent} onChange={(event) => changeGuardian('notification_consent', event.target.checked)}/>接收通知</label>
+          <label className="flex items-center gap-2 text-sm"><FieldInput type="checkbox" checked={draft.primary_guardian.is_emergency_contact} onChange={(event) => changeGuardian('is_emergency_contact', event.target.checked)}/>{i18n.t("studentUi.form.emergencyContact")}</label>
+          <label className="flex items-center gap-2 text-sm"><FieldInput type="checkbox" checked={draft.primary_guardian.is_billing_contact} onChange={(event) => changeGuardian('is_billing_contact', event.target.checked)}/>{i18n.t("studentUi.form.billingContact")}</label>
+          <label className="flex items-center gap-2 text-sm"><FieldInput type="checkbox" checked={draft.primary_guardian.notification_consent} onChange={(event) => changeGuardian('notification_consent', event.target.checked)}/>{i18n.t("studentUi.form.receivesNotifications")}</label>
         </div>
       </Card>
 
       <SubmitFeedback state={submitState}/>
 
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
-        <Link href="/students" className="ui-button ui-secondary justify-center" onClick={() => attempt.current.complete()}>取消</Link>
+        <Link href="/students" className="ui-button ui-secondary justify-center" onClick={() => attempt.current.complete()}>{i18n.t("studentUi.form.cancel")}</Link>
         <Button type="submit" variant="primary" className="ui-fit justify-center min-w-32" disabled={pending} aria-busy={pending}>
           <Icon name={pending ? 'clock' : 'check'} size={16}/>
-          <span aria-live="polite">{submitState.kind === 'success' ? '正在開啟學生資料…' : submitState.kind === 'submitting' ? '儲存中…' : '建立學生'}</span>
+          <span aria-live="polite">{submitState.kind === 'success' ? i18n.t("studentUi.form.opening") : submitState.kind === 'submitting' ? i18n.t("studentUi.form.saving") : i18n.t("studentUi.create")}</span>
         </Button>
       </div>
     </form>);
@@ -319,31 +322,32 @@ function Field({ label, required, error, id, children }: {
 }
 function matchingFieldLabel(field: string): string {
     if (field === 'display_name')
-        return '姓名';
+        return i18n.t("studentUi.form.field.name");
     if (field === 'email' || field === 'contact_email')
-        return '電郵';
+        return i18n.t("studentUi.form.field.email");
     if (field === 'phone' || field === 'contact_phone')
-        return '電話';
+        return i18n.t("studentUi.form.field.phone");
     if (field === 'date_of_birth')
-        return '出生日期';
-    return '聯絡資料';
+        return i18n.t("studentUi.form.dateOfBirth");
+    return i18n.t("studentUi.form.field.contact");
 }
 function SubmitFeedback({ state }: {
     readonly state: SubmitState;
 }) {
+  useTranslation();
     if (state.kind === 'idle' || state.kind === 'submitting')
         return null;
     if (state.kind === 'success')
-        return <div className="ui-notice" role="status"><Icon name="check-circle" size={15}/><span>學生與主要監護人已建立，正在開啟學生資料。</span></div>;
+        return <div className="ui-notice" role="status"><Icon name="check-circle" size={15}/><span>{i18n.t("studentUi.form.created")}</span></div>;
     const message = state.kind === 'validation'
-        ? '部分資料未通過檢查，請修正後再儲存。'
+        ? i18n.t("studentUi.form.validation")
         : state.kind === 'conflict'
-            ? '這次儲存無法完成。請確認資料後重新提交。'
+            ? i18n.t("studentUi.form.conflict")
             : state.kind === 'forbidden'
-                ? '你的帳號無法建立學生資料。'
-                : '學生服務暫時不可用，請稍後重試；重試不會重複建立資料。';
+                ? i18n.t("studentUi.form.forbidden")
+                : i18n.t("studentUi.form.unavailable");
     const requestId = 'requestId' in state ? state.requestId : null;
-    return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{message}{requestId ? <small className="block mt-1">參考編號：{requestId}</small> : null}</span></div>;
+    return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{message}{requestId ? <small className="block mt-1">{i18n.t("studentUi.form.reference", { id: requestId })}</small> : null}</span></div>;
 }
 function AccessMessage({ icon, title, detail, href, action, onRetry }: {
     readonly icon: 'clock' | 'lock' | 'shield' | 'x';
@@ -353,7 +357,8 @@ function AccessMessage({ icon, title, detail, href, action, onRetry }: {
     readonly action?: string;
     readonly onRetry?: () => void;
 }) {
-    return <Card className=""><div className="ui-empty"><Icon name={icon} size={20}/><strong>{title}</strong><span>{detail}</span>{href && action ? <Link href={href} className="ui-button ui-primary mt-3">{action}</Link> : null}{onRetry ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onRetry}>重新載入</Button> : null}</div></Card>;
+  useTranslation();
+    return <Card className=""><div className="ui-empty"><Icon name={icon} size={20}/><strong>{title}</strong><span>{detail}</span>{href && action ? <Link href={href} className="ui-button ui-primary mt-3">{action}</Link> : null}{onRetry ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onRetry}>{i18n.t("studentUi.reload")}</Button> : null}</div></Card>;
 }
 function safeRequestId(error: unknown): string | null {
     if (typeof error !== 'object' || error === null || !('requestId' in error))
