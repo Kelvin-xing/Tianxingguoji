@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { withZhCopy } from "../helpers/zh-source.ts";
 
 const root = new URL("../../../", import.meta.url);
 
@@ -33,9 +34,10 @@ test("case directory uses a searchable status and stage filter instead of summar
   assert.match(directory, /type CaseStatusFilter = 'all' \| 'active' \| 'closed'/);
   assert.match(directory, /<Select label="案件狀態"/);
   assert.match(directory, /<Select label="案件階段"/);
-  assert.match(directory, /共 \{caseRecords\.length\} 宗案件/);
+  assert.match(directory, /i18n\.t\('caseUi\.list\.count', \{ count: caseRecords\.length \}\)/);
+  assert.match(JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8")).caseUi.list.count, /^共 \{\{count\}\} 宗案件/);
   assert.doesNotMatch(directory, /<Metric /);
-  assert.match(directory, /\{caseStageLabels\[item\.stage\]\}/);
+  assert.match(directory, /\{caseStageLabels\(\)\[item\.stage\]\}/);
   assert.match(directory, /application_in_progress: '申請處理中'/);
   assert.doesNotMatch(directory, /primaryRole|>Advisor</);
   assert.match(directory, /<strong>\{item.studentName/);
@@ -50,5 +52,5 @@ test("case UI does not display identifiers or leak implementation and request de
 });
 
 async function source(path: string): Promise<string> {
-  return readFile(new URL(path, root), "utf8");
+  return withZhCopy(await readFile(new URL(path, root), "utf8"));
 }

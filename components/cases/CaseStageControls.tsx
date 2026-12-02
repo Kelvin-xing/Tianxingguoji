@@ -1,4 +1,6 @@
 "use client";
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { Card, TextArea, Button, DataList } from "@/components/ui/standard";
 import { CaseSystemDataEntry } from "./CaseSystemData";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +21,7 @@ type Feedback = Readonly<{
     message: string;
 }> | null;
 export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStatus, initialRecordVersion, initialAvailableWorkflowActions, }: CaseWorkflowControlsProps) {
+  useTranslation();
     const { setAuthoritativeWorkflowStatus } = useCaseWorkflowContext();
     const headingRef = useRef<HTMLHeadingElement>(null);
     const submissionLocked = useRef(false);
@@ -49,7 +52,7 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
             return;
         const normalizedReason = action === "pause" ? reason.trim() : null;
         if (action === "pause" && (!normalizedReason || normalizedReason.length > 1000)) {
-            setFeedback({ kind: "validation", message: "請填寫 1 至 1000 字的暫停原因。" });
+            setFeedback({ kind: "validation", message: i18n.t("caseUi.flow.reasonRequired") });
             return;
         }
         const command = {
@@ -74,8 +77,8 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
             setFeedback({
                 kind: "success",
                 message: action === "pause"
-                    ? "案件已暫停，內容已重新載入。"
-                    : "案件已恢復，內容已重新載入。",
+                    ? i18n.t("caseUi.flow.paused")
+                    : i18n.t("caseUi.flow.resumed"),
             });
             headingRef.current?.focus();
         }
@@ -86,20 +89,20 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
                     const authoritative = await getCase(caseId);
                     applyAuthoritative(authoritative);
                     attempt.current.complete();
-                    setFeedback({ kind: "stale", message: "案件已被其他人更新，已重新載入目前版本。" });
+                    setFeedback({ kind: "stale", message: i18n.t("caseUi.flow.stale") });
                 }
                 catch {
-                    setFeedback({ kind: "unavailable", message: "目前無法重新載入案件，請稍後重試。" });
+                    setFeedback({ kind: "unavailable", message: i18n.t("caseUi.flow.reloadFailed") });
                 }
             }
             else if (failure === "validation") {
-                setFeedback({ kind: "validation", message: "暫停原因未通過檢查，請修正後重試。" });
+                setFeedback({ kind: "validation", message: i18n.t("caseUi.flow.reasonInvalid") });
             }
             else if (failure === "conflict") {
-                setFeedback({ kind: "conflict", message: "案件目前的狀態不允許這個操作。" });
+                setFeedback({ kind: "conflict", message: i18n.t("caseUi.flow.conflict") });
             }
             else {
-                setFeedback({ kind: "unavailable", message: "案件流程服務暫時不可用，請稍後重試。" });
+                setFeedback({ kind: "unavailable", message: i18n.t("caseUi.flow.unavailable") });
             }
         }
         finally {
@@ -121,7 +124,7 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <h3 ref={headingRef} id="case-workflow-command-title" className="ui-card-title" tabIndex={-1}>
-            案件流程
+            {i18n.t("caseUi.flow.title")}
           </h3>
           <p className="ui-muted">
             {stageLabel(stage)} · {workflowStatusLabel(workflowStatus)}
@@ -132,9 +135,9 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
         </span>
       </div>
 
-      {accessState === "loading" ? (<div className="ui-notice mt-4"><Icon name="clock" size={15}/><span>正在確認流程操作權限。</span></div>) : null}
-      {accessState === "unavailable" ? (<div className="ui-notice warning mt-4" role="alert"><Icon name="x" size={15}/><span>暫時無法確認流程操作權限。</span></div>) : null}
-      {accessState === "read_only" ? (<div className="ui-notice mt-4"><Icon name="shield" size={15}/><span>你目前可以查看案件流程，但沒有暫停或恢復權限。</span></div>) : null}
+      {accessState === "loading" ? (<div className="ui-notice mt-4"><Icon name="clock" size={15}/><span>{i18n.t("caseUi.flow.checking")}</span></div>) : null}
+      {accessState === "unavailable" ? (<div className="ui-notice warning mt-4" role="alert"><Icon name="x" size={15}/><span>{i18n.t("caseUi.flow.unknown")}</span></div>) : null}
+      {accessState === "read_only" ? (<div className="ui-notice mt-4"><Icon name="shield" size={15}/><span>{i18n.t("caseUi.flow.readOnly")}</span></div>) : null}
 
       {canPause ? (pauseEditorOpen ? (<form className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end" onSubmit={(event) => {
                 event.preventDefault();
@@ -142,7 +145,7 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
                     void submit("pause");
             }}>
             <label className="block min-w-0 text-sm font-medium" htmlFor="case-workflow-pause-reason">
-              暫停原因
+              {i18n.t("caseUi.flow.reason")}
               <TextArea id="case-workflow-pause-reason" className="mt-1 min-h-20 w-full min-w-0" value={reason} minLength={1} maxLength={1000} required disabled={pending} autoFocus onChange={(event) => {
                 setReason(event.target.value);
                 setFeedback(null);
@@ -154,11 +157,11 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
                 setReason("");
                 setFeedback(null);
             }} variant="secondary">
-                取消
+                {i18n.t("caseUi.flow.cancel")}
               </Button>
               <Button type="submit" className="" disabled={!pauseReasonValid || pending} variant="secondary">
                 <Icon name={pending ? "clock" : "activity"} size={15}/>
-                {pending ? "處理中…" : "確認暫停"}
+                {pending ? i18n.t("caseUi.flow.processing") : i18n.t("caseUi.flow.confirmPause")}
               </Button>
             </div>
           </form>) : (<Button type="button" className="mt-4 ui-fit" disabled={pending} onClick={() => {
@@ -166,37 +169,37 @@ export function CaseWorkflowControls({ caseId, initialStage, initialWorkflowStat
                 setFeedback(null);
             }} variant="weak">
             <Icon name="activity" size={15}/>
-            暫停案件
+            {i18n.t("caseUi.flow.pause")}
           </Button>)) : null}
 
       {canResume ? (<Button type="button" className="mt-4 ui-fit" disabled={pending} onClick={() => void submit("resume")} variant="primary">
           <Icon name={pending ? "clock" : "arrow-right"} size={15}/>
-          {pending ? "處理中…" : "恢復案件"}
+          {pending ? i18n.t("caseUi.flow.processing") : i18n.t("caseUi.flow.resume")}
         </Button>) : null}
 
       {feedback ? (<div className={`ui-notice mt-4 ${feedback.kind === "success" ? "" : "warning"}`} role={feedback.kind === "success" ? "status" : "alert"}>
           <Icon name={feedback.kind === "success" ? "check-circle" : "activity"} size={15}/>
           <span>{feedback.message}</span>
         </div>) : null}
-    </Card><CaseSystemDataEntry><DataList items={[{label: "案件版本", value: recordVersion}, {label: "資料版本", value: recordVersion}]} /></CaseSystemDataEntry></>);
+    </Card><CaseSystemDataEntry><DataList items={[{label: i18n.t("caseUi.flow.caseVersion"), value: recordVersion}, {label: i18n.t("caseUi.flow.dataVersion"), value: recordVersion}]} /></CaseSystemDataEntry></>);
 }
 function stageLabel(stage: CaseWorkspaceStage): string {
     if (stage === "signed")
-        return "已簽約";
+        return i18n.t("caseUi.stage.signed");
     if (stage === "background_collection")
-        return "背景資料收集";
+        return i18n.t("caseUi.stage.background_collection");
     if (stage === "school_selection_confirmed")
-        return "選校已確認";
+        return i18n.t("caseUi.stage.school_selection_confirmed");
     if (stage === "application_in_progress")
-        return "申請處理中";
-    return "已結案";
+        return i18n.t("caseUi.stage.application_in_progress");
+    return i18n.t("caseUi.stage.closed");
 }
 function workflowStatusLabel(status: CaseWorkflowStatus): string {
     if (status === "active")
-        return "進行中";
+        return i18n.t("caseUi.status.active");
     if (status === "paused")
-        return "已暫停";
+        return i18n.t("caseUi.status.paused");
     if (status === "termination_pending")
-        return "待終止結案";
-    return "已結案";
+        return i18n.t("caseUi.status.termination_pending");
+    return i18n.t("caseUi.stage.closed");
 }

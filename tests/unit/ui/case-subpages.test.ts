@@ -39,7 +39,8 @@ const hooks = registerHooks({
 const { CasePageTabs } = await import('../../../components/cases/CasePageTabs.tsx');
 const { documentVersionTone } = await import('../../../components/documents/document-ui.tsx');
 const { CaseHeader } = await import('../../../components/cases/CaseHeader.tsx');
-const translation = i18next.createInstance();
+// Components read the app-wide i18next instance, so the test initialises that same instance.
+const translation = i18next;
 await translation.init({ lng: 'zh-TW', resources: { 'zh-TW': { translation: JSON.parse(readFileSync(new URL('i18n/zh-TW.json', root), 'utf8')) } } });
 
 for (const current of ['overview', 'assessment', 'applications', 'interviews', 'documents'] as const) {
