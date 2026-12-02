@@ -14,6 +14,7 @@ export function CaseIntakeWorkspace() {
   useTranslation();
   const [businessCategory, setBusinessCategory] = useState<'' | 'international_school' | 'local_school'>('')
   const [availableCategories, setAvailableCategories] = useState<readonly ('international_school' | 'local_school')[]>([])
+  const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'unavailable' | 'error' | 'stale' | 'success'>('ready')
   useEffect(() => {
     let current = true
     const categories = ['international_school', 'local_school'] as const
@@ -41,7 +42,6 @@ export function CaseIntakeWorkspace() {
   const [admissionType, setAdmissionType] = useState<'entry' | 'transfer'>('entry')
   const [signedAt, setSignedAt] = useState('')
   const signedAtInput = useRef<HTMLInputElement>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'unavailable' | 'error' | 'stale' | 'success'>('ready')
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<{ readonly case_id: string; readonly assessment_url: string } | null>(null)
 
