@@ -1,4 +1,6 @@
 import Link from "next/link";
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { Button, Empty, Notice, Tag } from "@/components/ui/standard";
 
 import { Icon } from "@/components/workspace/Icon";
@@ -13,37 +15,38 @@ import type { TaskState } from "@/modules/tasks/public";
 export type TaskViewItem = CaseWorkspaceTask | AssignedTask;
 
 export function TaskStatePill({ state }: { readonly state: TaskState }) {
+  useTranslation();
   const tone = state === "approved" || state === "completed" ? "primary"
     : ["assigned", "awaiting_reassignment", "rejected", "overdue"].includes(state) ? "warning" : "neutral";
   return <Tag tone={tone}>{taskStateLabel(state)}</Tag>;
 }
 
 export function TaskAudienceNotice({ audience }: { readonly audience: TaskAudience }) {
+  const { t } = useTranslation();
   if (audience === "case_workspace") return null;
-  return <Notice>此工作清單只顯示指派任務內容，不包含案件或學生資料。</Notice>;
+  return <Notice>{t("taskUi.audienceNotice")}</Notice>;
 }
 
 export function TaskKindPill({ kind }: { readonly kind: TaskKind }) {
-  const label = kind === "application_prepare_submit" ? "申請提交"
-    : kind === "interview_support" ? "面試支援"
-      : "手工任務";
-  return <Tag>{label}</Tag>;
+  useTranslation();
+  return <Tag>{taskKindLabel(kind)}</Tag>;
 }
 
 export function TaskListItem({ task, standard = false }: { readonly task: TaskViewItem; readonly standard?: boolean }) {
+  const { t } = useTranslation();
   const internal = "case_id" in task;
   if (standard) {
     return <li className="ui-inset ui-stack">
       <Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link>
       <p>{task.task_brief}</p>
       <div className="ui-actions ui-muted">
-        <span>到期：<time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time></span>
-        {internal ? <Link href={`/cases/${task.case_id}`} className="ui-link">案件 {task.case_number}</Link> : null}
-        {internal ? <span>負責人：{task.assignee.label}</span> : null}
+        <span>{t("taskUi.duePrefix")}<time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time></span>
+        {internal ? <Link href={`/cases/${task.case_id}`} className="ui-link">{t("taskUi.caseNumber", { number: task.case_number })}</Link> : null}
+        {internal ? <span>{t("taskUi.assigneePrefix")}{task.assignee.label}</span> : null}
       </div>
       <div className="ui-actions">
-        <Tag>{task.task_kind === "application_prepare_submit" ? "申請提交" : task.task_kind === "interview_support" ? "面試支援" : "手工任務"}</Tag>
-        {task.is_overdue ? <Tag tone="warning">已逾期</Tag> : null}
+        <Tag>{taskKindLabel(task.task_kind)}</Tag>
+        {task.is_overdue ? <Tag tone="warning">{t("workUi.overdue")}</Tag> : null}
         <Tag tone={task.state === "approved" || task.state === "completed" ? "primary" : task.state === "rejected" || task.state === "cancelled" || task.state === "overdue" ? "warning" : "neutral"}>{taskStateLabel(task.state)}</Tag>
       </div>
     </li>;
@@ -57,14 +60,14 @@ export function TaskListItem({ task, standard = false }: { readonly task: TaskVi
             {task.task_brief}
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
-            <span>到期：<time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time></span>
-            {internal ? <Link href={`/cases/${task.case_id}`} className="quiet-link">案件 {task.case_number}</Link> : null}
-            {internal ? <span>負責人：{task.assignee.label}</span> : null}
+            <span>{t("taskUi.duePrefix")}<time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time></span>
+            {internal ? <Link href={`/cases/${task.case_id}`} className="quiet-link">{t("taskUi.caseNumber", { number: task.case_number })}</Link> : null}
+            {internal ? <span>{t("taskUi.assigneePrefix")}{task.assignee.label}</span> : null}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <TaskKindPill kind={task.task_kind} />
-          {task.is_overdue ? <span className="status-pill status-warning">已逾期</span> : null}
+          {task.is_overdue ? <span className="status-pill status-warning">{t("workUi.overdue")}</span> : null}
           <TaskStatePill state={task.state} />
         </div>
       </div>
@@ -85,10 +88,11 @@ export function TaskPageState({
   readonly onRetry?: () => void;
   readonly standard?: boolean;
 }) {
+  const { t } = useTranslation();
   if (standard) {
     return <Empty title={title} detail={detail} action={<>
-      {login ? <Link href="/login" className="ui-button ui-secondary">重新登入</Link> : null}
-      {onRetry ? <Button variant="secondary" onClick={onRetry}>重新載入</Button> : null}
+      {login ? <Link href="/login" className="ui-button ui-secondary">{t("taskUi.relogin")}</Link> : null}
+      {onRetry ? <Button variant="secondary" onClick={onRetry}>{t("taskUi.reload")}</Button> : null}
     </>} />;
   }
   return (
@@ -96,43 +100,30 @@ export function TaskPageState({
       <Icon name={onRetry ? "x" : "clipboard"} size={20} />
       <strong>{title}</strong>
       <span>{detail}</span>
-      {login ? <Link href="/login" className="primary-button mt-3">重新登入</Link> : null}
-      {onRetry ? <button type="button" className="secondary-button mt-3" onClick={onRetry}>重新載入</button> : null}
+      {login ? <Link href="/login" className="primary-button mt-3">{t("taskUi.relogin")}</Link> : null}
+      {onRetry ? <button type="button" className="secondary-button mt-3" onClick={onRetry}>{t("taskUi.reload")}</button> : null}
     </div>
   );
 }
 
+const TASK_STATE_KEYS = new Set(["created", "assigned", "accepted", "awaiting_reassignment", "rejected", "reassigned", "completed", "approved", "overdue", "cancelled"]);
+const TRANSITION_KEYS = new Set(["accepted", "awaiting_reassignment", "rejected", "reassigned", "completed", "approved", "cancelled"]);
+
+/** Plain helpers read the shared i18n instance; callers re-render through useTranslation on language change. */
 export function taskStateLabel(state: TaskState | string): string {
-  const labels: Readonly<Record<string, string>> = {
-    created: "已建立",
-    assigned: "已指派",
-    accepted: "已接受",
-    awaiting_reassignment: "等待重新指派",
-    rejected: "已拒絕",
-    reassigned: "已重新指派",
-    completed: "已完成",
-    approved: "已批准",
-    overdue: "已逾期",
-    cancelled: "已取消",
-  };
-  return labels[state] ?? "處理中";
+  return TASK_STATE_KEYS.has(state) ? i18n.t(`taskUi.state.${state}`) : i18n.t("taskUi.stateFallback");
 }
 
 export function transitionLabel(state: TaskState): string {
-  const labels: Partial<Readonly<Record<TaskState, string>>> = {
-    accepted: "接受任務",
-    awaiting_reassignment: "要求重新指派",
-    rejected: "拒絕任務",
-    reassigned: "重新指派",
-    completed: "標記完成",
-    approved: "批准完成",
-    cancelled: "取消任務",
-  };
-  return labels[state] ?? taskStateLabel(state);
+  return TRANSITION_KEYS.has(state) ? i18n.t(`taskUi.transition.${state}`) : taskStateLabel(state);
+}
+
+export function taskKindLabel(kind: TaskKind | string): string {
+  return i18n.t(`taskUi.kind.${kind === "application_prepare_submit" || kind === "interview_support" ? kind : "manual"}`);
 }
 
 export function formatTaskDate(value: string): string {
-  return new Intl.DateTimeFormat("zh-HK", {
+  return new Intl.DateTimeFormat(i18n.language === "en" ? "en-GB" : "zh-HK", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Hong_Kong",
@@ -140,5 +131,6 @@ export function formatTaskDate(value: string): string {
 }
 
 export function taskAssigneeRoleLabel(role: string): string {
-  return ({ advisor: "顧問", contractor: "外部協作人員", founder: "創始人", l1: "L1", l2: "L2", l3: "L3" } as Record<string, string>)[role] ?? role;
+  if (role === "advisor" || role === "contractor" || role === "founder") return i18n.t(`taskUi.role.${role}`);
+  return ({ l1: "L1", l2: "L2", l3: "L3" } as Record<string, string>)[role] ?? role;
 }

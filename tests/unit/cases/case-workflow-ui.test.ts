@@ -103,7 +103,9 @@ test("Case detail removes legacy target writes and hides ad-hoc Task creation wh
   assert.doesNotMatch(targets, /createSchoolTarget|SchoolTargetIdempotencyAttempt|建立候選目標/);
   assert.match(tasks, /workflowStatus === "active"/);
   assert.match(tasks, /workflowStatus === "paused"/);
-  assert.match(tasks, /案件暫停期間不能建立臨時任務/);
+  assert.match(tasks, /t\("taskUi\.case\.paused"\)/);
+  const zh = JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8"));
+  assert.match(zh.taskUi.case.paused, /案件暫停期間不能建立臨時任務/);
   assert.match(workflowContext, /setAuthoritativeWorkflowStatus/);
 });
 

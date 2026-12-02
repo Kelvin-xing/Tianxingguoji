@@ -1,11 +1,13 @@
 "use client";
-import { Button, TextArea, FieldInput, EditableCard, ConfirmForm } from "@/components/ui/standard";
+import { Button, TextArea, FieldInput, EditableCard, ConfirmForm, Notice } from "@/components/ui/standard";
 import { useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { TaskIdempotencyAttempt, classifyTaskFailure, getTask, revokeCompletedAssignment, type TaskDetailResult, type CaseWorkspaceTask } from "@/modules/tasks/client";
 export function TaskAssignmentRevocationControl({ task, onUpdate }: {
     readonly task: CaseWorkspaceTask;
     readonly onUpdate: (result: TaskDetailResult) => void;
 }) {
+    const { t } = useTranslation();
     const attempt = useRef<TaskIdempotencyAttempt | null>(null);
     if (attempt.current === null)
         attempt.current = new TaskIdempotencyAttempt();
@@ -13,7 +15,7 @@ export function TaskAssignmentRevocationControl({ task, onUpdate }: {
     const [reason, setReason] = useState("");
     const [confirmed, setConfirmed] = useState(false);
     const [pending, setPending] = useState(false);
-    const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<"denied" | "conflict" | "unavailable" | null>(null);
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (submitting.current || !confirmed || !reason.trim() || !task.current_assignment)
@@ -39,30 +41,29 @@ export function TaskAssignmentRevocationControl({ task, onUpdate }: {
                 }
                 catch { /* Keep the current result and allow a safe retry. */ }
             }
-            setNotice(failure === "forbidden" || failure === "not_found" ? "目前帳戶無法撤銷此指派。"
-                : failure === "stale" || failure === "conflict" ? "任務已更新，請重新確認目前指派。" : "結果暫時無法確認，請重試；不會重複撤銷。");
+            setNotice(failure === "forbidden" || failure === "not_found" ? "denied"
+                : failure === "stale" || failure === "conflict" ? "conflict" : "unavailable");
         }
         finally {
             submitting.current = false;
             setPending(false);
         }
     }
-    return <EditableCard title="撤銷完成任務的存取權">
-    <div>
-      <p className="section-detail">撤銷後，原負責人不能再查看此任務。完成記錄與歷史會保留。</p></div>
-    <ConfirmForm confirmation={<p>{task.title} · 撤銷存取權</p>} onSubmit={submit} className="space-y-4" aria-busy={pending}>
-      <label className="field-label">撤銷原因 <span aria-hidden="true">*</span>
+    return <EditableCard title={t("taskUi.revoke.title")}>
+    <ConfirmForm confirmation={<p>{t("taskUi.revoke.confirmation", { title: task.title })}</p>} onSubmit={submit} className="ui-stack" aria-busy={pending}>
+      <p className="ui-muted">{t("taskUi.revoke.detail")}</p>
+      <label className="ui-field"><span>{t("taskUi.revoke.reason")} *</span>
         <TextArea value={reason} required maxLength={4000} disabled={pending} onChange={(event) => {
             setReason(event.target.value);
             setConfirmed(false);
             setNotice(null);
             attempt.current!.rotate();
         }}/></label>
-      <label className="flex items-start gap-3 text-sm"><FieldInput type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => { setConfirmed(event.target.checked); attempt.current!.rotate(); }}/>
-        <span>我確認收回原負責人的任務存取權。</span></label>
-      {notice ? <p className="form-error" role="alert">{notice}</p> : null}
+      <label className="flex items-center gap-3"><FieldInput type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => { setConfirmed(event.target.checked); attempt.current!.rotate(); }}/>
+        <span>{t("taskUi.revoke.confirm")}</span></label>
+      {notice ? <Notice warning>{t(`taskUi.revoke.${notice}`)}</Notice> : null}
       <Button variant="secondary" type="submit" disabled={pending || !confirmed || !reason.trim()}>
-        {pending ? "正在撤銷" : "撤銷存取權"}</Button>
+        {t(pending ? "taskUi.revoke.submitting" : "taskUi.revoke.submit")}</Button>
     </ConfirmForm>
   </EditableCard>;
 }

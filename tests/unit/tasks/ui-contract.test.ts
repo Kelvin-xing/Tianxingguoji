@@ -79,7 +79,8 @@ test("Task UI covers truthful states, redaction, accessibility and responsive co
   for (const state of ["success", "validation", "stale", "conflict", "denied", "unavailable"]) assert.match(transitions, new RegExp(`["]${state}["]`));
   assert.match(detail, /result\.audience === "case_workspace"/);
   assert.match(shared, /audience === "case_workspace"/);
-  assert.match(shared, /不包含案件或學生資料/);
+  assert.match(shared, /t\("taskUi\.audienceNotice"\)/);
+  assert.match((await zhTasks()).audienceNotice, /不包含案件或學生資料/);
   assert.match(panel, /type="datetime-local"/);
   assert.match(transitions, /aria-busy=\{pending\}/);
   assert.match(transitions, /type="checkbox"/);
@@ -103,11 +104,13 @@ test("Task detail owns transition success after authoritative refresh without du
   assert.match(detail, /setTransitionOutcome\(null\)/);
   assert.match(detail, /setTransitionOutcome\(outcome\)/);
   assert.match(detail, /state === "assignment_ended"/);
-  assert.match(detail, /此指派已結束，任務已從你的工作清單移除。/);
-  assert.match(detail, /返回任務清單/);
+  assert.match(detail, /"taskUi\.assignmentEndedDetail"/);
+  assert.equal((await zhTasks()).assignmentEndedDetail, "此指派已結束，任務已從你的工作清單移除。");
+  assert.match(detail, /t\("workUi\.backTasks"\)/);
   assert.match(detail, /<Notice warning=\{transitionOutcome === "stale" \|\| transitionOutcome === "target_pending"\}>/);
   assert.doesNotMatch(`${detail}\n${transitions}`, /inline-callout|field-label|section-detail|form-error/);
-  assert.match(detail, /任務已更新，內容已重新載入。/);
+  assert.match(detail, /taskUi\.outcome\./);
+  assert.equal((await zhTasks()).outcome.manual, "任務已更新，內容已重新載入。");
   assert.match(detail, /canTransition && task\.task_kind === "manual" && task\.available_transitions\.length > 0/);
   assert.match(detail, /task\.task_kind !== "manual"/);
   assert.match(automatic, /completeApplicationTask\(/);
@@ -169,3 +172,21 @@ test("TASK-01 permanent browser gate is isolated, privacy-safe and complete", as
 async function source(path: string): Promise<string> {
   return readFile(new URL(path, root), "utf8");
 }
+
+async function zhTasks() {
+  return JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8")).taskUi;
+}
+
+test("task labels come from both language files", async () => {
+  const [zh, en, ...files] = await Promise.all([
+    readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8").then(JSON.parse),
+    readFile(new URL("../../../i18n/en.json", import.meta.url), "utf8").then(JSON.parse),
+    ...["task-ui.tsx", "TasksDirectory.tsx", "TaskDetailView.tsx", "CaseTasksPanel.tsx", "TaskAssignmentRevocationControl.tsx", "TaskDocumentLinks.tsx"]
+      .map((name) => source(`components/tasks/${name}`)),
+  ]);
+  const keys = (value: unknown, prefix = ""): string[] => typeof value === "object" && value !== null
+    ? Object.entries(value).flatMap(([key, child]) => keys(child, `${prefix}${key}.`)) : [prefix.slice(0, -1)];
+  assert.deepEqual(keys(en.taskUi).sort(), keys(zh.taskUi).sort());
+  for (const file of files) assert.doesNotMatch(file, /[一-鿿]/u, "task UI text must live in i18n");
+  for (const file of files) assert.doesNotMatch(file, /section-detail|field-label|form-error|inline-callout/);
+});

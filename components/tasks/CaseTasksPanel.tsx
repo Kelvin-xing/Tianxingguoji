@@ -1,6 +1,7 @@
 "use client";
 import { Card, Button, FieldInput, FieldSelect, TextArea } from "@/components/ui/standard";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/workspace/Icon";
 import { useCaseWorkflowContext } from "@/components/cases/CaseWorkflowContext";
 import { getWorkspaceAccessSnapshot } from "@/modules/access/client";
@@ -12,6 +13,7 @@ type Notice = "success" | "validation" | "conflict" | "denied" | "unavailable" |
 export function CaseTasksPanel({ caseId }: {
     readonly caseId: string;
 }) {
+    const { t } = useTranslation();
     const { workflowStatus } = useCaseWorkflowContext();
     const mounted = useRef(false);
     const controller = useRef<AbortController | null>(null);
@@ -182,36 +184,36 @@ export function CaseTasksPanel({ caseId }: {
     return (<Card id="tasks" className="ui-standard space-y-5" aria-labelledby="case-tasks-heading" aria-busy={state === "loading"}>
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h3 id="case-tasks-heading" className="ui-card-title">案件任務</h3>
+          <h3 id="case-tasks-heading" className="ui-card-title">{t("taskUi.case.title")}</h3>
         </div>
         <div className="flex flex-wrap gap-2 sm:shrink-0">
-          {state === "ready" && canCreate ? <Button type="button" className="justify-center" onClick={createOpen ? () => setCreateOpen(false) : openCreate} aria-expanded={createOpen} aria-controls="case-task-create-form" variant="text"><Icon name={createOpen ? "x" : "plus"} size={15}/>{createOpen ? "收起新增任務" : "新增任務"}</Button> : null}
-          <Button type="button" className="justify-center" onClick={() => setPanelOpen((open) => !open)} aria-expanded={panelOpen} aria-controls="case-task-content" variant="secondary"><Icon name={panelOpen ? "x" : "chevron-right"} size={15}/>{panelOpen ? "收起任務" : "查看任務"}</Button>
+          {state === "ready" && canCreate ? <Button type="button" className="justify-center" onClick={createOpen ? () => setCreateOpen(false) : openCreate} aria-expanded={createOpen} aria-controls="case-task-create-form" variant="text"><Icon name={createOpen ? "x" : "plus"} size={15}/>{t(createOpen ? "taskUi.case.collapseCreate" : "taskUi.case.create")}</Button> : null}
+          <Button type="button" className="justify-center" onClick={() => setPanelOpen((open) => !open)} aria-expanded={panelOpen} aria-controls="case-task-content" variant="secondary"><Icon name={panelOpen ? "x" : "chevron-right"} size={15}/>{t(panelOpen ? "taskUi.case.collapse" : "taskUi.case.view")}</Button>
         </div>
       </div>
 
       {panelOpen ? <div id="case-task-content" className="space-y-5">
-        {state === "loading" ? <TaskPageState standard title="正在載入案件任務" detail="請稍候。"/> : null}
-        {state === "unauthenticated" ? <TaskPageState standard title="工作階段已失效" detail="請重新登入後查看案件任務。" login/> : null}
-        {state === "denied" ? <TaskPageState standard title="無法查看案件任務" detail="目前帳號不能查看本案任務。"/> : null}
-        {state === "unavailable" ? <TaskPageState standard title="任務服務暫時不可用" detail="請稍後重試。" onRetry={() => void load()}/> : null}
+        {state === "loading" ? <TaskPageState standard title={t("taskUi.case.loading")} detail={t("taskUi.pleaseWait")}/> : null}
+        {state === "unauthenticated" ? <TaskPageState standard title={t("taskUi.sessionExpired")} detail={t("taskUi.case.sessionExpiredDetail")} login/> : null}
+        {state === "denied" ? <TaskPageState standard title={t("taskUi.case.denied")} detail={t("taskUi.case.deniedDetail")}/> : null}
+        {state === "unavailable" ? <TaskPageState standard title={t("taskUi.unavailable")} detail={t("taskUi.retryLater")} onRetry={() => void load()}/> : null}
 
       {state === "ready" && canCreate && createOpen ? (<div id="case-task-create-form" className="border-y py-5 space-y-4">
-          <div><h4 className="text-sm font-semibold">新增任務</h4><p className="ui-muted">負責人只能從目前可用名單中選擇；到期時間使用香港時間。</p></div>
-          {optionsState === "unavailable" ? <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>暫時無法載入負責人選項，請重新載入後再試。</span></div> : null}
+          <div><h4 className="text-sm font-semibold">{t("taskUi.case.create")}</h4><p className="ui-muted">{t("taskUi.case.createHint")}</p></div>
+          {optionsState === "unavailable" ? <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{t("taskUi.case.assigneesUnavailable")}</span></div> : null}
           <form className="grid grid-cols-1 md:grid-cols-2 gap-4" onSubmit={submit} aria-busy={pending}>
-            <label className="ui-field"><span>任務標題 *</span><FieldInput aria-label="任務標題" ref={titleInput} value={title} maxLength={300} required disabled={pending} onChange={(event) => { draftChanged(); setTitle(event.target.value); }}/></label>
-            <label className="ui-field"><span>負責人 *</span><FieldSelect aria-label="負責人" value={assigneeId} required disabled={pending || optionsState !== "ready"} onChange={(event) => { draftChanged(); setAssigneeId(event.target.value); }}><option value="">{optionsState === "loading" ? "正在載入負責人" : "選擇負責人"}</option>{assignees.map((assignee) => <option value={assignee.id} key={assignee.id}>{assignee.label} · {taskAssigneeRoleLabel(assignee.role)}</option>)}</FieldSelect></label>
-            <label className="ui-field md:col-span-2"><span>工作內容 *</span><TextArea aria-label="工作內容" value={brief} maxLength={4000} rows={4} required disabled={pending} onChange={(event) => { draftChanged(); setBrief(event.target.value); }}/></label>
-            <label className="ui-field"><span>到期時間（香港時間）*</span><FieldInput aria-label="到期時間（香港時間）" name="due_local" type="datetime-local" value={dueLocal} required disabled={pending} onInput={(event) => { draftChanged(); setDueLocal(event.currentTarget.value); }} onBlur={(event) => setDueLocal(event.currentTarget.value)} onChange={(event) => { draftChanged(); setDueLocal(event.target.value); }}/></label>
-            <div className="flex items-end justify-end"><Button type="submit" className="justify-center min-w-32" disabled={pending || optionsState !== "ready"} aria-busy={pending} variant="primary"><Icon name={pending ? "clock" : "plus"} size={15}/>{pending ? "正在建立" : "建立任務"}</Button></div>
+            <label className="ui-field"><span>{t("taskUi.case.taskTitle")} *</span><FieldInput aria-label={t("taskUi.case.taskTitle")} ref={titleInput} value={title} maxLength={300} required disabled={pending} onChange={(event) => { draftChanged(); setTitle(event.target.value); }}/></label>
+            <label className="ui-field"><span>{t("taskUi.assignee")} *</span><FieldSelect aria-label={t("taskUi.assignee")} value={assigneeId} required disabled={pending || optionsState !== "ready"} onChange={(event) => { draftChanged(); setAssigneeId(event.target.value); }}><option value="">{t(optionsState === "loading" ? "taskUi.case.loadingAssignees" : "taskUi.case.chooseAssignee")}</option>{assignees.map((assignee) => <option value={assignee.id} key={assignee.id}>{assignee.label} · {taskAssigneeRoleLabel(assignee.role)}</option>)}</FieldSelect></label>
+            <label className="ui-field md:col-span-2"><span>{t("taskUi.case.brief")} *</span><TextArea aria-label={t("taskUi.case.brief")} value={brief} maxLength={4000} rows={4} required disabled={pending} onChange={(event) => { draftChanged(); setBrief(event.target.value); }}/></label>
+            <label className="ui-field"><span>{t("taskUi.case.dueLocal")} *</span><FieldInput aria-label={t("taskUi.case.dueLocal")} name="due_local" type="datetime-local" value={dueLocal} required disabled={pending} onInput={(event) => { draftChanged(); setDueLocal(event.currentTarget.value); }} onBlur={(event) => setDueLocal(event.currentTarget.value)} onChange={(event) => { draftChanged(); setDueLocal(event.target.value); }}/></label>
+            <div className="flex items-end justify-end"><Button type="submit" className="justify-center min-w-32" disabled={pending || optionsState !== "ready"} aria-busy={pending} variant="primary"><Icon name={pending ? "clock" : "plus"} size={15}/>{t(pending ? "taskUi.case.creating" : "taskUi.case.submit")}</Button></div>
           </form>
           <CreateNotice notice={notice}/>
         </div>) : null}
 
-      {state === "ready" && workflowStatus === "paused" ? (<div className="ui-notice" role="status"><Icon name="shield" size={15}/><span>案件暫停期間不能建立臨時任務；現有任務仍可查看。</span></div>) : null}
+      {state === "ready" && workflowStatus === "paused" ? (<div className="ui-notice" role="status"><Icon name="shield" size={15}/><span>{t("taskUi.case.paused")}</span></div>) : null}
 
-      {state === "ready" && tasks.length === 0 ? <TaskPageState standard title="本案目前沒有任務" detail="建立後的任務會顯示在這裡。"/> : null}
+      {state === "ready" && tasks.length === 0 ? <TaskPageState standard title={t("taskUi.case.empty")} detail={t("taskUi.case.emptyDetail")}/> : null}
       {state === "ready" && tasks.length > 0 ? <ul>{tasks.map((task) => <TaskListItem key={task.id} task={task} standard/>)}</ul> : null}
       </div> : null}
     </Card>);
@@ -219,13 +221,10 @@ export function CaseTasksPanel({ caseId }: {
 function CreateNotice({ notice }: {
     readonly notice: Notice;
 }) {
+    const { t } = useTranslation();
     if (notice === null)
         return null;
-    const message = notice === "success" ? "任務已建立，案件任務已重新載入。"
-        : notice === "validation" ? "請完整填寫標題、工作內容、到期時間和負責人。"
-            : notice === "conflict" ? "本次建立與目前資料有衝突，請重新確認。"
-                : notice === "denied" ? "目前帳號不能在本案建立任務。"
-                    : "結果暫時無法確認，請稍後重試；重試不會重複建立。";
+    const message = t(`taskUi.case.notice.${notice}`);
     return <div className={notice === "success" ? "ui-notice" : "ui-notice warning"} role={notice === "success" ? "status" : "alert"}><Icon name={notice === "success" ? "check-circle" : "x"} size={15}/><span>{message}</span></div>;
 }
 function hongKongLocalToIso(value: string): string | null {
