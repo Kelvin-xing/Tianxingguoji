@@ -27,10 +27,10 @@ test('P3 FE task list/detail use the authoritative Task DTO and routes', async (
 
 test('P3 FE case sections keep applications/interviews/close separate and contractor redacted', async () => {
   const section = await readFile(new URL('../../../components/cases/F3CaseSection.tsx', import.meta.url), 'utf8')
-  const contractor = await readFile(new URL('../../../app/(erp)/contractor/tasks/[taskId]/page.tsx', import.meta.url), 'utf8')
+  const contractor = await readFile(new URL('../../../app/(erp)/contractor/tasks/[taskId]/page.tsx', import.meta.url), 'utf8').catch(() => null)
   assert.match(section, /applications/)
   assert.match(section, /interviews/)
   assert.match(section, /Founder 結案/)
-  assert.match(contractor, /contractor/)
-  assert.doesNotMatch(contractor, /Student|Guardian|Assessment|Document/i)
+  // The retired contractor page posted placeholder completion text; it is removed, not redacted.
+  assert.equal(contractor, null)
 })
