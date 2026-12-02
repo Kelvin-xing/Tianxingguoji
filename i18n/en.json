@@ -393,7 +393,9 @@
     "deniedError": "You cannot manage access to this case. Return to the case.",
     "conflictError": "This access record has changed. Reload before trying again.",
     "serviceError": "The access service is unavailable. Please try again later.",
-    "networkError": "The network request failed. Check your connection and try again."
+    "networkError": "The network request failed. Check your connection and try again.",
+    "guardianUnavailable": "Guardian relationship ended or details unavailable",
+    "relationshipFallback": "Guardian"
   },
   "manualTaskNote": {
     "label": "Completion note",
@@ -418,5 +420,34 @@
     "conflict": "The current status does not accept this action. Please check again.",
     "denied": "This account cannot perform this task action.",
     "unavailable": "The result could not be confirmed. Please try again later; retrying will not apply the update twice."
+  },
+  "guardianRelationshipType": {
+    "parent": "Parent",
+    "father": "Father",
+    "mother": "Mother",
+    "step_parent": "Step-parent",
+    "stepfather": "Stepfather",
+    "stepmother": "Stepmother",
+    "adoptive_parent": "Adoptive parent",
+    "adoptive_father": "Adoptive father",
+    "adoptive_mother": "Adoptive mother",
+    "foster_parent": "Foster parent",
+    "foster_father": "Foster father",
+    "foster_mother": "Foster mother",
+    "grandparent": "Grandparent",
+    "paternal_grandfather": "Paternal grandfather",
+    "paternal_grandmother": "Paternal grandmother",
+    "maternal_grandfather": "Maternal grandfather",
+    "maternal_grandmother": "Maternal grandmother",
+    "adult_sibling": "Adult sibling",
+    "adult_brother": "Adult brother",
+    "adult_sister": "Adult sister",
+    "uncle": "Uncle",
+    "aunt": "Aunt",
+    "court_appointed_guardian": "Court-appointed guardian",
+    "institutional_guardian": "Institutional guardian",
+    "other_relative": "Other relative",
+    "non_relative_guardian": "Non-relative guardian",
+    "other": "Other"
   }
 }

@@ -393,7 +393,9 @@
     "deniedError": "沒有管理此案件訪問權的權限，請返回案件。",
     "conflictError": "資料已更新，請重新載入後再試。",
     "serviceError": "訪問權服務暫時不可用，請稍後再試。",
-    "networkError": "網絡連線失敗，請檢查連線後再試。"
+    "networkError": "網絡連線失敗，請檢查連線後再試。",
+    "guardianUnavailable": "家長關係已結束或資料不可用",
+    "relationshipFallback": "監護人"
   },
   "manualTaskNote": {
     "label": "完成說明",
@@ -418,5 +420,34 @@
     "conflict": "目前狀態不接受這項操作，請重新確認。",
     "denied": "目前帳號不能執行這項任務操作。",
     "unavailable": "結果暫時無法確認，請稍後重試；重試不會重複更新。"
+  },
+  "guardianRelationshipType": {
+    "parent": "家長",
+    "father": "父親",
+    "mother": "母親",
+    "step_parent": "繼父母",
+    "stepfather": "繼父",
+    "stepmother": "繼母",
+    "adoptive_parent": "養父母",
+    "adoptive_father": "養父",
+    "adoptive_mother": "養母",
+    "foster_parent": "寄養父母",
+    "foster_father": "寄養父",
+    "foster_mother": "寄養母",
+    "grandparent": "祖父母",
+    "paternal_grandfather": "祖父",
+    "paternal_grandmother": "祖母",
+    "maternal_grandfather": "外祖父",
+    "maternal_grandmother": "外祖母",
+    "adult_sibling": "成年兄弟姊妹",
+    "adult_brother": "成年兄弟",
+    "adult_sister": "成年姊妹",
+    "uncle": "叔伯或舅父",
+    "aunt": "姑姨",
+    "court_appointed_guardian": "法院指定監護人",
+    "institutional_guardian": "機構監護人",
+    "other_relative": "其他親屬",
+    "non_relative_guardian": "非親屬監護人",
+    "other": "其他"
   }
 }

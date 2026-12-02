@@ -1,6 +1,7 @@
 export type PortalAccessState = 'loading' | 'empty' | 'denied' | 'expired' | 'unavailable' | 'ready'
 export interface PortalGrant {
   grant_id: string; portal_viewer_id: string; fingerprint: string; expires_at: string; status: string; record_version: number
+  display_name?: string | null; relationship_type?: string | null; relationship_description?: string | null
 }
 export interface PortalAccessSnapshot<Guardian> {
   state: PortalAccessState
