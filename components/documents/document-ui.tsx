@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import Link from "next/link";
 
 import { Icon } from "@/components/workspace/Icon";
@@ -34,14 +35,14 @@ export function DocumentListRow({ document, children }: { readonly document: Doc
             <div className="min-w-0">
               <p className="table-primary break-words">{document.display_name}</p>
               <Link href={`/cases/${document.case_id}#documents`} className="quiet-link text-xs break-words">
-                案件 {document.case_number}
+                {i18n.t("docUi.case", { number: document.case_number })}
               </Link>
             </div>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
             <span>{classificationLabel(document.classification)}</span>
             <span>{lifecycleLabel(document.lifecycle_state)}</span>
-            <time dateTime={document.updated_at}>更新於 {formatDocumentDate(document.updated_at)}</time>
+            <time dateTime={document.updated_at}>{i18n.t("docUi.updatedAt", { date: formatDocumentDate(document.updated_at) })}</time>
           </div>
         </div>
         <DocumentVersionPill state={document.latest_version_state} />
@@ -74,39 +75,26 @@ export function DocumentPageState({
       <Icon name={onRetry ? "x" : "file-text"} size={20} />
       <strong>{title}</strong>
       <span>{detail}</span>
-      {login ? <Link href="/login" className="primary-button mt-3">重新登入</Link> : null}
-      {onRetry ? <button type="button" className="secondary-button mt-3" onClick={onRetry}>重新載入</button> : null}
+      {login ? <Link href="/login" className="primary-button mt-3">{i18n.t("docUi.relogin")}</Link> : null}
+      {onRetry ? <button type="button" className="secondary-button mt-3" onClick={onRetry}>{i18n.t("docUi.reload")}</button> : null}
     </div>
   );
 }
 
 export function classificationLabel(value: DocumentClassification): string {
-  return value === "identity_and_case_evidence" ? "身份與案件證明" : "業務附件";
+  return i18n.t(`docUi.classifications.${value}`);
 }
 
 export function lifecycleLabel(value: DocumentLifecycleState): string {
-  return value === "active" ? "使用中" : "待刪除審核";
+  return i18n.t(`docUi.lifecycles.${value}`);
 }
 
 export function versionStateLabel(value: DocumentVersionState | null): string {
-  if (value === null) return "等待上載";
-  const labels: Readonly<Record<DocumentVersionState, string>> = {
-    pending_upload: "等待上載",
-    quarantined: "隔離中",
-    scanning: "掃描中",
-    available: "可使用",
-    rejected: "已拒絕",
-    scan_failed: "掃描失敗",
-    abandoned: "已放棄",
-    superseded: "已由新版本取代",
-    pending_delete: "待刪除審核",
-    deleted: "已刪除",
-  };
-  return labels[value];
+  return i18n.t(`docUi.versions.${value ?? "none"}`);
 }
 
 export function formatDocumentDate(value: string): string {
-  return new Intl.DateTimeFormat("zh-HK", {
+  return new Intl.DateTimeFormat(i18n.language === "en" ? "en-GB" : "zh-HK", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Hong_Kong",

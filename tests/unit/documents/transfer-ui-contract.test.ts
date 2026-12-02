@@ -57,16 +57,19 @@ test("DOC-02 pending recovery and abandonment remain authoritative, fixed and id
   assert.match(client, /throw new DocumentTransferError\("conflict"\)/);
   assert.match(client, /versions\/\$\{versionId\}\/abandonments/);
   assert.match(client, /documentAbandonmentFingerprint/);
-  assert.match(transfer, /aria-label="確認放棄待上載版本"/);
+  const docs = JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8")).docUi.transfer;
+  assert.match(transfer, /aria-label=\{i18n\.t\("docUi\.transfer\.abandonConfirmLabel"\)\}/);
+  assert.equal(docs.abandonConfirmLabel, "確認放棄待上載版本");
   assert.match(transfer, /if \(abandonLocked\.current \|\| abandonPending \|\| !abandonAllowed \|\| !abandonConfirmed\) return/);
   assert.match(transfer, /abandonmentAttempt\.current!\.keyFor\(documentAbandonmentFingerprint\(input\)\)/);
   assert.match(transfer, /authoritative\.document\.latest_version_state !== "abandoned"/);
   assert.match(transfer, /authoritative\.document\.pending_upload !== null/);
-  assert.match(transfer, /待上載版本已放棄，文件狀態已重新載入，可建立新版本/);
-  assert.match(transfer, /即使舊連結在到期前被使用，遲到物件也只會由系統清理，不會進入掃描或成為可下載版本/);
-  assert.doesNotMatch(transfer, /上載連結將失效/);
-  assert.match(transfer, /所選文件與待上載版本不一致，未上載任何內容/);
-  assert.doesNotMatch(transfer, /textarea|放棄原因/);
+  assert.match(transfer, /i18n\.t\(`docUi\.transfer\.notice\.\$\{notice\}`\)/);
+  assert.match(docs.notice.abandoned, /待上載版本已放棄，文件狀態已重新載入，可建立新版本/);
+  assert.match(docs.abandonConfirm, /即使舊連結在到期前被使用，遲到物件也只會由系統清理，不會進入掃描或成為可下載版本/);
+  assert.doesNotMatch(JSON.stringify(docs), /上載連結將失效|放棄原因/);
+  assert.match(docs.notice.recovery_conflict, /所選文件與待上載版本不一致，未上載任何內容/);
+  assert.doesNotMatch(transfer, /textarea/);
 });
 
 test("DOC-02 download is fresh, fixed-name, byte-based and ends with authority", async () => {

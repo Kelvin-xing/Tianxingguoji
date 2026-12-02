@@ -1,5 +1,7 @@
 "use client";
 
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PageHeader, Card, Select, Empty, Button } from '@/components/ui/standard';
@@ -29,6 +31,7 @@ type LifecycleFilter = "all" | DocumentLifecycleState;
 type VersionFilter = "all" | "none" | DocumentVersionState;
 
 export function DocumentsDirectory() {
+  useTranslation();
   const mounted = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const [state, setState] = useState<LoadState>("loading");
@@ -82,29 +85,29 @@ export function DocumentsDirectory() {
 
   return (
     <CaseSystemDataProvider>
-      <PageHeader title="文件" description="查看目前有權存取的案件文件資料和版本狀態。" />
-      <Card title="文件目錄" aria-busy={state === "loading"}>
+      <PageHeader title={i18n.t("docUi.title")} description={i18n.t("docUi.description")} />
+      <Card title={i18n.t("docUi.directory")} aria-busy={state === "loading"}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Filter label="篩選文件分類" value={classification} disabled={state !== "ready"} onChange={(value) => setClassification(value as ClassificationFilter)}>
-              <option value="all">全部分類</option>
+            <Filter label={i18n.t("docUi.filterClassification")} value={classification} disabled={state !== "ready"} onChange={(value) => setClassification(value as ClassificationFilter)}>
+              <option value="all">{i18n.t("docUi.allClassifications")}</option>
               {DOCUMENT_CLASSIFICATIONS.map((value) => <option value={value} key={value}>{classificationLabel(value)}</option>)}
             </Filter>
-            <Filter label="篩選文件狀態" value={lifecycle} disabled={state !== "ready"} onChange={(value) => setLifecycle(value as LifecycleFilter)}>
-              <option value="all">全部文件狀態</option>
+            <Filter label={i18n.t("docUi.filterLifecycle")} value={lifecycle} disabled={state !== "ready"} onChange={(value) => setLifecycle(value as LifecycleFilter)}>
+              <option value="all">{i18n.t("docUi.allLifecycles")}</option>
               {DOCUMENT_LIFECYCLE_STATES.map((value) => <option value={value} key={value}>{lifecycleLabel(value)}</option>)}
             </Filter>
-            <Filter label="篩選版本狀態" value={version} disabled={state !== "ready"} onChange={(value) => setVersion(value as VersionFilter)}>
-              <option value="all">全部版本狀態</option>
-              <option value="none">等待上載</option>
+            <Filter label={i18n.t("docUi.filterVersion")} value={version} disabled={state !== "ready"} onChange={(value) => setVersion(value as VersionFilter)}>
+              <option value="all">{i18n.t("docUi.allVersions")}</option>
+              <option value="none">{versionStateLabel(null)}</option>
               {DOCUMENT_VERSION_STATES.map((value) => <option value={value} key={value}>{versionStateLabel(value)}</option>)}
             </Filter>
           </div>
-        {state === "loading" ? <Empty title="正在載入文件" detail="請稍候。" /> : null}
-        {state === "unauthenticated" ? <Empty title="工作階段已失效" detail="請重新登入後查看文件。" action={<a href="/login" className="ui-button ui-secondary">重新登入</a>} /> : null}
-        {state === "denied" ? <Empty title="無法查看文件" detail="目前帳號沒有查看文件的權限。" /> : null}
-        {state === "unavailable" ? <Empty title="文件服務暫時不可用" detail="請稍後重試。" action={<Button onClick={() => void load()}>重新載入</Button>} /> : null}
-        {state === "ready" && filtered.length === 0 ? <Empty title="目前沒有文件" detail="此篩選條件下沒有可顯示的文件。" /> : null}
-        {state === 'ready' && <p className="ui-muted" aria-live="polite">顯示 {filtered.length} / {documents.length} 份文件。</p>}
+        {state === "loading" ? <Empty title={i18n.t("docUi.loading")} detail={i18n.t("docUi.wait")} /> : null}
+        {state === "unauthenticated" ? <Empty title={i18n.t("docUi.sessionExpired")} detail={i18n.t("docUi.relogInDetail")} action={<a href="/login" className="ui-button ui-secondary">{i18n.t("docUi.relogin")}</a>} /> : null}
+        {state === "denied" ? <Empty title={i18n.t("docUi.denied")} detail={i18n.t("docUi.deniedDetail")} /> : null}
+        {state === "unavailable" ? <Empty title={i18n.t("docUi.unavailable")} detail={i18n.t("docUi.retryLater")} action={<Button onClick={() => void load()}>{i18n.t("docUi.reload")}</Button>} /> : null}
+        {state === "ready" && filtered.length === 0 ? <Empty title={i18n.t("docUi.empty")} detail={i18n.t("docUi.emptyDetail")} /> : null}
+        {state === 'ready' && <p className="ui-muted" aria-live="polite">{i18n.t("docUi.showing", { shown: filtered.length, total: documents.length })}</p>}
       </Card>
       {state === 'ready' && filtered.map(document => <CaseDocumentCard key={document.id} document={document} showCase />)}
     </CaseSystemDataProvider>
