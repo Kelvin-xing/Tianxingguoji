@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { withZhCopy } from '../helpers/zh-source.ts'
 
 const pagePath = new URL('../../../app/(auth)/login/page.tsx', import.meta.url)
 const formPath = new URL('../../../app/(auth)/login/DatabaseTestLoginForm.tsx', import.meta.url)
@@ -8,7 +9,7 @@ const internalFormPath = new URL('../../../app/(auth)/login/InternalEmailLoginFo
 const activationFormPath = new URL('../../../app/(auth)/login/activate/InviteActivationForm.tsx', import.meta.url)
 
 test('renders mutually exclusive entries from the server auth mode', async () => {
-  const source = await readFile(pagePath, 'utf8')
+  const source = await readFile(pagePath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' }))
 
   assert.match(source, /authMode = loadAuthMode\(\)/)
   assert.match(source, /authMode === 'local-synthetic'[\s\S]*name="role"/)
@@ -20,8 +21,8 @@ test('renders mutually exclusive entries from the server auth mode', async () =>
 
 test('internal email login posts only email and password and exposes no registration path', async () => {
   const [page, form] = await Promise.all([
-    readFile(pagePath, 'utf8'),
-    readFile(internalFormPath, 'utf8'),
+    readFile(pagePath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' })),
+    readFile(internalFormPath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' })),
   ])
   assert.match(form, /action="\/api\/v1\/auth\/login"/)
   assert.match(form, /encType="application\/x-www-form-urlencoded"/)
@@ -32,7 +33,7 @@ test('internal email login posts only email and password and exposes no registra
 })
 
 test('invite activation reads the one-time token from the URL fragment and initializes nickname and password', async () => {
-  const source = await readFile(activationFormPath, 'utf8')
+  const source = await readFile(activationFormPath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' }))
   assert.match(source, /window\.location\.hash/)
   assert.match(source, /window\.history\.replaceState/)
   assert.match(source, /name="activation_credential"/)
@@ -42,7 +43,7 @@ test('invite activation reads the one-time token from the URL fragment and initi
 })
 
 test('database-test posts exactly email and password with browser credential hints', async () => {
-  const source = await readFile(formPath, 'utf8')
+  const source = await readFile(formPath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' }))
   const form = source.match(/<form[\s\S]*?>/)?.[0]
   const inputs = source.match(/<(?:input|Input)[\s\S]*?\/>/g) ?? []
 
@@ -72,7 +73,7 @@ test('database-test posts exactly email and password with browser credential hin
 })
 
 test('pending locks duplicate submits without disabling credential inputs', async () => {
-  const source = await readFile(formPath, 'utf8')
+  const source = await readFile(formPath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' }))
   const inputs = source.match(/<(?:input|Input)[\s\S]*?\/>/g) ?? []
   const preventDefaultCalls = source.match(/event\.preventDefault\(\)/g) ?? []
   const lockIndex = source.indexOf('submissionLocked.current = true')
@@ -89,7 +90,7 @@ test('pending locks duplicate submits without disabling credential inputs', asyn
 })
 
 test('database-test has explicit labels and no activation or browser storage path', async () => {
-  const source = await readFile(formPath, 'utf8')
+  const source = await readFile(formPath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' }))
   const stateInitializers = [...source.matchAll(/useState\(([^)]*)\)/g)].map((match) => match[1])
 
   assert.match(source, /<Input label="帳戶電郵"[\s\S]*?id="email"/)
@@ -101,7 +102,7 @@ test('database-test has explicit labels and no activation or browser storage pat
 })
 
 test('login copy has no development explanation and authentication failure stays generic', async () => {
-  const source = await readFile(pagePath, 'utf8')
+  const source = await readFile(pagePath, 'utf8').then(text => withZhCopy(text, { keyLiterals: 'loginUi' }))
   const databasePresentation = source.match(
     /if \(authMode === 'database-test'\) \{[\s\S]*?\n  }/,
   )?.[0]

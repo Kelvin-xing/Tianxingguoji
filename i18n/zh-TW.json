@@ -1905,5 +1905,65 @@
       "denied": "拒絕",
       "failed": "失敗"
     }
+  },
+  "loginUi": {
+    "error": {
+      "fallback": "登入流程未完成，請重新嘗試或聯絡管理員。",
+      "incomplete": "登入驗證未完成，請重新嘗試或聯絡管理員。",
+      "disabled": "此公司帳戶目前已停用。",
+      "failed": "登入驗證失敗，請重新嘗試或聯絡管理員。",
+      "configuration": "登入服務尚未完成部署設定，請聯絡管理員。",
+      "role": "請選擇有效的登入角色。",
+      "unverified": "此公司帳戶的電郵尚未驗證。",
+      "expired": "登入連結已失效，請重新開始登入。",
+      "logout": "登出請求尚未完全確認，請稍後重新登入。",
+      "notInvited": "此帳戶尚未獲邀加入工作台。",
+      "sessions": "目前登入工作階段已達上限，請先登出其他裝置。",
+      "unavailable": "登入服務暫時不可用，請聯絡系統管理員。"
+    },
+    "tagline1": "把每一個案件，",
+    "tagline2": "變成可協作的工作面。",
+    "taglineDetail": "從學生資料到案件、選校、文件與任務，所有需要判斷的資訊集中在同一個工作區。",
+    "title": "登入工作台",
+    "role": "登入角色",
+    "signInAsRole": "使用角色登入",
+    "signInCompany": "使用公司帳戶登入",
+    "activateLink": "第一次使用邀請？啟用公司帳戶",
+    "eyebrow": "公司工作台",
+    "mode": {
+      "synthetic": "選擇登入角色進入工作台。",
+      "database": "使用公司帳戶登入工作台。",
+      "email": "使用公司電郵和密碼登入工作台。",
+      "cognito": "使用公司帳戶登入，查看你有權限的案件與學生資料。",
+      "unavailable": "登入服務目前不可使用，請聯絡系統管理員確認設定。"
+    },
+    "footer": "帳戶登入",
+    "notice": {
+      "company": "請使用公司提供的帳戶登入。",
+      "invited": "帳戶由 Founder 邀請建立；不提供公開註冊。",
+      "cognito": "登入服務由公司帳戶系統處理。",
+      "none": "目前沒有可用的登入方式。"
+    },
+    "footerCompany": "公司登入",
+    "footerService": "登入服務",
+    "email": "帳戶電郵",
+    "password": "密碼",
+    "signingIn": "登入中…",
+    "activate": {
+      "reading": "正在讀取邀請資料。",
+      "badLink": "確認連結無效，請使用邀請郵件內的完整連結。",
+      "nickname": "暱稱",
+      "password": "設定密碼",
+      "confirmPassword": "確認密碼",
+      "submit": "啟用帳戶",
+      "error": {
+        "invalid_invite": "啟用資訊無效、已使用或已過期。",
+        "service_unavailable": "啟用服務暫時不可用，請聯絡系統管理員。",
+        "configuration": "啟用服務尚未完成設定。"
+      },
+      "title": "啟用公司帳戶",
+      "description": "輸入邀請通知提供的啟用資訊，完成帳戶設定。",
+      "back": "返回登入"
+    }
   }
 }

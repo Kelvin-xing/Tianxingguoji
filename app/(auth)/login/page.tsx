@@ -18,20 +18,20 @@ type LoginPresentation = {
   securityNotice: string
 }
 
-const FALLBACK_LOGIN_ERROR = '登入流程未完成，請重新嘗試或聯絡管理員。'
+const FALLBACK_LOGIN_ERROR = 'loginUi.error.fallback'
 
 const LOGIN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  access_denied: '登入驗證未完成，請重新嘗試或聯絡管理員。',
-  access_disabled: '此公司帳戶目前已停用。',
-  authentication_failed: '登入驗證失敗，請重新嘗試或聯絡管理員。',
-  configuration: '登入服務尚未完成部署設定，請聯絡管理員。',
-  invalid_local_role: '請選擇有效的登入角色。',
-  email_not_verified: '此公司帳戶的電郵尚未驗證。',
-  invalid_callback: '登入連結已失效，請重新開始登入。',
-  logout_pending: '登出請求尚未完全確認，請稍後重新登入。',
-  not_invited: '此帳戶尚未獲邀加入工作台。',
-  session_limit: '目前登入工作階段已達上限，請先登出其他裝置。',
-  service_unavailable: '登入服務暫時不可用，請聯絡系統管理員。',
+  access_denied: 'loginUi.error.incomplete',
+  access_disabled: 'loginUi.error.disabled',
+  authentication_failed: 'loginUi.error.failed',
+  configuration: 'loginUi.error.configuration',
+  invalid_local_role: 'loginUi.error.role',
+  email_not_verified: 'loginUi.error.unverified',
+  invalid_callback: 'loginUi.error.expired',
+  logout_pending: 'loginUi.error.logout',
+  not_invited: 'loginUi.error.notInvited',
+  session_limit: 'loginUi.error.sessions',
+  service_unavailable: 'loginUi.error.unavailable',
 }
 
 const DATABASE_TEST_ERROR_CODES = new Set([
@@ -58,14 +58,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <div className="ui-login">
       <section className="ui-login-brand">
         <div className="ui-brand"><TranslatedText translationKey="ui.brand" /></div>
-        <div><h1>把每一個案件，<br />變成可協作的工作面。</h1><p>從學生資料到案件、選校、文件與任務，所有需要判斷的資訊集中在同一個工作區。</p></div>
-        <p>{presentation.desktopFooter}</p>
+        <div><h1><TranslatedText translationKey="loginUi.tagline1" /><br /><TranslatedText translationKey="loginUi.tagline2" /></h1><p><TranslatedText translationKey="loginUi.taglineDetail" /></p></div>
+        <p><TranslatedText translationKey={presentation.desktopFooter} /></p>
       </section>
       <section className="ui-login-main">
-        <Card><div><h2>登入工作台</h2><p className="ui-muted">{presentation.description}</p></div>
-          {visibleError && <div className="ui-notice warning" role="alert">{visibleError}</div>}
+        <Card><div><h2><TranslatedText translationKey="loginUi.title" /></h2><p className="ui-muted"><TranslatedText translationKey={presentation.description} /></p></div>
+          {visibleError && <div className="ui-notice warning" role="alert"><TranslatedText translationKey={visibleError} /></div>}
           <LoginEntry authMode={authMode} />
-          <p className="ui-muted">{presentation.securityNotice}</p>
+          <p className="ui-muted"><TranslatedText translationKey={presentation.securityNotice} /></p>
         </Card>
       </section>
     </div>
@@ -76,19 +76,19 @@ function LoginEntry({ authMode }: { authMode: AuthMode | null }) {
   if (authMode === 'local-synthetic') {
     return (
       <form action="/api/v1/auth/login" method="post" className="space-y-4">
-        <Select label="登入角色" id="role" name="role" defaultValue="founder">
+        <Select label={<TranslatedText translationKey="loginUi.role" />} id="role" name="role" defaultValue="founder">
           <option value="founder">Founder</option>
           <option value="admin">Admin</option>
           <option value="advisor">Advisor</option>
           <option value="contractor">Contractor</option>
           <option value="l1">L1</option>
-          <option value="l2_international">L2 国际学校</option>
-          <option value="l2_local">L2 本地学校</option>
+          <option value="l2_international">L2 · International</option>
+          <option value="l2_local">L2 · Local</option>
           <option value="l3">L3</option>
         </Select>
         <Button variant="primary" type="submit">
           <Icon name="log-in" size={16} />
-          使用角色登入
+          <TranslatedText translationKey="loginUi.signInAsRole" />
         </Button>
       </form>
     )
@@ -103,14 +103,14 @@ function LoginEntry({ authMode }: { authMode: AuthMode | null }) {
       <>
         <a href="/api/v1/auth/login" className="ui-button ui-primary ui-full">
           <Icon name="log-in" size={16} />
-          使用公司帳戶登入
+          <TranslatedText translationKey="loginUi.signInCompany" />
         </a>
         <a
           href="/login/activate"
           className="mt-3 block text-center text-sm"
           style={{ color: 'var(--text-secondary)' }}
         >
-          第一次使用邀請？啟用公司帳戶
+          <TranslatedText translationKey="loginUi.activateLink" />
         </a>
       </>
     )
@@ -122,45 +122,45 @@ function LoginEntry({ authMode }: { authMode: AuthMode | null }) {
 function getLoginPresentation(authMode: AuthMode | null): LoginPresentation {
   if (authMode === 'local-synthetic') {
     return {
-      eyebrow: '公司工作台',
-      description: '選擇登入角色進入工作台。',
-      desktopFooter: '帳戶登入',
-      securityNotice: '請使用公司提供的帳戶登入。',
+      eyebrow: 'loginUi.eyebrow',
+      description: 'loginUi.mode.synthetic',
+      desktopFooter: 'loginUi.footer',
+      securityNotice: 'loginUi.notice.company',
     }
   }
 
   if (authMode === 'database-test') {
     return {
-      eyebrow: '公司工作台',
-      description: '使用公司帳戶登入工作台。',
-      desktopFooter: '帳戶登入',
-      securityNotice: '請使用公司提供的帳戶登入。',
+      eyebrow: 'loginUi.eyebrow',
+      description: 'loginUi.mode.database',
+      desktopFooter: 'loginUi.footer',
+      securityNotice: 'loginUi.notice.company',
     }
   }
 
   if (authMode === 'internal-email') {
     return {
-      eyebrow: '公司工作台',
-      description: '使用公司電郵和密碼登入工作台。',
-      desktopFooter: '帳戶登入',
-      securityNotice: '帳戶由 Founder 邀請建立；不提供公開註冊。',
+      eyebrow: 'loginUi.eyebrow',
+      description: 'loginUi.mode.email',
+      desktopFooter: 'loginUi.footer',
+      securityNotice: 'loginUi.notice.invited',
     }
   }
 
   if (authMode === 'cognito') {
     return {
-      eyebrow: '公司工作台',
-      description: '使用公司帳戶登入，查看你有權限的案件與學生資料。',
-      desktopFooter: '公司登入',
-      securityNotice: '登入服務由公司帳戶系統處理。',
+      eyebrow: 'loginUi.eyebrow',
+      description: 'loginUi.mode.cognito',
+      desktopFooter: 'loginUi.footerCompany',
+      securityNotice: 'loginUi.notice.cognito',
     }
   }
 
   return {
-    eyebrow: '公司工作台',
-    description: '登入服務目前不可使用，請聯絡系統管理員確認設定。',
-    desktopFooter: '登入服務',
-    securityNotice: '目前沒有可用的登入方式。',
+    eyebrow: 'loginUi.eyebrow',
+    description: 'loginUi.mode.unavailable',
+    desktopFooter: 'loginUi.footerService',
+    securityNotice: 'loginUi.notice.none',
   }
 }
 

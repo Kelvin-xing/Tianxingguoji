@@ -43,7 +43,7 @@ export function Input({ label, ...props }: InputHTMLAttributes<HTMLInputElement>
     <input {...props} className={`ui-input ${props.className ?? ''}`} />
   </label>;
 }
-export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: ReactNode }) {
   return <label className="ui-field">
     <span>{label}</span>
     <select {...props} className="ui-input">{children}</select>
