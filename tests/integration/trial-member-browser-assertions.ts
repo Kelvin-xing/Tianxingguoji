@@ -16,6 +16,8 @@ import { Client } from 'pg'
 import { deriveInternalEmailVerifier } from '../../modules/identity/application/internal-email.ts'
 import { createOneRoleBaselineClientConfig, type OneRoleBaselineTarget } from '../../scripts/db/run-one-role-baseline.ts'
 import { NEON_TEST_ORGANIZATION } from '../../scripts/db/neon-test-synthetic-fixture.ts'
+import { DirectoryStructureStore } from '../../modules/schools/server.ts'
+import { DIRECTORY_CAMPUS_FIELDS } from '../../modules/schools/public.ts'
 import {assertTaskWaitsWithoutHoldingTask} from './trial-task-lock-order-assertions.ts'
 
 export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): Promise<void> {
@@ -140,10 +142,16 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
         data:{ field_id:field.field_id,semantic_state:'provided',value:{ type:field.value_type,value },value_type:field.value_type,expected_record_version:0 } })).status(),200)
     }
     assert.equal((await restrictedContext.request.post(`${assessmentUrl}/background-completion`,{ headers:{ 'idempotency-key':`browser-complete-${randomBytes(8).toString('hex')}` },data:{ expected_record_version:1 } })).status(),200)
-    const schoolPin = (await client.query(`INSERT INTO schools_resolved_revisions
-      (id,organization_id,school_id,base_snapshot_id,overlay_revision_id,resolution_sha256,fields_json,provenance_json,conflicts_json)
-      SELECT gen_random_uuid(),organization_id,school_id,snapshot_id,NULL,record_sha256,fields_json,provenance_json,'[]'::jsonb
-      FROM schools_snapshot_records ORDER BY id LIMIT 1 RETURNING id,school_id,resolution_sha256`)).rows[0]!
+    const syntheticSchool = randomUUID()
+    const directoryStore = new DirectoryStructureStore(client)
+    await client.query('BEGIN')
+    await directoryStore.context({organizationId: NEON_TEST_ORGANIZATION.id, actorId:l2.user_id,
+      source:{kind:'synthetic-browser-fixture'}, occurredAt:new Date().toISOString()})
+    await directoryStore.create({id:syntheticSchool,campusId:randomUUID(),organizationId:NEON_TEST_ORGANIZATION.id,
+      edbNumber:null,origin:'manual',campusOrigin:'manual',fields:{school_name_zh:'合成權限驗收學校'},
+      campusFields:{},sharedFields:[...DIRECTORY_CAMPUS_FIELDS]})
+    const schoolPin = (await client.query('SELECT id,school_id,resolution_sha256 FROM schools_directory_reference_options() WHERE school_id=$1',[syntheticSchool])).rows[0]!
+    await client.query('COMMIT')
     const listCreated = await restrictedContext.request.post(`${baseUrl}/api/v1/cases/${createdData.case_id}/candidate-lists`,{
       headers:{ 'idempotency-key':`browser-list-${randomBytes(8).toString('hex')}` },data:{ previous_version_id:null,expected_case_record_version:2,
         change_summary:'Synthetic browser list',items:[{ school_id:schoolPin.school_id,pinned_resolved_revision_id:schoolPin.id,

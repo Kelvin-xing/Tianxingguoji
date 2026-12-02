@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { cp, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -15,10 +15,8 @@ import {
   NEON_TEST_MANIFEST_COMPOSITION_VERSION,
   NEON_TEST_ORGANIZATION,
   NEON_TEST_PRINCIPALS,
-  NEON_TEST_SCHOOL_SNAPSHOT_ID,
   NEON_TEST_SCHOOLS,
   NEON_TEST_STUDENTS,
-  neonTestSchoolSnapshotManifestSha256,
   loadNeonTestManifestFixture,
 } from "../../scripts/db/neon-test-synthetic-fixture.ts";
 import {
@@ -494,33 +492,6 @@ async function seedCandidateFixture(target: OneRoleBaselineTarget, password: str
         WHERE id=$1 AND status='candidate'`,
       [NEON_TEST_MANIFEST_ID, founder.userId],
     );
-    stage = "schools";
-    for (const school of NEON_TEST_SCHOOLS) {
-      await client.query(
-        `INSERT INTO schools_schools (id, organization_id, source_school_key, record_version)
-         VALUES ($1,$2,$3,1)`,
-        [school.id, NEON_TEST_ORGANIZATION.id, school.sourceSchoolKey],
-      );
-    }
-    await client.query(
-      `INSERT INTO schools_snapshots
-        (id, organization_id, source_release_id, manifest_sha256, file_set_json, status, record_count)
-       VALUES ($1,$2,$3,$4,$5::jsonb,'active',$6)`,
-      ["51000000-0000-4000-8000-000000000902", NEON_TEST_ORGANIZATION.id,
-        "env01-synthetic-schools-v1", neonTestSchoolSnapshotManifestSha256(),
-        JSON.stringify({ kind: "p2_be_04_test", version: 1 }), NEON_TEST_SCHOOLS.length],
-    );
-    for (const school of NEON_TEST_SCHOOLS) {
-      await client.query(
-        `INSERT INTO schools_snapshot_records
-          (id, organization_id, snapshot_id, school_id, source_school_key,
-           fields_json, provenance_json, record_sha256)
-         VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8)`,
-        [school.recordId, NEON_TEST_ORGANIZATION.id, "51000000-0000-4000-8000-000000000902",
-          school.id, school.sourceSchoolKey, JSON.stringify(school.fields),
-          JSON.stringify(school.provenance), school.recordSha256],
-      );
-    }
     stage = "commit";
     await client.query("COMMIT");
   } catch (error) {
@@ -546,7 +517,7 @@ function postgresConstraint(error: unknown): string | null {
     : null;
 }
 
-function controlClient(target: OneRoleBaselineTarget, password: string): Client {
+function controlClient(target: OneRoleBaselineTarget, _password: string): Client {
   return new Client({
     ...createOneRoleBaselineClientConfig(target),
     application_name: "tianxing-p2-be-04-fixture",
@@ -629,7 +600,7 @@ async function grantDisposableCandidatePrivileges(
     await client.query("GRANT SELECT, INSERT ON TABLE cases_candidate_school_list_items TO tianxing_app");
     await client.query("GRANT UPDATE (school_target_id) ON TABLE cases_candidate_school_list_items TO tianxing_app");
     await client.query("GRANT INSERT ON TABLE cases_school_targets TO tianxing_app");
-    await client.query("GRANT SELECT ON TABLE schools_resolved_revisions TO tianxing_app");
+    await client.query("GRANT SELECT ON TABLE schools_directory_references TO tianxing_app");
   } catch (error) {
     throw new HarnessError(`candidate_privilege_fixture_${postgresCode(error)}`);
   } finally {

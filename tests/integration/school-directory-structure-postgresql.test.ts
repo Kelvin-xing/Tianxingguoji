@@ -67,10 +67,9 @@ test("directory constraints, preserved archives and current pins and reversible 
     admin = new Client({ host: "127.0.0.1", port, database: "tianxing", user: "postgres" });
     await admin.connect();
     const client = admin;
-    const legacy = async () => (await client.query(`SELECT md5(coalesce(jsonb_agg(t ORDER BY id)::text,'[]')) AS digest FROM schools_snapshot_records t`)).rows[0].digest;
-    const archiveCount = (await client.query("SELECT count(*)::int n FROM schools_snapshot_records")).rows[0].n;
-    assert.equal(archiveCount, 3);
-    // Migration 078 requires a directory reference; preserve three archived records separately.
+    const legacy = async () => (await client.query("SELECT to_regclass('public.schools_snapshot_records') AS old_table")).rows[0].old_table;
+    assert.equal(await legacy(), null); // v72: current baseline retires old data; historical 076 check below remains.
+
     const legacyCase = randomUUID(), pinnedSchool = randomUUID();
     const advisor = NEON_TEST_PRINCIPALS[2]!;
     await client.query("BEGIN");
@@ -247,6 +246,55 @@ test("directory constraints, preserved archives and current pins and reversible 
       await client.query("ROLLBACK");
       assert.equal(await legacy(), legacyBefore);
       assert.deepEqual((await client.query("SELECT * FROM cases_school_targets ORDER BY id")).rows, targetsBefore);
+    });
+    await t.test("v72 retires only nine old tables, rejects unexpected dependencies and preserves current pins", async () => {
+      await client.query("CREATE DATABASE directory_v72 OWNER tianxing_app");
+      const retirement = new Client({ host: "127.0.0.1", port, database: "directory_v72", user: "tianxing_app" });
+      try {
+        await retirement.connect();
+        const index = baseline.files.findIndex(file => file.name.includes("080_retire_legacy_school_tables"));
+        assert.ok(index > 0);
+        assert.ok(baseline.files.slice(index + 1).every(file => file.name.includes("hardening")));
+        await retirement.query("BEGIN");
+        for (const file of baseline.files.slice(0, index)) await retirement.query(file.contents);
+        await retirement.query("COMMIT");
+        const retired = ["schools_schools", "schools_snapshots", "schools_snapshot_records",
+          "schools_overlay_revisions", "schools_overlay_fields", "schools_overlay_review_queue",
+          "schools_resolved_revisions", "schools_provisional_records", "schools_change_review_receipts"];
+        const countOld = async () => (await retirement.query(
+          "SELECT count(*)::int n FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1)", [retired])).rows[0].n;
+        const protectedDefinitions = async () => ({
+          functions: (await retirement.query(`SELECT p.proname,pg_get_functiondef(p.oid) definition FROM pg_proc p
+            JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND
+            (p.proname LIKE 'schools_directory_%' OR p.proname='schools_validate_resolution_pin'
+             OR p.proname LIKE 'cases_create_candidate_%' OR p.proname='cases_capture_directory_references') ORDER BY p.proname`)).rows,
+          triggers: (await retirement.query(`SELECT tgname,pg_get_triggerdef(oid) definition FROM pg_trigger
+            WHERE NOT tgisinternal AND (tgrelid IN (SELECT oid FROM pg_class WHERE relname LIKE 'schools_directory_%')
+            OR tgname='cases_targets_resolution_pin_trg') ORDER BY tgname`)).rows,
+          policies: (await retirement.query("SELECT * FROM pg_policies WHERE tablename LIKE 'schools_directory_%' ORDER BY tablename,policyname")).rows,
+        });
+        assert.equal(await countOld(), 9);
+        const protectedBefore = await protectedDefinitions();
+        const removal = baseline.files[index]!.contents;
+        assert.doesNotMatch(removal.replace(/--[^\n]*/g, ""), /\bCASCADE\b/i);
+        await retirement.query("CREATE VIEW synthetic_unexpected_dependency AS SELECT id FROM schools_schools");
+        await retirement.query("BEGIN");
+        await assert.rejects(retirement.query(removal), (error: unknown) => (error as {code?: string}).code === "2BP01");
+        await retirement.query("ROLLBACK");
+        assert.equal(await countOld(), 9);
+        await retirement.query("DROP VIEW synthetic_unexpected_dependency");
+        await retirement.query("BEGIN");
+        await retirement.query(removal);
+        assert.equal(await countOld(), 0);
+        await retirement.query("ROLLBACK");
+        assert.equal(await countOld(), 9);
+        await retirement.query("BEGIN");
+        await retirement.query(removal);
+        await retirement.query("COMMIT");
+        assert.equal(await countOld(), 0);
+        assert.deepEqual(await protectedDefinitions(), protectedBefore);
+        assert.equal((await retirement.query("SELECT count(*)::int n FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r' AND relname LIKE 'schools_directory_%'")).rows[0].n, 5);
+      } finally { await retirement.end(); }
     });
     await t.test("076 reverses at its historical boundary, preserving archives and REFERENCES privileges", async () => {
       // A second disposable database executes the actual prefix before 076.

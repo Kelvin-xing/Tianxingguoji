@@ -85,9 +85,9 @@ test("defines the exact independent ENV01 synthetic fixture counts", () => {
     relationships: 2,
     assessment_manifests: 1,
     manifest_fields: 15,
-    schools: 3,
-    school_snapshots: 1,
-    school_records: 3,
+    schools: 0,
+    school_snapshots: 0,
+    school_records: 0,
     task_policies: 1,
     task_rules: 8,
   });
@@ -102,9 +102,6 @@ test("defines the exact independent ENV01 synthetic fixture counts", () => {
     crm_student_guardian_relationships: 2,
     cases_schema_manifests: 1,
     cases_schema_manifest_fields: 15,
-    schools_schools: 3,
-    schools_snapshots: 1,
-    schools_snapshot_records: 3,
     tasks_transition_policies: 1,
     tasks_transition_rules: 8,
   });
@@ -255,7 +252,7 @@ test("emits aggregate seed evidence without rows, email, hostname, or secrets", 
   assert.match(output, /"canonical_login_role":"tianxing_app"/);
   assert.match(output, /"credential_table_owner_access_is_residual_risk":true/);
   assert.match(output, new RegExp(`"manifest_content_sha256":"${"b".repeat(64)}"`));
-  assert.match(output, new RegExp(`"school_snapshot_manifest_sha256":"${"c".repeat(64)}"`));
+  assert.match(output, /"school_snapshot_manifest_sha256":null/);
   assert.doesNotMatch(output, /@|email|ep-synthetic|synthetic-secret|postgresql:\/\//i);
   assert.doesNotMatch(output, /hostname|connectionString|password/i);
 });
