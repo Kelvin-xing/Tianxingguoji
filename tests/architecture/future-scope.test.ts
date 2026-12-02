@@ -47,9 +47,9 @@ test("the future contract introduces no Release 1 execution dependency or secret
   assert.doesNotMatch(source, /from\s+["'](?:node:|@\/modules\/)/);
 });
 
-test("sidebar has no Future module dependency or placeholder surface", async () => {
+test("top navigation has no Future module dependency or placeholder surface", async () => {
   const source = await readFile(
-    new URL("../../components/layout/Sidebar.tsx", import.meta.url),
+    new URL("../../components/layout/TopBar.tsx", import.meta.url),
     "utf8",
   );
 

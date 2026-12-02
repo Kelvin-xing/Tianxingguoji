@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const formPath = new URL("../../../components/crm/StudentCreateForm.tsx", import.meta.url);
-const directoryPath = new URL("../../../components/crm/StudentsDirectory.tsx", import.meta.url);
+const directoryPath = new URL("../../../app/(erp)/students/page.tsx", import.meta.url);
 
 test("creation entry and page obey only the students.create capability", async () => {
   const [form, directory] = await Promise.all([
@@ -11,7 +11,7 @@ test("creation entry and page obey only the students.create capability", async (
     readFile(directoryPath, "utf8"),
   ]);
   assert.match(form, /capability\) => String\(capability\) === 'students\.create'/);
-  assert.match(directory, /capability\) => String\(capability\) === 'students\.create'/);
+  assert.match(directory, /has\('students\.create'\)/);
   assert.doesNotMatch(form, /access\.role|role === ['"](?:founder|advisor|admin)/);
   assert.doesNotMatch(directory, /access\.role|role === ['"](?:founder|advisor|admin)/);
   assert.doesNotMatch(form, /服務端仍會獨立驗證每次保存/);

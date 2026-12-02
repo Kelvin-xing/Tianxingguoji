@@ -101,8 +101,8 @@ test("excluded browser entries fail closed while their historical source remains
     /from\s+["'][^"']*(?:modules\/(?:platform-billing|future)|legacy-server|reconstruction)/,
   );
 
-  assert.doesNotMatch(source("components/layout/Sidebar.tsx"), /modules\/future|FuturePlaceholder/);
-  assert.doesNotMatch(source("components/crm/StudentsDirectory.tsx"), /students\/duplicates|students\.duplicates/);
+  assert.doesNotMatch(source("components/layout/TopBar.tsx"), /modules\/future|FuturePlaceholder/);
+  assert.doesNotMatch(source("app/(erp)/students/page.tsx"), /students\/duplicates|students\.duplicates/);
 
   for (const path of [
     "modules/shared/domain/decision-guards.ts",

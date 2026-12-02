@@ -94,16 +94,14 @@ test("Assessment maintenance follows only the exact server access projection and
 });
 
 test("Case detail removes legacy target writes and hides ad-hoc Task creation while paused", async () => {
-  const [page, targets, tasks, workflowContext] = await Promise.all([
+  const [page, tasks, workflowContext] = await Promise.all([
     source("app/(erp)/cases/[caseId]/page.tsx"),
-    source("components/cases/SchoolTargetsPanel.tsx"),
     source("components/tasks/CaseTasksPanel.tsx"),
     source("components/cases/CaseWorkflowContext.tsx"),
   ]);
 
   assert.match(page, /<CaseWorkflowProvider initialWorkflowStatus=\{record\.workflowStatus\}>/);
-  assert.match(targets, /getSchoolTargets\(caseId/);
-  assert.doesNotMatch(targets, /createSchoolTarget|SchoolTargetIdempotencyAttempt|建立候選目標/);
+  assert.doesNotMatch(page, /createSchoolTarget|SchoolTargetIdempotencyAttempt/);
   assert.match(tasks, /workflowStatus === "active"/);
   assert.match(tasks, /workflowStatus === "paused"/);
   assert.match(tasks, /t\("taskUi\.case\.paused"\)/);

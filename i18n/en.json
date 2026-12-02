@@ -502,7 +502,8 @@
       "retryDetail": "Keep your search and try again.",
       "status": "Status",
       "updatedAt": "Updated",
-      "view": "View student"
+      "view": "View student",
+      "deletionReview": "Deletion reviews"
     },
     "create": "Create student",
     "status": {

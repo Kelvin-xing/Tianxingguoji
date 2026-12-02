@@ -74,36 +74,11 @@ test("failure classification covers unauthenticated, forbidden, stale, conflict,
   assert.equal(classifySchoolTargetFailure(new Error("private detail")), "unavailable");
 });
 
-test("SchoolTargetsPanel is a read-only Case detail projection without legacy writes", () => {
-  const panelSource = readFileSync(
-    new URL("../../../components/cases/SchoolTargetsPanel.tsx", import.meta.url),
-    "utf8",
-  );
+test("School target client stays read-only; targets come from the selection workflow", () => {
   const clientSource = readFileSync(
     new URL("../../../modules/cases/client.ts", import.meta.url),
     "utf8",
   );
-
-  for (const forbiddenTerm of [
-    "PostgreSQL",
-    "ServiceCase",
-    "synthetic",
-    "請求憑據",
-    "Request ID:",
-  ]) {
-    assert.equal(panelSource.includes(forbiddenTerm), false, forbiddenTerm);
-  }
-
-  for (const businessCopy of [
-    "正在讀取本案的學校目標。",
-    "此處只顯示現有目標；新增與流程變更由已核准的選校流程處理。",
-    "尚未建立學校目標",
-  ]) {
-    assert.equal(panelSource.includes(businessCopy), true, businessCopy);
-  }
-  assert.match(panelSource, /getSchoolTargets/);
-  assert.doesNotMatch(panelSource, /createSchoolTarget|transitionSchoolTarget|recordSchoolTargetOutcome/);
-  assert.doesNotMatch(panelSource, /<form|>建立學校目標<|>推進狀態<|>記錄結果</);
   assert.match(clientSource, /SCHOOL_TARGET_CREATE_BLOCKED_REASON = "selection_workflow_required"/);
   assert.match(clientSource, /readonly can_create: false/);
   assert.match(clientSource, /readonly school_options: readonly \[\]/);

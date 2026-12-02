@@ -8,7 +8,7 @@ const root = new URL('../../../', import.meta.url)
 test('request and review entries use capabilities only', async () => {
   const [detail, directory, queue] = await Promise.all([
     source('components/crm/StudentDetailView.tsx'),
-    source('components/crm/StudentsDirectory.tsx'),
+    source('app/(erp)/students/page.tsx'),
     source('components/crm/DeletionRequestsQueue.tsx'),
   ])
   assert.match(detail, /students\.deletion\.request/)

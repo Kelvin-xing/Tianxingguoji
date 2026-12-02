@@ -502,7 +502,8 @@
       "retryDetail": "請保留搜尋條件後重試。",
       "status": "狀態",
       "updatedAt": "更新時間",
-      "view": "查看學生"
+      "view": "查看學生",
+      "deletionReview": "查看待刪除審查"
     },
     "create": "建立學生",
     "status": {
