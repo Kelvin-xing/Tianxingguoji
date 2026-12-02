@@ -97,7 +97,6 @@ function fakeRepository(
   return {
     listCases: async () => [],
     findCase: async () => null,
-    listOptions: async () => ({ students: [], primaryBindings: [], manifests: [] }),
     ...override,
   };
 }

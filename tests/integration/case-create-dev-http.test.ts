@@ -385,27 +385,27 @@ test("CASE-01 works through PostgreSQL 17 and the real local Next Dev HTTP API",
       return;
     }
 
-    const founderOptions = await readOptions(baseUrl, cookies.get("founder")!);
-    const advisorOptions = await readOptions(baseUrl, cookies.get("advisor")!);
-    assert.equal(founderOptions.students.length, 2);
+    const allOptions = await readOptions(baseUrl, cookies.get("advisor")!);
+    const advisorOptions = await readOptions(baseUrl, cookies.get("advisor")!, ADVISOR.roleBindingId);
+    assert.equal(allOptions.students.length, 2);
     assertSensitiveEqual(
-      founderOptions.primaryBindings.map(({ id }) => id).sort(),
+      allOptions.primaryBindings.map(({ id }) => id).sort(),
       [
         ...NEON_TEST_PRINCIPALS
           .filter(({ role }) => role === "advisor")
           .map(({ roleBindingId }) => roleBindingId),
         OTHER_ADVISOR.roleBindingId,
       ].sort(),
-      "case_options_founder_primary_bindings",
+      "intake_options_active_advisors",
     );
     assertSensitiveEqual(
       advisorOptions.primaryBindings.map(({ id }) => id),
       [ADVISOR.roleBindingId],
       "case_options_advisor_primary_binding",
     );
-    for (const role of ["admin", "contractor"] as const) {
+    for (const role of ["founder", "admin", "contractor"] as const) {
       assertApiError(
-        await getJson(baseUrl, "/api/v1/cases/options", cookies.get(role)!),
+        await getJson(baseUrl, "/api/v1/cases/intake-options", cookies.get(role)!),
         403,
         "FORBIDDEN",
       );
@@ -1031,17 +1031,16 @@ async function getJson(baseUrl: string, path: string, cookie: string) {
   return Object.freeze({ response, body: await response.json() as ApiEnvelope });
 }
 
-async function readOptions(baseUrl: string, cookie: string) {
-  const result = await getJson(baseUrl, "/api/v1/cases/options", cookie);
+async function readOptions(baseUrl: string, cookie: string, advisorQuery?: string) {
+  const result = await getJson(baseUrl, advisorQuery ? `/api/v1/cases/intake-options?advisor_q=${advisorQuery}` : "/api/v1/cases/intake-options", cookie);
   assert.equal(result.response.status, 200);
-  const options = requiredRecord(result.body.data?.options);
+  const options = requiredRecord(result.body.data);
   return Object.freeze({
     students: requiredArray(options.students).map(requiredRecord),
-    primaryBindings: requiredArray(options.primaryBindings).map((value) => {
+    primaryBindings: requiredArray(options.advisors).map((value) => {
       const binding = requiredRecord(value);
       return Object.freeze({ id: requiredString(binding, "id") });
     }),
-    manifests: requiredArray(options.manifests).map(requiredRecord),
   });
 }
 

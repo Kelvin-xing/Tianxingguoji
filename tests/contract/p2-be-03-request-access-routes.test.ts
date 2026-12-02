@@ -15,7 +15,6 @@ const ROUTES = Object.freeze([
   "app/api/v1/referral-sources/[sourceId]/route.ts",
   "app/api/v1/crm/deletion-requests/route.ts",
   "app/api/v1/cases/route.ts",
-  "app/api/v1/cases/options/route.ts",
   "app/api/v1/cases/[caseId]/route.ts",
   "app/api/v1/cases/[caseId]/assessment/route.ts",
   "app/api/v1/cases/[caseId]/assessment/background-completion/route.ts",

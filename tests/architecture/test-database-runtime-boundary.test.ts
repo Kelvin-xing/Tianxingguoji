@@ -43,7 +43,6 @@ const APPROVED_ROUTES = Object.freeze([
   "app/api/v1/cases/[caseId]/school-targets/route.ts",
   "app/api/v1/cases/[caseId]/workflow-actions/route.ts", // e9ab41b: explicit authoritative workflow actions
   "app/api/v1/cases/intake-options/route.ts", // scoped case-intake options
-  "app/api/v1/cases/options/route.ts",
   "app/api/v1/cases/route.ts",
   "app/api/v1/students/[studentId]/route.ts",
   "app/api/v1/students/route.ts",

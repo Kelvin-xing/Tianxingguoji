@@ -710,7 +710,7 @@ async function openCases(page: Page, baseUrl: string): Promise<void> {
 
 async function openCreateForm(page: Page, entry: ReturnType<Page["getByRole"]>): Promise<void> {
   const accessResponse = page.waitForResponse((response) => isGetPath(response, "/api/v1/auth/me"));
-  const optionsResponse = page.waitForResponse((response) => isGetPath(response, "/api/v1/cases/options"));
+  const optionsResponse = page.waitForResponse((response) => isGetPath(response, "/api/v1/cases/intake-options"));
   await entry.click();
   await page.waitForURL((url) => url.pathname === "/cases/new");
   assert.equal((await accessResponse).status(), 200);
@@ -720,7 +720,7 @@ async function openCreateForm(page: Page, entry: ReturnType<Page["getByRole"]>):
 
 async function openCreateFormDirect(page: Page, baseUrl: string): Promise<void> {
   const accessResponse = page.waitForResponse((response) => isGetPath(response, "/api/v1/auth/me"));
-  const optionsResponse = page.waitForResponse((response) => isGetPath(response, "/api/v1/cases/options"));
+  const optionsResponse = page.waitForResponse((response) => isGetPath(response, "/api/v1/cases/intake-options"));
   const navigation = await page.goto(`${baseUrl}/cases/new`, { waitUntil: "domcontentloaded" });
   assert.equal(navigation?.status(), 200);
   assert.equal((await accessResponse).status(), 200);
