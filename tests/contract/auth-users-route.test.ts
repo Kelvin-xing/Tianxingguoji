@@ -50,7 +50,7 @@ test("member and own-profile routes keep role management separate from self disp
 });
 
 test("own profile presents employee display_name consistently as nickname", async () => {
-  const source = await readFile("app/(erp)/profile/page.tsx", "utf8");
+  const source = await readFile("app/(erp)/profile/page.tsx", "utf8").then(withZhCopy);
 
   assert.match(source, /工作台暱稱/);
   assert.match(source, /label: '暱稱', value: profile\.display_name/);

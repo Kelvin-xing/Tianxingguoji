@@ -237,7 +237,9 @@
     "complete": "Complete",
     "current": "Current",
     "future": "Not started",
-    "todayGreetingNamed": "{{name}}, let’s make progress today."
+    "todayGreetingNamed": "{{name}}, let’s make progress today.",
+    "reload": "Reload",
+    "referencePrefix": "Reference: "
   },
   "caseUi": {
     "edit": "Edit details",
@@ -1825,6 +1827,83 @@
       "noSubject": "No subject yet",
       "subjectLabel": "Subject",
       "noBody": "No body text yet"
+    }
+  },
+  "profileUi": {
+    "nicknameRequired": "Enter a nickname.",
+    "stale": "Your details were updated. Reload before editing.",
+    "notInitialised": "Your staff record is not set up yet. Ask the Founder or an Admin to set your employment type first.",
+    "saveFailed": "Save failed. Please try again later.",
+    "title": "Profile",
+    "description": "Change your workspace nickname. Your sign-in email, employment type and roles stay the same.",
+    "loading": "Loading profile",
+    "unavailable": "Profile is unavailable",
+    "loadFailed": "Profile could not be loaded",
+    "reload": "Reload",
+    "email": "Sign-in email",
+    "employment": "Employment type",
+    "nickname": "Nickname",
+    "saving": "Saving",
+    "save": "Save nickname",
+    "saved": "Nickname saved.",
+    "employmentType": {
+      "FULL_TIME": "Full-time",
+      "PART_TIME": "Part-time",
+      "unset": "Not set yet"
+    }
+  },
+  "notificationUi": {
+    "readUnknown": "The read status could not be confirmed. Retry the same action.",
+    "openFailed": "The to-do workspace cannot be opened right now. Please try again later.",
+    "loading": "Loading notifications",
+    "empty": "No notifications",
+    "emptyDetail": "New reminders will appear here.",
+    "denied": "Cannot view notifications",
+    "deniedDetail": "This account cannot view notifications. Please sign in again.",
+    "unavailable": "Notification service is unavailable",
+    "retryLater": "Please try again later.",
+    "reload": "Reload",
+    "stale": "Notifications were updated",
+    "staleDetail": "Reload before marking as read.",
+    "loadFailed": "Notifications could not be loaded",
+    "list": "In-app notifications",
+    "retryRead": "Retry marking as read",
+    "actionNeeded": "Action needed",
+    "read": "Read",
+    "unread": "Unread",
+    "open": "Open",
+    "markRead": "Mark as read",
+    "title": "Notifications",
+    "description": "Reminders that need your attention."
+  },
+  "auditUi": {
+    "title": "Audit log",
+    "description": "Append-only summaries of actions your account is allowed to see.",
+    "scope": "Audit scope",
+    "scopeBusiness": "Business actions",
+    "scopeSecurity": "Security and accounts",
+    "loading": "Loading the audit log. Only event summaries you are authorised to see are read.",
+    "denied": "Cannot view the audit log. Your account cannot view this scope.",
+    "unavailable": "The audit service is unavailable. Please try again later.",
+    "loadFailed": "The audit log could not be loaded. Keep the current scope and try again.",
+    "empty": "No audit records",
+    "emptyDetail": "Events within your authorised scope will appear here.",
+    "list": "Audit events",
+    "occurredAt": "Time",
+    "event": "Event",
+    "action": "Action",
+    "resource": "Resource",
+    "outcome": "Outcome",
+    "loadingMore": "Loading",
+    "loadMore": "Load earlier records",
+    "actor": "Actor",
+    "requestId": "Request ID",
+    "metadata": "Details",
+    "system": "System",
+    "outcomeValue": {
+      "succeeded": "Succeeded",
+      "denied": "Denied",
+      "failed": "Failed"
     }
   }
 }

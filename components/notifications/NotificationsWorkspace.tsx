@@ -1,4 +1,5 @@
 'use client';
+import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react';
 import { listNotifications, markRead, resolveTarget, type NotificationDto } from './f4-client';
 import { Card, Table, Tag, Button, Notice, Empty } from '@/components/ui/standard';
@@ -53,7 +54,7 @@ export function NotificationsWorkspace() {
             }
             else {
                 setRetry(true);
-                setMessage('暫時無法確認已讀結果，請重試原操作。');
+                setMessage(i18n.t("notificationUi.readUnknown"));
             }
         }
         finally {
@@ -72,35 +73,35 @@ export function NotificationsWorkspace() {
             if (isDenied(error))
                 denied();
             else
-                setMessage('目前無法開啟待辦工作區，請稍後重試。');
+                setMessage(i18n.t("notificationUi.openFailed"));
         }
         finally {
             setBusy(false);
         }
     }
     if (state === 'loading')
-        return <Empty title="正在載入通知"/>;
+        return <Empty title={i18n.t("notificationUi.loading")}/>;
     if (state === 'empty')
-        return <Empty title="目前沒有通知" detail="新的提醒會顯示在這裡。"/>;
+        return <Empty title={i18n.t("notificationUi.empty")} detail={i18n.t("notificationUi.emptyDetail")}/>;
     if (state === 'denied')
-        return <Empty title="無法查看通知" detail="目前帳號沒有查看通知的權限，請重新登入。"/>;
+        return <Empty title={i18n.t("notificationUi.denied")} detail={i18n.t("notificationUi.deniedDetail")}/>;
     if (state === 'unavailable')
-        return <Empty title="通知服務暫時不可用" detail="請稍後重試。" action={<Button onClick={load}>重新載入</Button>}/>;
+        return <Empty title={i18n.t("notificationUi.unavailable")} detail={i18n.t("notificationUi.retryLater")} action={<Button onClick={load}>{i18n.t("notificationUi.reload")}</Button>}/>;
     if (state === 'stale')
-        return <Empty title="通知資料已更新" detail="請重新載入後再標記已讀。" action={<Button onClick={load}>重新載入</Button>}/>;
+        return <Empty title={i18n.t("notificationUi.stale")} detail={i18n.t("notificationUi.staleDetail")} action={<Button onClick={load}>{i18n.t("notificationUi.reload")}</Button>}/>;
     if (state === 'error')
-        return <Empty title="通知讀取失敗" action={<Button onClick={load}>重新載入</Button>}/>;
-    return <Card aria-label="站內通知">
+        return <Empty title={i18n.t("notificationUi.loadFailed")} action={<Button onClick={load}>{i18n.t("notificationUi.reload")}</Button>}/>;
+    return <Card aria-label={i18n.t("notificationUi.list")}>
     {message && <Notice warning>{message}</Notice>}
-    {retry && pending && <Button variant="secondary" disabled={busy} onClick={() => void read(pending.item)}>重試已讀操作</Button>}
+    {retry && pending && <Button variant="secondary" disabled={busy} onClick={() => void read(pending.item)}>{i18n.t("notificationUi.retryRead")}</Button>}
     <Table headings={[t('workUi.notification'), t('workUi.date'), t('workUi.status'), t('workUi.actions')]}>
       {items.map(item => <tr key={item.id}>
-        <td><strong>有待處理事項</strong></td>
-        <td><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('zh-HK', { timeZone: 'Asia/Hong_Kong' })}</time></td>
-        <td><Tag tone={item.status === 'unread' ? 'warning' : 'neutral'}>{item.status === 'read' ? '已讀' : '未讀'}</Tag></td>
+        <td><strong>{i18n.t("notificationUi.actionNeeded")}</strong></td>
+        <td><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { timeZone: 'Asia/Hong_Kong' })}</time></td>
+        <td><Tag tone={item.status === 'unread' ? 'warning' : 'neutral'}>{item.status === 'read' ? i18n.t("notificationUi.read") : i18n.t("notificationUi.unread")}</Tag></td>
         <td><div className="ui-actions">
-          {item.allowed_actions.includes('resolve_target') && <Button variant="secondary" disabled={busy || retry} onClick={() => void open(item)}>開啟</Button>}
-          {item.status === 'unread' && item.allowed_actions.includes('read') && <Button variant="secondary" disabled={busy || retry} onClick={() => void read(item)}>標記為已讀</Button>}
+          {item.allowed_actions.includes('resolve_target') && <Button variant="secondary" disabled={busy || retry} onClick={() => void open(item)}>{i18n.t("notificationUi.open")}</Button>}
+          {item.status === 'unread' && item.allowed_actions.includes('read') && <Button variant="secondary" disabled={busy || retry} onClick={() => void read(item)}>{i18n.t("notificationUi.markRead")}</Button>}
         </div></td>
       </tr>)}
     </Table>

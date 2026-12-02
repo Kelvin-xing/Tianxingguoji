@@ -31,6 +31,11 @@ const files = [
   "components/layout/TopBar.tsx",
   "app/(erp)/admin/email/page.tsx",
   "app/(erp)/admin/email/templates/page.tsx",
+  "app/(erp)/profile/page.tsx",
+  "components/notifications/NotificationsWorkspace.tsx",
+  "app/(erp)/notifications/page.tsx",
+  "components/audit/AuditWorkspace.tsx",
+  "components/states/WorkspaceState.tsx",
 ];
 // Business data that must stay Chinese whatever the UI language: the default sender name
 // saved into email settings, and the fixed text of the real invitation email shown in the preview.
@@ -41,7 +46,7 @@ test("student and case intake screens take every label from both language files"
     JSON.parse(await readFile(new URL(`i18n/${language}.json`, root), "utf8")) as Record<string, unknown>));
   const keys = (value: unknown, prefix = ""): string[] => typeof value === "object" && value !== null
     ? Object.entries(value).flatMap(([key, child]) => keys(child, `${prefix}${key}.`)) : [prefix.slice(0, -1)];
-  for (const namespace of ["studentUi", "caseIntakeUi", "referralUi", "deletionUi", "caseUi", "assessmentUi", "todayUi", "accessUi", "emailUi"]) assert.deepEqual(keys(en[namespace]).sort(), keys(zh[namespace]).sort(), namespace);
+  for (const namespace of ["studentUi", "caseIntakeUi", "referralUi", "deletionUi", "caseUi", "assessmentUi", "todayUi", "accessUi", "emailUi", "profileUi", "notificationUi", "auditUi"]) assert.deepEqual(keys(en[namespace]).sort(), keys(zh[namespace]).sort(), namespace);
   const lookup = (language: Record<string, unknown>, key: string) =>
     key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], language);
   for (const path of files) {

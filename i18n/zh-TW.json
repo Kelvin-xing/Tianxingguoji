@@ -237,7 +237,9 @@
     "complete": "已完成",
     "current": "進行中",
     "future": "未開始",
-    "todayGreetingNamed": "{{name}}，今天一起把事情做好。"
+    "todayGreetingNamed": "{{name}}，今天一起把事情做好。",
+    "reload": "重新載入",
+    "referencePrefix": "參考編號："
   },
   "caseUi": {
     "edit": "編輯資料",
@@ -1825,6 +1827,83 @@
       "noSubject": "尚未填寫郵件主旨",
       "subjectLabel": "主旨",
       "noBody": "尚未填寫正文說明"
+    }
+  },
+  "profileUi": {
+    "nicknameRequired": "請輸入暱稱。",
+    "stale": "資料已更新，請重新載入後再修改。",
+    "notInitialised": "員工資料尚未初始化，請由 Founder 或 Admin 先設定員工類型。",
+    "saveFailed": "儲存失敗，請稍後重試。",
+    "title": "個人資料",
+    "description": "修改工作台暱稱。登入電郵、員工類型和角色不會改變。",
+    "loading": "正在載入個人資料",
+    "unavailable": "個人資料暫時不可用",
+    "loadFailed": "個人資料讀取失敗",
+    "reload": "重新載入",
+    "email": "登入電郵",
+    "employment": "員工類型",
+    "nickname": "暱稱",
+    "saving": "儲存中",
+    "save": "儲存暱稱",
+    "saved": "暱稱已儲存。",
+    "employmentType": {
+      "FULL_TIME": "正式員工",
+      "PART_TIME": "兼職",
+      "unset": "尚未設定"
+    }
+  },
+  "notificationUi": {
+    "readUnknown": "暫時無法確認已讀結果，請重試原操作。",
+    "openFailed": "目前無法開啟待辦工作區，請稍後重試。",
+    "loading": "正在載入通知",
+    "empty": "目前沒有通知",
+    "emptyDetail": "新的提醒會顯示在這裡。",
+    "denied": "無法查看通知",
+    "deniedDetail": "目前帳號沒有查看通知的權限，請重新登入。",
+    "unavailable": "通知服務暫時不可用",
+    "retryLater": "請稍後重試。",
+    "reload": "重新載入",
+    "stale": "通知資料已更新",
+    "staleDetail": "請重新載入後再標記已讀。",
+    "loadFailed": "通知讀取失敗",
+    "list": "站內通知",
+    "retryRead": "重試已讀操作",
+    "actionNeeded": "有待處理事項",
+    "read": "已讀",
+    "unread": "未讀",
+    "open": "開啟",
+    "markRead": "標記為已讀",
+    "title": "通知",
+    "description": "查看需要你處理的提醒。"
+  },
+  "auditUi": {
+    "title": "審計記錄",
+    "description": "顯示目前身份可查看的追加式操作摘要。",
+    "scope": "審計範圍",
+    "scopeBusiness": "業務操作",
+    "scopeSecurity": "安全與帳號",
+    "loading": "正在載入審計記錄。只讀取目前身份獲授權的事件摘要。",
+    "denied": "無法查看審計記錄。目前身份沒有查看這個範圍的審計權限。",
+    "unavailable": "審計服務暫時不可用。請稍後重試。",
+    "loadFailed": "審計記錄讀取失敗。請保留目前範圍後重試。",
+    "empty": "目前沒有審計記錄",
+    "emptyDetail": "符合目前授權範圍的事件會顯示在這裡。",
+    "list": "審計事件列表",
+    "occurredAt": "發生時間",
+    "event": "事件",
+    "action": "動作",
+    "resource": "資源",
+    "outcome": "結果",
+    "loadingMore": "正在載入",
+    "loadMore": "載入更早記錄",
+    "actor": "操作人",
+    "requestId": "請求編號",
+    "metadata": "附加摘要",
+    "system": "系統",
+    "outcomeValue": {
+      "succeeded": "成功",
+      "denied": "拒絕",
+      "failed": "失敗"
     }
   }
 }
