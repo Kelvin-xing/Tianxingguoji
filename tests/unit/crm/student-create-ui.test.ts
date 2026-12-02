@@ -41,8 +41,13 @@ test("form protects duplicate submits and does not persist or log private fields
 test("form exposes required, contact validation, success and retry-safe unavailable states", async () => {
   const source = await readFile(formPath, "utf8");
   assert.match(source, /validateStudentCreateDraft\(draft\)/);
-  assert.match(source, /電郵和電話至少填寫一項/);
-  assert.match(source, /學生與主要監護人已建立/);
-  assert.match(source, /重試不會重複建立資料/);
+  const copy = JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8")).studentUi.form;
+  assert.match(source, /i18n\.t\("studentUi\.form\.guardianHint"\)/);
+  assert.match(copy.guardianHint, /電郵和電話至少填寫一項/);
+  assert.match(source, /i18n\.t\("studentUi\.form\.created"\)/);
+  assert.match(copy.created, /學生與主要監護人已建立/);
+  assert.match(source, /i18n\.t\("studentUi\.form\.unavailable"\)/);
+  assert.match(copy.unavailable, /重試不會重複建立資料/);
+  assert.doesNotMatch(source, /[一-鿿]/u);
   assert.match(source, /router\.push\(`\/students\/\$\{result\.student\.id\}`\)/);
 });
