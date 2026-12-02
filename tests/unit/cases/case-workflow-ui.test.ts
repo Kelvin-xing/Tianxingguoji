@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { withZhCopy } from "../helpers/zh-source.ts";
 
 const root = new URL("../../../", import.meta.url);
 
@@ -34,12 +35,14 @@ test("Case stage timeline shows the responsible people for every workflow stage"
   ]);
 
   assert.match(page, /<CaseStageTimeline caseId=\{caseId\} stage=\{record\.stage\} primaryOwnerLabel=\{record\.primaryBindingLabel\} \/>/);
-  assert.match(timeline, /負責人：/);
+  assert.match(timeline, /i18n\.t\("caseUi\.timeline\.owner", \{ name: ownerForStage\(/);
+  assert.equal(JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8")).caseUi.timeline.owner, "負責人：{{name}}");
   assert.match(timeline, /listTasks\(caseId/);
   assert.match(timeline, /application_prepare_submit/);
   assert.match(timeline, /interview_support/);
   assert.match(timeline, /Founder/);
-  assert.match(timeline, /家長/);
+  assert.match(timeline, /i18n\.t\("caseUi\.timeline\.selectionOwners", \{ owner: primaryOwnerLabel \}\)/);
+  assert.match(JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8")).caseUi.timeline.selectionOwners, /家長/);
 });
 
 test("pause and resume follow the frozen reason and idempotency contracts", async () => {
@@ -110,5 +113,5 @@ test("Case detail removes legacy target writes and hides ad-hoc Task creation wh
 });
 
 async function source(path: string): Promise<string> {
-  return readFile(new URL(path, root), "utf8");
+  return withZhCopy(await readFile(new URL(path, root), "utf8"));
 }

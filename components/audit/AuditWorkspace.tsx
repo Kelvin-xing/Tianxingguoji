@@ -1,4 +1,5 @@
 'use client';
+import i18n from "i18next";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { decodeWorkspaceAuth, type WorkspaceAuthDto } from '@/components/layout/workspace-navigation';
 import { Page, PageHeader, Button, Tabs, Table, Tag, Notice, Empty, SystemData } from '@/components/ui/standard';
@@ -73,30 +74,30 @@ export function AuditWorkspace() {
     }
     const canReadSecurity = auth?.role === 'founder';
     return <Page>
-    <PageHeader title="審計記錄" description="顯示目前身份可查看的追加式操作摘要。"/>
-    <Tabs label="審計範圍" value={scope} onChange={value => changeScope(value as AuditScope)} items={[
-            { value: 'business', label: '業務操作' },
-            ...(canReadSecurity ? [{ value: 'security', label: '安全與帳號' }] : []),
+    <PageHeader title={i18n.t("auditUi.title")} description={i18n.t("auditUi.description")}/>
+    <Tabs label={i18n.t("auditUi.scope")} value={scope} onChange={value => changeScope(value as AuditScope)} items={[
+            { value: 'business', label: i18n.t("auditUi.scopeBusiness") },
+            ...(canReadSecurity ? [{ value: 'security', label: i18n.t("auditUi.scopeSecurity") }] : []),
         ]}/>
-    {state === 'loading' && <Notice>正在載入審計記錄。只讀取目前身份獲授權的事件摘要。</Notice>}
-    {state === 'denied' && <Notice warning>無法查看審計記錄。目前身份沒有查看這個範圍的審計權限。</Notice>}
-    {state === 'unavailable' && <Notice warning>審計服務暫時不可用。請稍後重試。</Notice>}
-    {state === 'error' && <Notice warning>審計記錄讀取失敗。請保留目前範圍後重試。</Notice>}
+    {state === 'loading' && <Notice>{i18n.t("auditUi.loading")}</Notice>}
+    {state === 'denied' && <Notice warning>{i18n.t("auditUi.denied")}</Notice>}
+    {state === 'unavailable' && <Notice warning>{i18n.t("auditUi.unavailable")}</Notice>}
+    {state === 'error' && <Notice warning>{i18n.t("auditUi.loadFailed")}</Notice>}
     {['denied', 'unavailable', 'error'].includes(state) && <Button onClick={retry}>{t('adminUi.reload')}</Button>}
-    {state === 'empty' && <Empty title="目前沒有審計記錄" detail="符合目前授權範圍的事件會顯示在這裡。"/>}
+    {state === 'empty' && <Empty title={i18n.t("auditUi.empty")} detail={i18n.t("auditUi.emptyDetail")}/>}
     {state === 'ready' && <>
-      <section className="ui-history ui-stack" aria-label="審計事件列表">
-        <Table headings={["發生時間", "事件", "動作", "資源", "結果"]}>{items.map(item => <tr key={item.id}>
+      <section className="ui-history ui-stack" aria-label={i18n.t("auditUi.list")}>
+        <Table headings={[i18n.t("auditUi.occurredAt"), i18n.t("auditUi.event"), i18n.t("auditUi.action"), i18n.t("auditUi.resource"), i18n.t("auditUi.outcome")]}>{items.map(item => <tr key={item.id}>
           <td>{formatDate(item.occurred_at)}</td><td><strong>{item.event_type}</strong></td>
           <td>{item.action}</td><td>{item.resource_type}</td>
           <td><Tag tone={item.outcome === 'succeeded' ? 'primary' : 'warning'}>{outcomeLabel(item.outcome)}</Tag></td>
         </tr>)}</Table>
         <p className="ui-muted">{t('adminUi.recordCount', { count: items.length })}</p>
-        {hasMore && <Button onClick={() => void load(scope, before, true)} disabled={loadingMore}>{loadingMore ? '正在載入' : '載入更早記錄'}</Button>}
+        {hasMore && <Button onClick={() => void load(scope, before, true)} disabled={loadingMore}>{loadingMore ? i18n.t("auditUi.loadingMore") : i18n.t("auditUi.loadMore")}</Button>}
       </section>
-      <SystemData><Table headings={["發生時間", "事件", "資源", "操作人", "請求編號", "附加摘要"]}>{items.map(item => <tr key={item.id}>
+      <SystemData><Table headings={[i18n.t("auditUi.occurredAt"), i18n.t("auditUi.event"), i18n.t("auditUi.resource"), i18n.t("auditUi.actor"), i18n.t("auditUi.requestId"), i18n.t("auditUi.metadata")]}>{items.map(item => <tr key={item.id}>
         <td>{formatDate(item.occurred_at)}</td><td>{item.event_type}</td><td>{item.resource_id}</td>
-        <td>{item.actor_user_id ?? '系統'}</td><td>{item.request_id}</td><td>{formatMetadata(item.metadata)}</td>
+        <td>{item.actor_user_id ?? i18n.t("auditUi.system")}</td><td>{item.request_id}</td><td>{formatMetadata(item.metadata)}</td>
       </tr>)}</Table></SystemData>
     </>}
     {requestId && <SystemData><p>{requestId}</p></SystemData>}
@@ -104,7 +105,7 @@ export function AuditWorkspace() {
 }
 function formatDate(value: string): string {
     const timestamp = Date.parse(value);
-    return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString('zh-HK') : value;
+    return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK') : value;
 }
 function formatMetadata(value: Readonly<Record<string, string | number | boolean | null>>): string {
     const entries = Object.entries(value);
@@ -112,8 +113,8 @@ function formatMetadata(value: Readonly<Record<string, string | number | boolean
 }
 function outcomeLabel(value: AuditEventDto['outcome']): string {
     if (value === 'succeeded')
-        return '成功';
+        return i18n.t("auditUi.outcomeValue.succeeded");
     if (value === 'denied')
-        return '拒絕';
-    return '失敗';
+        return i18n.t("auditUi.outcomeValue.denied");
+    return i18n.t("auditUi.outcomeValue.failed");
 }

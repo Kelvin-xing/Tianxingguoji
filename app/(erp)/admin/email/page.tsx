@@ -1,4 +1,5 @@
 'use client';
+import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react';
 import { StateNotice, Page, PageHeader, Card, Button, ConfirmButton, Input, Tag, FilledData, Notice, SystemData } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
@@ -76,7 +77,7 @@ export default function EmailSettingsPage() {
     }, []);
     async function save() {
         if (!attempt && (!settings || !/^re_[A-Za-z0-9_-]{8,252}$/.test(apiKey.trim()) || !/^\S+@\S+\.\S+$/.test(fromEmail.trim()))) {
-            setMessage('請輸入有效的 Resend API 密鑰和發件電郵。');
+            setMessage(i18n.t("emailUi.settings.validation"));
             return;
         }
         const submitted = attempt ?? {
@@ -96,7 +97,7 @@ export default function EmailSettingsPage() {
             setFromName(refreshed.fromName ?? '天星顧問');
             setApiKey('');
             setAttempt(null);
-            setMessage('Resend 設定已安全儲存。API 密鑰不會再次顯示。');
+            setMessage(i18n.t("emailUi.settings.saved"));
             setEditing(false);
         }
         catch (error) {
@@ -104,7 +105,7 @@ export default function EmailSettingsPage() {
                 setAttempt(null);
                 setApiKey('');
                 setState('error');
-                setMessage('設定已變更，請重新載入後再核對。');
+                setMessage(i18n.t("emailUi.settings.stale"));
             }
             else if (error instanceof ApiClientError && (error.code === 'FORBIDDEN' || error.code === 'UNAUTHENTICATED')) {
                 setAttempt(null);
@@ -116,47 +117,47 @@ export default function EmailSettingsPage() {
             }
             else if (error instanceof ApiClientError && (error.code === 'INVALID_REQUEST' || error.code === 'VALIDATION_FAILED')) {
                 setAttempt(null);
-                setMessage('請核對輸入內容後重新儲存。');
+                setMessage(i18n.t("emailUi.checkInput"));
             }
             else
-                setMessage('儲存結果尚未確認，請重試原設定。');
+                setMessage(i18n.t("emailUi.settings.unknown"));
         }
         finally {
             setSaving(false);
         }
     }
     return <Page>
-    <PageHeader title="Resend 郵件設定" description="設定內部使用者邀請郵件的發送服務。"/>
-    {state === 'loading' && <StateNotice title="正在載入郵件設定" detail="請稍候。"/>}
-    {state === 'denied' && <StateNotice warning title="無法查看郵件設定" detail="你目前沒有管理郵件設定的權限。"/>}
-    {state === 'unavailable' && <StateNotice warning title="郵件設定服務暫時不可用" detail="請聯絡系統管理員確認郵件服務設定。" onRetry={load}/>}
-    {state === 'error' && <StateNotice warning title="郵件設定讀取失敗" detail={message ?? "請稍後重試。"} onRetry={load}/>}
+    <PageHeader title={i18n.t("emailUi.settings.title")} description={i18n.t("emailUi.settings.description")}/>
+    {state === 'loading' && <StateNotice title={i18n.t("emailUi.settings.loading")} detail={i18n.t("emailUi.wait")}/>}
+    {state === 'denied' && <StateNotice warning title={i18n.t("emailUi.settings.denied")} detail={i18n.t("emailUi.settings.deniedDetail")}/>}
+    {state === 'unavailable' && <StateNotice warning title={i18n.t("emailUi.settings.unavailable")} detail={i18n.t("emailUi.contactAdmin")} onRetry={load}/>}
+    {state === 'error' && <StateNotice warning title={i18n.t("emailUi.settings.loadFailed")} detail={message ?? i18n.t("emailUi.retryLater")} onRetry={load}/>}
 
     {state === 'ready' && settings ? <>
-      <Card title="發送服務" editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
-        <div className="ui-row"><Tag tone={settings.configured ? 'primary' : 'warning'}>{settings.configured ? '已設定' : '未設定'}</Tag></div>
+      <Card title={i18n.t("emailUi.settings.provider")} editing={editing} action={!editing && <Button variant="text" onClick={() => setEditing(true)}>{t('workUi.edit')}</Button>}>
+        <div className="ui-row"><Tag tone={settings.configured ? 'primary' : 'warning'}>{settings.configured ? i18n.t("emailUi.settings.configured") : i18n.t("emailUi.settings.notConfigured")}</Tag></div>
         {!editing ? <FilledData items={[
-                    { label: '發件電郵', value: settings.fromEmail, filled: Boolean(settings.fromEmail) },
-                    { label: '發件名稱', value: settings.fromName, filled: Boolean(settings.fromName) },
+                    { label: i18n.t("emailUi.settings.fromEmail"), value: settings.fromEmail, filled: Boolean(settings.fromEmail) },
+                    { label: i18n.t("emailUi.settings.fromName"), value: settings.fromName, filled: Boolean(settings.fromName) },
                 ]} missingLabel={count => t('caseUi.missing', { count })}/> : <>
-          <Input label="發件電郵" aria-label="發件電郵" disabled={saving || attempt !== null} type="email" value={fromEmail} placeholder="accounts@example.com" onChange={event => { setFromEmail(event.target.value); setMessage(null); }}/>
-          <p className="ui-muted">必須屬於已在 Resend 驗證的域名。</p>
-          <Input label="發件名稱" aria-label="發件名稱" disabled={saving || attempt !== null} value={fromName} maxLength={100} onChange={event => { setFromName(event.target.value); setMessage(null); }}/>
+          <Input label={i18n.t("emailUi.settings.fromEmail")} aria-label={i18n.t("emailUi.settings.fromEmail")} disabled={saving || attempt !== null} type="email" value={fromEmail} placeholder="accounts@example.com" onChange={event => { setFromEmail(event.target.value); setMessage(null); }}/>
+          <p className="ui-muted">{i18n.t("emailUi.settings.domainHint")}</p>
+          <Input label={i18n.t("emailUi.settings.fromName")} aria-label={i18n.t("emailUi.settings.fromName")} disabled={saving || attempt !== null} value={fromName} maxLength={100} onChange={event => { setFromName(event.target.value); setMessage(null); }}/>
           <p className="ui-muted">{t('adminUi.keyLocation')}</p>
           <div className="ui-actions">
             <Button disabled={saving || attempt !== null} onClick={() => { setEditing(false); setApiKey(''); setFromEmail(settings.fromEmail ?? ''); setFromName(settings.fromName ?? '天星顧問'); setMessage(null); }}>{t('ui.cancel')}</Button>
-            <ConfirmButton confirmation={t('adminUi.confirmSettings')} confirmationDetail={<p>{fromName} · {fromEmail}</p>} variant="primary" disabled={saving || (!attempt && (!apiKey.trim() || !fromEmail.trim()))} onClick={() => void save()}>{saving ? '儲存中' : attempt ? '重試原設定' : settings.configured ? '輪換並儲存' : '儲存設定'}</ConfirmButton>
+            <ConfirmButton confirmation={t('adminUi.confirmSettings')} confirmationDetail={<p>{fromName} · {fromEmail}</p>} variant="primary" disabled={saving || (!attempt && (!apiKey.trim() || !fromEmail.trim()))} onClick={() => void save()}>{saving ? i18n.t("emailUi.saving") : attempt ? i18n.t("emailUi.settings.retry") : settings.configured ? i18n.t("emailUi.settings.rotate") : i18n.t("emailUi.settings.save")}</ConfirmButton>
           </div>
         </>}
-        {settings.updatedAt && <p className="ui-muted">最後更新：{formatDateTime(settings.updatedAt)}</p>}
+        {settings.updatedAt && <p className="ui-muted">{i18n.t("emailUi.updatedAt")}{formatDateTime(settings.updatedAt)}</p>}
         {message && <Notice>{message}</Notice>}
       </Card>
       <SystemData>
         <p>{t('adminUi.recordVersion')}: {settings.recordVersion}</p>
         {settings.provider && <p>{t('adminUi.provider')}: {settings.provider}</p>}
-        <p className="ui-muted">API 密鑰只會在儲存時傳送，系統不會回顯原文。</p>
-        {editing && <Input label="Resend API 密鑰" aria-label="Resend API 密鑰" disabled={saving || attempt !== null} type="password" value={apiKey} autoComplete="new-password" placeholder={settings.configured ? '輸入新密鑰以輪換目前設定' : 're_…'} onChange={event => { setApiKey(event.target.value); setMessage(null); }}/>}
-        <p className="ui-muted">為安全起見，已儲存的密鑰不會顯示。</p>
+        <p className="ui-muted">{i18n.t("emailUi.settings.keyHint")}</p>
+        {editing && <Input label={i18n.t("emailUi.settings.apiKey")} aria-label={i18n.t("emailUi.settings.apiKey")} disabled={saving || attempt !== null} type="password" value={apiKey} autoComplete="new-password" placeholder={settings.configured ? i18n.t("emailUi.settings.apiKeyPlaceholder") : 're_…'} onChange={event => { setApiKey(event.target.value); setMessage(null); }}/>}
+        <p className="ui-muted">{i18n.t("emailUi.settings.keyHidden")}</p>
       </SystemData>
     </> : null}
   </Page>;

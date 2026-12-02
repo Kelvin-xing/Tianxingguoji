@@ -1,4 +1,5 @@
 'use client'
+import i18n from "i18next";
 import Link from 'next/link'
 import { TaskStatePill } from '@/components/tasks/task-ui'
 import { TASK_STATES, type TaskState } from '@/modules/tasks/public'
@@ -28,25 +29,25 @@ interface DashboardData {
   readonly stale: boolean
   readonly cases: readonly DashboardCase[]
 }
-const STAGE_LABELS: Readonly<Record<string, string>> = {
-  signed: '已簽約',
-  background_collection: '背景資料收集',
-  school_selection_confirmed: '選校已確認',
-  interview_preparation: '面試準備',
-  application_in_progress: '申請處理中',
-  application_submitted: '已提交申請',
-  awaiting_result: '等待結果',
-  offer_confirmed: '錄取已確認',
-  closed: '已結案',
-}
-const ACTION_LABELS: Readonly<Record<string, string>> = {
-  'Review assessment': '查看評估',
-  'Complete assessment': '完成評估',
-  'Confirm shortlist': '確認選校名單',
-  'Prepare application': '準備申請',
-  'Submit application': '提交申請',
-  'Prepare interview': '準備面試',
-}
+const STAGE_LABELS = (): Readonly<Record<string, string>> => ({
+  signed: i18n.t("todayUi.stage.signed"),
+  background_collection: i18n.t("todayUi.stage.background_collection"),
+  school_selection_confirmed: i18n.t("todayUi.stage.school_selection_confirmed"),
+  interview_preparation: i18n.t("todayUi.stage.interview_preparation"),
+  application_in_progress: i18n.t("todayUi.stage.application_in_progress"),
+  application_submitted: i18n.t("todayUi.stage.application_submitted"),
+  awaiting_result: i18n.t("todayUi.stage.awaiting_result"),
+  offer_confirmed: i18n.t("todayUi.stage.offer_confirmed"),
+  closed: i18n.t("todayUi.stage.closed"),
+})
+const ACTION_LABELS = (): Readonly<Record<string, string>> => ({
+  'Review assessment': i18n.t("todayUi.action.review_assessment"),
+  'Complete assessment': i18n.t("todayUi.action.complete_assessment"),
+  'Confirm shortlist': i18n.t("todayUi.action.confirm_shortlist"),
+  'Prepare application': i18n.t("todayUi.action.prepare_application"),
+  'Submit application': i18n.t("todayUi.action.submit_application"),
+  'Prepare interview': i18n.t("todayUi.action.prepare_interview"),
+})
 type TodayState =
   | { readonly status: 'loading' }
   | { readonly status: 'ready'; readonly data: DashboardData }
@@ -56,41 +57,42 @@ type TodayState =
   | { readonly status: 'unavailable'; readonly requestId: string | null }
   | { readonly status: 'error'; readonly requestId: string | null }
 type TodayFocus = 'cases' | 'blockers' | 'tasks' | 'notifications'
-const FOCUS_VIEW: Readonly<Record<TodayFocus, Readonly<{
+const FOCUS_VIEW = (): Readonly<Record<TodayFocus, Readonly<{
   title: string
   detail: string
   empty: string
   href: '/cases' | '/tasks' | '/notifications'
-}>>> = {
+}>>> => ({
   cases: {
-    title: '可查看案件',
-    detail: '顯示目前授權範圍內的案件與下一步。',
-    empty: '目前沒有可查看的案件。',
+    title: i18n.t("todayUi.focus.cases"),
+    detail: i18n.t("todayUi.focus.casesDetail"),
+    empty: i18n.t("todayUi.focus.casesEmpty"),
     href: '/cases',
   },
   blockers: {
-    title: '待處理阻礙案件',
-    detail: '只顯示目前有待處理阻礙的案件。',
-    empty: '目前沒有待處理阻礙案件。',
+    title: i18n.t("todayUi.focus.blockers"),
+    detail: i18n.t("todayUi.focus.blockersDetail"),
+    empty: i18n.t("todayUi.focus.blockersEmpty"),
     href: '/cases',
   },
   tasks: {
-    title: '有未完成任務的案件',
-    detail: '只顯示目前仍有未完成任務的案件。',
-    empty: '目前沒有未完成任務。',
+    title: i18n.t("todayUi.focus.tasks"),
+    detail: i18n.t("todayUi.focus.tasksDetail"),
+    empty: i18n.t("todayUi.focus.tasksEmpty"),
     href: '/tasks',
   },
   notifications: {
-    title: '有未讀通知的案件',
-    detail: '只顯示目前仍有未讀通知的案件。',
-    empty: '目前沒有未讀通知。',
+    title: i18n.t("todayUi.focus.notifications"),
+    detail: i18n.t("todayUi.focus.notificationsDetail"),
+    empty: i18n.t("todayUi.focus.notificationsEmpty"),
     href: '/notifications',
   },
-}
+})
 export default function TodayPage() {
   return <TodayContent />
 }
 function TodayContent() {
+  useTranslation();
   const [state, setState] = useState<TodayState>({ status: 'loading' })
   const [displayName, setDisplayName] = useState('')
   useEffect(() => {
@@ -119,20 +121,20 @@ function TodayContent() {
   useEffect(() => load(), [load])
   if (state.status !== 'ready') {
     const views = {
-      loading: ['正在載入今日工作', '讀取目前授權範圍內的工作摘要。'],
-      denied: ['無法查看今日工作', '目前身份沒有今日工作台的授權。'],
-      stale: ['今日摘要需要更新', '看板版本已變更，請重新載入最新的授權摘要。'],
-      unavailable: ['今日工作暫時無法使用', '請稍後重試。'],
-      error: ['今日工作載入失敗', '請稍後重試；系統沒有顯示未授權資料。'],
-      empty: ['目前沒有可處理的工作', '新的授權案件或任務出現後會顯示在這裡。'],
+      loading: [i18n.t("todayUi.state.loading"), i18n.t("todayUi.state.loadingDetail")],
+      denied: [i18n.t("todayUi.state.denied"), i18n.t("todayUi.state.deniedDetail")],
+      stale: [i18n.t("todayUi.state.stale"), i18n.t("todayUi.state.staleDetail")],
+      unavailable: [i18n.t("todayUi.state.unavailable"), i18n.t("todayUi.state.retryLater")],
+      error: [i18n.t("todayUi.state.error"), i18n.t("todayUi.state.errorDetail")],
+      empty: [i18n.t("todayUi.state.empty"), i18n.t("todayUi.state.emptyDetail")],
     }
     const [title, description] = views[state.status]
     return <Page>
-      <PageHeader title="今日工作" />
+      <PageHeader title={i18n.t("todayUi.title")} />
       <Card>
         <Notice warning={['denied', 'stale', 'unavailable', 'error'].includes(state.status)}><strong>{title}</strong><p>{description}</p></Notice>
-        {['stale', 'unavailable', 'error'].includes(state.status) && <Button onClick={load}>重新載入</Button>}
-        {['denied', 'empty'].includes(state.status) && <Link className="ui-button ui-secondary" href="/tasks">查看任務</Link>}
+        {['stale', 'unavailable', 'error'].includes(state.status) && <Button onClick={load}>{i18n.t("todayUi.reload")}</Button>}
+        {['denied', 'empty'].includes(state.status) && <Link className="ui-button ui-secondary" href="/tasks">{i18n.t("todayUi.viewTasks")}</Link>}
         {'requestId' in state && state.requestId && <p className="ui-muted">{state.requestId}</p>}
       </Card>
     </Page>
@@ -152,22 +154,22 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
     if (focus === 'notifications') return (item.communications?.unread_count ?? 0) > 0
     return true
   })
-  const view = FOCUS_VIEW[focus]
+  const view = FOCUS_VIEW()[focus]
   const { t } = useTranslation()
   const next = visibleCases.filter(item => item.summary?.next_action).sort((a, b) => (a.summary?.next_action_due_at_ms ?? Infinity) - (b.summary?.next_action_due_at_ms ?? Infinity))
   return <Page>
     <Hero>
-      <div><p>{new Intl.DateTimeFormat('zh-HK', { dateStyle: 'full', timeZone: 'Asia/Hong_Kong' }).format(new Date())}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t(taskOnly ? 'adminUi.taskSummary' : 'ui.todaySummary')}</p></div>
+      <div><p>{new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'full', timeZone: 'Asia/Hong_Kong' }).format(new Date())}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t(taskOnly ? 'adminUi.taskSummary' : 'ui.todaySummary')}</p></div>
       <div className="ui-metrics">
-        {(taskOnly ? [['tasks', t('todayTrial.assignedTasks'), data.visible_tasks?.length ?? 0]] : [['cases', '可查看案件', data.cases.length], ['tasks', '未完成任務', tasks], ['blockers', '待處理阻礙', blockers]]).map(([key, label, count]) => <button className="ui-metric" key={String(key)} onClick={() => onFocus(key as TodayFocus)}><strong>{count}</strong><span>{label}</span></button>)}
+        {(taskOnly ? [['tasks', t('todayTrial.assignedTasks'), data.visible_tasks?.length ?? 0]] : [['cases', i18n.t("todayUi.focus.cases"), data.cases.length], ['tasks', i18n.t("todayUi.metric.tasks"), tasks], ['blockers', i18n.t("todayUi.metric.blockers"), blockers]]).map(([key, label, count]) => <button className="ui-metric" key={String(key)} onClick={() => onFocus(key as TodayFocus)}><strong>{count}</strong><span>{label}</span></button>)}
       </div>
     </Hero>
-    <div className="ui-actions"><Button onClick={onRefresh}>重新載入</Button></div>
+    <div className="ui-actions"><Button onClick={onRefresh}>{i18n.t("todayUi.reload")}</Button></div>
     {!taskOnly && <Chips
-      label="工作摘要"
+      label={i18n.t("todayUi.summary")}
       value={focus}
       onChange={v => onFocus(v as TodayFocus)}
-      items={Object.entries(FOCUS_VIEW).map(([value, v]) => ({ value, label: v.title }))} />}
+      items={Object.entries(FOCUS_VIEW()).map(([value, v]) => ({ value, label: v.title }))} />}
     <div className="ui-columns">
       <Card title={t(data.visible_tasks === undefined ? 'ui.todayNext' : 'todayTrial.visibleTasks')}>
         {data.visible_tasks !== undefined ? (data.visible_tasks.length ? data.visible_tasks.map(task => <div className="ui-task-row" key={task.id}>
@@ -186,18 +188,18 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
           </div>
           <Link className="ui-link" href={`/cases/${item.case_id}`}>{t('ui.openCase')}</Link>
         </div>)}</> : <Empty title={t('ui.noNextAction')} />}
-        <p className="ui-muted">資料時間：{formatDate(data.source_captured_at_ms)}</p>
+        <p className="ui-muted">{i18n.t("todayUi.capturedAt")}{formatDate(data.source_captured_at_ms)}</p>
       </Card>
       {!taskOnly && <div className="ui-stack">
-        <div className="ui-row"><h2>{view.title}</h2><Tag>{unread} 未讀通知</Tag><Link href={view.href} className="ui-link">查看全部</Link></div>
+        <div className="ui-row"><h2>{view.title}</h2><Tag>{i18n.t('todayUi.unread', { count: unread })}</Tag><Link href={view.href} className="ui-link">{i18n.t("todayUi.viewAll")}</Link></div>
         {visibleCases.map(item => <Link href={`/cases/${item.case_id}`} key={item.case_id}>
           <Card>
             <div className="ui-row">
-              <strong>{item.summary?.student_display_name ?? '案件摘要'}</strong>
-              <Tag tone={item.summary?.blocker_count ? 'warning' : 'primary'}>{item.summary ? stageLabel(item.summary.stage) : '摘要'}</Tag>
+              <strong>{item.summary?.student_display_name ?? i18n.t("todayUi.caseSummary")}</strong>
+              <Tag tone={item.summary?.blocker_count ? 'warning' : 'primary'}>{item.summary ? stageLabel(item.summary.stage) : i18n.t("todayUi.summaryTag")}</Tag>
             </div>
-            <span className="ui-muted">{item.summary?.case_number ?? '獲授權案件'}</span>
-            {!!item.summary?.blocker_count && <p>{item.summary.blocker_count} 項待處理阻礙</p>}
+            <span className="ui-muted">{item.summary?.case_number ?? i18n.t("todayUi.authorisedCase")}</span>
+            {!!item.summary?.blocker_count && <p>{i18n.t('todayUi.blockerCount', { count: item.summary.blocker_count })}</p>}
           </Card>
         </Link>)}
         {!visibleCases.length && <Empty title={view.empty} />}
@@ -206,10 +208,10 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
   </Page>
 }
 function stageLabel(value: string): string {
-  return STAGE_LABELS[value] ?? (/[\u3400-\u9fff]/.test(value) ? value : '目前階段')
+  return STAGE_LABELS()[value] ?? (/[\u3400-\u9fff]/.test(value) ? value : i18n.t("todayUi.currentStage"))
 }
 function actionLabel(value: string): string {
-  return ACTION_LABELS[value] ?? (/[\u3400-\u9fff]/.test(value) ? value : '待處理事項')
+  return ACTION_LABELS()[value] ?? (/[\u3400-\u9fff]/.test(value) ? value : i18n.t("todayUi.pendingItem"))
 }
 function decodeDashboardData(value: unknown): DashboardData {
   const record = expectRecord(value)
@@ -249,5 +251,5 @@ function decodeCount(value: unknown, field: 'open_count' | 'unread_count'): numb
   return record[field]
 }
 function formatDate(value: number): string {
-  return new Intl.DateTimeFormat('zh-HK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Hong_Kong' }).format(value)
+  return new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Hong_Kong' }).format(value)
 }

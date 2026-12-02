@@ -1,4 +1,6 @@
 'use client';
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { PageHeader, Tag, Table, TranslatedText, FieldInput, FieldSelect, Button, Card } from '@/components/ui/standard';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -9,6 +11,7 @@ type LoadState = 'loading' | 'ready' | 'unauthenticated' | 'denied' | 'unavailab
 type Notice = 'success' | 'validation' | 'conflict' | 'denied' | 'unavailable' | null;
 type StatusFilter = ReferralSourceStatus | 'all';
 export function ReferralSourcesDirectory() {
+  useTranslation();
     const mounted = useRef(false);
     const controller = useRef<AbortController | null>(null);
     const submitting = useRef(false);
@@ -135,21 +138,21 @@ export function ReferralSourcesDirectory() {
         }
     }
     return (<div className="ui-page ui-standard">
-      <PageHeader title="推薦來源" description="維護經批准的客戶推薦、網站、活動及其他來源資料。" action={canManage && state === 'ready' ? <Button variant="primary" onClick={() => setShowCreate(value => !value)}>新增推薦來源</Button> : undefined}/>
+      <PageHeader title={i18n.t("referralUi.title")} description={i18n.t("referralUi.description")} action={canManage && state === 'ready' ? <Button variant="primary" onClick={() => setShowCreate(value => !value)}>{i18n.t("referralUi.create")}</Button> : undefined}/>
 
 
       {canManage && state === 'ready' && showCreate ? (<Card className="" aria-labelledby="create-referral-source-title">
           <div className="mb-4">
-            <h3 id="create-referral-source-title" className="ui-card-title">新增推薦來源</h3>
-            <p className="ui-muted">名稱可以重複；來源類型建立後不能更改。</p>
+            <h3 id="create-referral-source-title" className="ui-card-title">{i18n.t("referralUi.create")}</h3>
+            <p className="ui-muted">{i18n.t("referralUi.createHint")}</p>
           </div>
           <form onSubmit={submitCreate} className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(12rem,0.45fr)_auto] gap-3 items-end" aria-busy={saving}>
             <label className="ui-field">
-              顯示名稱
+              {i18n.t("referralUi.displayName")}
               <FieldInput ref={nameInput} value={displayName} maxLength={200} required disabled={saving} autoComplete="off" onChange={(event) => { setDisplayName(event.target.value); setNotice(null); }}/>
             </label>
             <label className="ui-field">
-              來源類型
+              {i18n.t("referralUi.sourceType")}
               <FieldSelect value={sourceType} disabled={saving} onChange={(event) => {
                 const nextType = event.target.value as ReferralSourceType;
                 setSourceType(nextType);
@@ -161,11 +164,11 @@ export function ReferralSourcesDirectory() {
               </FieldSelect>
             </label>
             {sourceType === 'other' ? (<label className="ui-field md:col-span-2">
-                其他來源說明
+                {i18n.t("referralUi.otherDescription")}
                 <FieldInput value={description} maxLength={500} required disabled={saving} onChange={(event) => { setDescription(event.target.value); setNotice(null); }}/>
               </label>) : null}
             <Button type="submit" variant="secondary" className="ui-fit" disabled={saving} aria-busy={saving}>
-              <Icon name="plus" size={15}/>{saving ? '正在建立' : '建立來源'}
+              <Icon name="plus" size={15}/>{saving ? i18n.t("referralUi.creating") : i18n.t("referralUi.createSubmit")}
             </Button>
           </form>
           <NoticeView notice={notice}/>
@@ -174,26 +177,26 @@ export function ReferralSourcesDirectory() {
       <Card className="" aria-busy={state === 'loading'} aria-labelledby="referral-source-list-title">
         <label className="select-field self-start md:self-auto">
           <Icon name="filter" size={15}/>
-          <span className="sr-only">篩選來源狀態</span>
-          <FieldSelect aria-label="篩選來源狀態" value={filter} disabled={state === 'loading'} onChange={(event) => {
+          <span className="sr-only">{i18n.t("referralUi.statusFilter")}</span>
+          <FieldSelect aria-label={i18n.t("referralUi.statusFilter")} value={filter} disabled={state === 'loading'} onChange={(event) => {
             setNotice(null);
             setFilter(event.target.value as StatusFilter);
         }}>
-            <option value="all">全部狀態</option>
+            <option value="all">{i18n.t("referralUi.allStatuses")}</option>
             {REFERRAL_SOURCE_STATUSES.map((status) => (<option value={status} key={status}>{statusLabel(status)}</option>))}
           </FieldSelect>
         </label>
 
         <div className="mb-4">
-          <h3 id="referral-source-list-title" className="ui-card-title">來源名單</h3>
-          <p className="ui-muted">已停用來源仍保留供案件歷史查閱，但不能建立新的案件關聯。</p>
+          <h3 id="referral-source-list-title" className="ui-card-title">{i18n.t("referralUi.list")}</h3>
+          <p className="ui-muted">{i18n.t("referralUi.listHint")}</p>
         </div>
-        {state === 'loading' ? <State title="正在載入推薦來源" detail="請稍候。"/> : null}
-        {state === 'unauthenticated' ? <State title="工作階段已失效" detail="請重新登入後再查看推薦來源。" href="/login"/> : null}
-        {state === 'denied' ? <State title="無法查看推薦來源" detail="目前帳號沒有查看推薦來源的權限。"/> : null}
-        {state === 'unavailable' ? <State title="推薦來源服務暫時不可用" detail="請稍後重試。" onRetry={() => void load(filter)}/> : null}
-        {state === 'ready' && sources.length === 0 ? <State title="目前沒有推薦來源" detail="此篩選條件下沒有可顯示的資料。"/> : null}
-        {state === 'ready' && sources.length > 0 ? (<Table headings={['顯示名稱', '狀態']}>
+        {state === 'loading' ? <State title={i18n.t("referralUi.loading")} detail={i18n.t("referralUi.wait")}/> : null}
+        {state === 'unauthenticated' ? <State title={i18n.t("referralUi.sessionExpired")} detail={i18n.t("referralUi.sessionExpiredDetail")} href="/login"/> : null}
+        {state === 'denied' ? <State title={i18n.t("referralUi.denied")} detail={i18n.t("referralUi.deniedDetail")}/> : null}
+        {state === 'unavailable' ? <State title={i18n.t("referralUi.unavailable")} detail={i18n.t("referralUi.retryLater")} onRetry={() => void load(filter)}/> : null}
+        {state === 'ready' && sources.length === 0 ? <State title={i18n.t("referralUi.empty")} detail={i18n.t("referralUi.emptyDetail")}/> : null}
+        {state === 'ready' && sources.length > 0 ? (<Table headings={[i18n.t("referralUi.displayName"), i18n.t("referralUi.statusColumn")]}>
             {sources.map(source => <tr key={source.id}><td><Link href={`/referral-sources/${source.id}`}><strong>{source.display_name}</strong></Link><div className="ui-muted">{sourceTypeLabel(source.source_type)}</div></td><td><Tag tone={source.status === 'active' ? 'primary' : 'neutral'}>{statusLabel(source.status)}</Tag></td></tr>)}
           </Table>) : null}
         {state === 'ready' && <p className="ui-muted"><TranslatedText translationKey="studentUi.countPrefix"/> {sources.length} <TranslatedText translationKey="studentUi.countSuffix"/></p>}
@@ -203,13 +206,14 @@ export function ReferralSourcesDirectory() {
 function NoticeView({ notice }: {
     readonly notice: Notice;
 }) {
+  useTranslation();
     if (notice === null)
         return null;
-    const message = notice === 'success' ? '推薦來源已建立，名單已重新載入。'
-        : notice === 'validation' ? '請填寫 1 至 200 個字的顯示名稱；其他來源也必須填寫說明。'
-            : notice === 'conflict' ? '資料已改變或本次操作有衝突，請確認後再試。'
-                : notice === 'denied' ? '目前帳號不能建立推薦來源。'
-                    : '結果暫時無法確認，請稍後重試；重試不會重複建立。';
+    const message = notice === 'success' ? i18n.t("referralUi.notice.success")
+        : notice === 'validation' ? i18n.t("referralUi.notice.validation")
+            : notice === 'conflict' ? i18n.t("referralUi.notice.conflict")
+                : notice === 'denied' ? i18n.t("referralUi.notice.denied")
+                    : i18n.t("referralUi.notice.unavailable");
     return <div className={notice === 'success' ? 'ui-notice mt-4' : 'ui-notice warning mt-4'} role={notice === 'success' ? 'status' : 'alert'}><Icon name={notice === 'success' ? 'check-circle' : 'x'} size={16}/><span>{message}</span></div>;
 }
 function State({ title, detail, href, onRetry }: {
@@ -218,16 +222,17 @@ function State({ title, detail, href, onRetry }: {
     readonly href?: string;
     readonly onRetry?: () => void;
 }) {
-    return <div className="ui-empty"><strong>{title}</strong><div className="mt-1">{detail}</div>{href ? <Link href={href} className="ui-button ui-primary mt-3">重新登入</Link> : null}{onRetry ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onRetry}>重新載入</Button> : null}</div>;
+  useTranslation();
+    return <div className="ui-empty"><strong>{title}</strong><div className="mt-1">{detail}</div>{href ? <Link href={href} className="ui-button ui-primary mt-3">{i18n.t("referralUi.relogin")}</Link> : null}{onRetry ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onRetry}>{i18n.t("referralUi.reload")}</Button> : null}</div>;
 }
 function sourceTypeLabel(type: ReferralSourceType): string {
     const labels: Readonly<Record<ReferralSourceType, string>> = {
-        customer_referral: '客戶推薦', employee_referral: '員工推薦', school_referral: '學校推薦',
-        partner_referral: '合作夥伴推薦', website: '網站', social_media: '社交媒體',
-        paid_advertising: '付費廣告', event: '活動', walk_in: '直接查詢', other: '其他', unknown: '未知',
+        customer_referral: i18n.t("referralUi.type.customer_referral"), employee_referral: i18n.t("referralUi.type.employee_referral"), school_referral: i18n.t("referralUi.type.school_referral"),
+        partner_referral: i18n.t("referralUi.type.partner_referral"), website: i18n.t("referralUi.type.website"), social_media: i18n.t("referralUi.type.social_media"),
+        paid_advertising: i18n.t("referralUi.type.paid_advertising"), event: i18n.t("referralUi.type.event"), walk_in: i18n.t("referralUi.type.walk_in"), other: i18n.t("referralUi.type.other"), unknown: i18n.t("referralUi.type.unknown"),
     };
     return labels[type];
 }
 function statusLabel(status: ReferralSourceStatus): string {
-    return status === 'active' ? '有效' : '已停用';
+    return status === 'active' ? i18n.t("referralUi.status.active") : i18n.t("referralUi.status.inactive");
 }

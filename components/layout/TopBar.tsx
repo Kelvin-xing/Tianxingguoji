@@ -50,9 +50,9 @@ export function TopBar({ auth }: { readonly auth?: WorkspaceAuthDto | null }) {
       </nav>
       <div className="ui-top-actions">
         <Input label="" className="ui-top-search" type="search" disabled aria-label={t('ui.searchUnavailable')} placeholder={t('ui.searchUnavailable')} />
-        <a href="/notifications" className="ui-button ui-weak" title="通知" aria-label="通知"><Icon name="activity" size={17} />{notificationCount !== null && notificationCount > 0 ? notificationCount : null}</a>
+        <a href="/notifications" className="ui-button ui-weak" title={t('layout.notifications')} aria-label={t('layout.notifications')}><Icon name="activity" size={17} />{notificationCount !== null && notificationCount > 0 ? notificationCount : null}</a>
         <Button onClick={toggleLang}>{t('common.lang_toggle')}</Button>
-        <Link href="/profile" className="ui-avatar" title="個人資料" aria-label="個人資料">{effectiveAuth ? nicknameInitial(effectiveAuth.nickname) : '…'}</Link>
+        <Link href="/profile" className="ui-avatar" title={t('layout.profile')} aria-label={t('layout.profile')}>{effectiveAuth ? nicknameInitial(effectiveAuth.nickname) : '…'}</Link>
       </div>
     </header>
   )

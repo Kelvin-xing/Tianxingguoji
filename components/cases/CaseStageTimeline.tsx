@@ -1,5 +1,7 @@
 "use client";
 
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { casePersonName } from "./case-person-name";
 import { useEffect, useState } from "react";
 
@@ -7,12 +9,12 @@ import { Card, Progress, DataList, TranslatedText } from "@/components/ui/standa
 import type { CaseWorkspaceStage } from "@/modules/cases/client";
 import { listTasks, type CaseWorkspaceTask } from "@/modules/tasks/client";
 
-const STAGES: ReadonlyArray<{ readonly key: CaseWorkspaceStage; readonly label: string }> = [
-  { key: "signed", label: "已簽約" },
-  { key: "background_collection", label: "背景資料" },
-  { key: "school_selection_confirmed", label: "選校確認" },
-  { key: "application_in_progress", label: "申請處理" },
-  { key: "closed", label: "已結案" },
+const stages = (): ReadonlyArray<{ readonly key: CaseWorkspaceStage; readonly label: string }> => [
+  { key: "signed", label: i18n.t("caseUi.stage.signed") },
+  { key: "background_collection", label: i18n.t("caseUi.stageShort.background_collection") },
+  { key: "school_selection_confirmed", label: i18n.t("caseUi.stageShort.school_selection_confirmed") },
+  { key: "application_in_progress", label: i18n.t("caseUi.stageShort.application_in_progress") },
+  { key: "closed", label: i18n.t("caseUi.stage.closed") },
 ];
 
 const TERMINAL_TASK_STATES = new Set(["completed", "cancelled", "rejected"]);
@@ -33,8 +35,9 @@ export function CaseStageTimeline({
   stage,
   primaryOwnerLabel,
 }: CaseStageTimelineProps) {
+  useTranslation();
   const [tasks, setTasks] = useState<readonly CaseWorkspaceTask[]>([]);
-  const stageIndex = STAGES.findIndex((item) => item.key === stage);
+  const stageIndex = stages().findIndex((item) => item.key === stage);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,13 +60,13 @@ export function CaseStageTimeline({
 
   const applicationOwners = activeTaskOwners(tasks, ["application_prepare_submit", "interview_support"]);
 
-  return <Card title="案件階段">
-    <Progress steps={STAGES.map((item, index) => ({
+  return <Card title={i18n.t("caseUi.list.stageFilter")}>
+    <Progress steps={stages().map((item, index) => ({
       label: item.label,
       state: index < stageIndex ? 'complete' : index === stageIndex ? 'current' : 'future',
     }))} />
     <details className="ui-history"><summary><TranslatedText translationKey="caseUi.stageOwners" /></summary>
-      <DataList items={STAGES.map(item => ({ label: item.label, value: `負責人：${ownerForStage(item.key, casePersonName(primaryOwnerLabel), applicationOwners.map(casePersonName))}` }))} />
+      <DataList items={stages().map(item => ({ label: item.label, value: i18n.t("caseUi.timeline.owner", { name: ownerForStage(item.key, casePersonName(primaryOwnerLabel), applicationOwners.map(casePersonName)) }) }))} />
     </details>
   </Card>;
 
@@ -74,8 +77,8 @@ function ownerForStage(
   primaryOwnerLabel: string,
   applicationOwners: readonly string[],
 ): string {
-  if (stage === "school_selection_confirmed") return `${primaryOwnerLabel}、Founder、家長`;
-  if (stage === "application_in_progress" && applicationOwners.length > 0) return applicationOwners.join("、");
+  if (stage === "school_selection_confirmed") return i18n.t("caseUi.timeline.selectionOwners", { owner: primaryOwnerLabel });
+  if (stage === "application_in_progress" && applicationOwners.length > 0) return applicationOwners.join(i18n.t("caseUi.timeline.separator"));
   if (stage === "closed") return "Founder";
   return primaryOwnerLabel;
 }

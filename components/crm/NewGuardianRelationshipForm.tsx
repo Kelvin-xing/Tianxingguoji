@@ -1,4 +1,6 @@
 'use client';
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { FieldInput, FieldSelect, Button, Card } from '@/components/ui/standard';
 import { useRef, useState, type FormEvent } from 'react';
 import { createAndAttachGuardian, precheckPotentialDuplicates, classifyGuardianRelationshipFailure, RELATIONSHIP_TYPES, type CrmGender, type RelationshipType, type PotentialDuplicateResult, type NewGuardianRelationshipDraft } from '@/modules/crm/client';
@@ -11,6 +13,7 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
     onCreated: () => Promise<void>;
     onDenied: (error: unknown) => void;
 }) {
+  useTranslation();
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(empty);
     const [warning, setWarning] = useState<PotentialDuplicateResult | null>(null);
@@ -34,7 +37,7 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
         if (lock.current || busy)
             return;
         if (!draft.name.trim() || (!draft.email.trim() && !draft.phone.trim())) {
-            setMessage('請填寫姓名，以及電郵或電話其中一項。');
+            setMessage(i18n.t("studentUi.newGuardian.validation"));
             return;
         }
         lock.current = true;
@@ -72,32 +75,32 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
                 attempt.current = null;
                 setWarning(null);
                 setConfirmed(false);
-                setMessage('資料或重複提示已變更，請再次檢查後提交。');
+                setMessage(i18n.t("studentUi.newGuardian.stale"));
             }
             else
-                setMessage(kind === 'validation' ? '資料未通過檢查，請確認內容。' : '暫時無法確認保存結果；保留原內容重試不會重複建立。');
+                setMessage(kind === 'validation' ? i18n.t("studentUi.newGuardian.invalid") : i18n.t("studentUi.newGuardian.unavailable"));
         }
         finally {
             lock.current = false;
             onBusy(false);
         }
     }
-    return <Card editing={editing} title="新建監護人並關聯" action={<Button type="button" variant="text" disabled={busy} onClick={() => setEditing(value => !value)}>新建監護人並關聯</Button>}><p className="ui-muted">新增家長及關係一起保存，不會變更主要聯絡人。</p>
+    return <Card editing={editing} title={i18n.t("studentUi.newGuardian.title")} action={<Button type="button" variant="text" disabled={busy} onClick={() => setEditing(value => !value)}>{i18n.t("studentUi.newGuardian.title")}</Button>}><p className="ui-muted">{i18n.t("studentUi.newGuardian.hint")}</p>
     {editing && <form className="mt-4" onSubmit={submit}><fieldset disabled={busy} className="grid gap-3">
-      <label className="ui-field">新監護人姓名<FieldInput required maxLength={200} value={draft.name} onChange={e => change('name', e.target.value)}/></label>
-      <label className="ui-field">新監護人電郵<FieldInput type="email" maxLength={254} value={draft.email} onChange={e => change('email', e.target.value)}/></label>
-      <label className="ui-field">新監護人電話<FieldInput type="tel" maxLength={40} value={draft.phone} onChange={e => change('phone', e.target.value)}/></label>
-      <label className="ui-field">新監護人出生日期<FieldInput type="date" value={draft.birth} onChange={e => change('birth', e.target.value)}/></label>
-      <label className="ui-field">新監護人性別<FieldSelect aria-label="新監護人性別" value={draft.gender} onChange={e => change('gender', e.target.value as CrmGender | '')}><option value="">尚未收集</option><option value="male">男</option><option value="female">女</option><option value="other">其他</option><option value="not_disclosed">不提供</option></FieldSelect></label>
-      <label className="ui-field">新監護人關係類型<FieldSelect aria-label="新監護人關係類型" value={draft.type} onChange={e => change('type', e.target.value as RelationshipType)}>{RELATIONSHIP_TYPES.map(type => <option key={type} value={type}>{relationshipLabels[type]}</option>)}</FieldSelect></label>
-      {draft.type === 'other' ? <label className="ui-field">新監護人關係說明<FieldInput required maxLength={200} value={draft.description} onChange={e => change('description', e.target.value)}/></label> : null}
-      <label><FieldInput type="checkbox" checked={draft.legal} onChange={e => change('legal', e.target.checked)}/> 新監護人是法定監護人</label>
-      <label><FieldInput type="checkbox" checked={draft.emergency} onChange={e => change('emergency', e.target.checked)}/> 新監護人是緊急聯絡人</label>
-      <label><FieldInput type="checkbox" checked={draft.billing} onChange={e => change('billing', e.target.checked)}/> 新監護人是帳單聯絡人</label>
-      <label><FieldInput type="checkbox" checked={draft.consent} onChange={e => change('consent', e.target.checked)}/> 新監護人同意接收通知</label>
-      {warning?.warnings.length ? <div className="ui-notice flex-col" role="alert"><strong>發現疑似重複監護人</strong><ul>{warning.warnings.map(row => <li key={row.id}>{[row.display_name_hint, row.email_hint, row.phone_hint].filter(Boolean).join(' · ')}</li>)}</ul><p>請先核對；若是同一人，請使用下方「關聯已有監護人」。</p><label><FieldInput type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> 我已核對，仍要建立另一名監護人。</label></div> : null}
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.name")}<FieldInput required maxLength={200} value={draft.name} onChange={e => change('name', e.target.value)}/></label>
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.email")}<FieldInput type="email" maxLength={254} value={draft.email} onChange={e => change('email', e.target.value)}/></label>
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.phone")}<FieldInput type="tel" maxLength={40} value={draft.phone} onChange={e => change('phone', e.target.value)}/></label>
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.dateOfBirth")}<FieldInput type="date" value={draft.birth} onChange={e => change('birth', e.target.value)}/></label>
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.gender")}<FieldSelect aria-label={i18n.t("studentUi.newGuardian.gender")} value={draft.gender} onChange={e => change('gender', e.target.value as CrmGender | '')}><option value="">{i18n.t("studentUi.newGuardian.genderUnknown")}</option><option value="male">{i18n.t("studentUi.newGuardian.male")}</option><option value="female">{i18n.t("studentUi.newGuardian.female")}</option><option value="other">{i18n.t("studentUi.newGuardian.otherGender")}</option><option value="not_disclosed">{i18n.t("studentUi.newGuardian.notDisclosed")}</option></FieldSelect></label>
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.relationshipType")}<FieldSelect aria-label={i18n.t("studentUi.newGuardian.relationshipType")} value={draft.type} onChange={e => change('type', e.target.value as RelationshipType)}>{RELATIONSHIP_TYPES.map(type => <option key={type} value={type}>{relationshipLabels[type]}</option>)}</FieldSelect></label>
+      {draft.type === 'other' ? <label className="ui-field">{i18n.t("studentUi.newGuardian.relationshipDescription")}<FieldInput required maxLength={200} value={draft.description} onChange={e => change('description', e.target.value)}/></label> : null}
+      <label><FieldInput type="checkbox" checked={draft.legal} onChange={e => change('legal', e.target.checked)}/> {i18n.t("studentUi.newGuardian.legal")}</label>
+      <label><FieldInput type="checkbox" checked={draft.emergency} onChange={e => change('emergency', e.target.checked)}/> {i18n.t("studentUi.newGuardian.emergency")}</label>
+      <label><FieldInput type="checkbox" checked={draft.billing} onChange={e => change('billing', e.target.checked)}/> {i18n.t("studentUi.newGuardian.billing")}</label>
+      <label><FieldInput type="checkbox" checked={draft.consent} onChange={e => change('consent', e.target.checked)}/> {i18n.t("studentUi.newGuardian.consent")}</label>
+      {warning?.warnings.length ? <div className="ui-notice flex-col" role="alert"><strong>{i18n.t("studentUi.newGuardian.duplicateTitle")}</strong><ul>{warning.warnings.map(row => <li key={row.id}>{[row.display_name_hint, row.email_hint, row.phone_hint].filter(Boolean).join(' · ')}</li>)}</ul><p>{i18n.t("studentUi.newGuardian.duplicateHint")}</p><label><FieldInput type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> {i18n.t("studentUi.newGuardian.duplicateOverride")}</label></div> : null}
       {message ? <p role="alert">{message}</p> : null}
-      <Button type="submit" variant="secondary" className="ui-fit" disabled={busy || Boolean(warning?.warnings.length && !confirmed)}>{busy ? '處理中…' : '建立並關聯監護人'}</Button>
+      <Button type="submit" variant="secondary" className="ui-fit" disabled={busy || Boolean(warning?.warnings.length && !confirmed)}>{busy ? i18n.t("studentUi.newGuardian.processing") : i18n.t("studentUi.newGuardian.submit")}</Button>
     </fieldset></form>}
   </Card>;
 }

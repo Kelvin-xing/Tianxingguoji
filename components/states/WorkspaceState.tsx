@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/workspace/Icon";
+import { TranslatedText } from "@/components/ui/standard";
 
 export type WorkspaceStateKind = "loading" | "empty" | "error" | "denied" | "unavailable" | "stale" | "success";
 
@@ -24,7 +25,7 @@ const STATE_ICONS: Readonly<Record<WorkspaceStateKind, IconName>> = {
   success: "check-circle",
 };
 
-export function WorkspaceState({ kind, title, detail, requestId, action, onRetry, retryLabel = "重新載入" }: WorkspaceStateProps) {
+export function WorkspaceState({ kind, title, detail, requestId, action, onRetry, retryLabel }: WorkspaceStateProps) {
   const isLoading = kind === "loading";
   const isSuccess = kind === "success";
   const role = isLoading || isSuccess ? "status" : "alert";
@@ -37,8 +38,8 @@ export function WorkspaceState({ kind, title, detail, requestId, action, onRetry
       </div>
       <h2 className="workspace-state-title">{title}</h2>
       {detail ? <p className="workspace-state-detail">{detail}</p> : null}
-      {safeRequestId ? <p className="workspace-state-request">參考編號：{safeRequestId}</p> : null}
-      {onRetry ? <button type="button" className="secondary-button mt-4" onClick={onRetry}>{retryLabel}</button> : null}
+      {safeRequestId ? <p className="workspace-state-request"><TranslatedText translationKey="ui.referencePrefix" />{safeRequestId}</p> : null}
+      {onRetry ? <button type="button" className="secondary-button mt-4" onClick={onRetry}>{retryLabel ?? <TranslatedText translationKey="ui.reload" />}</button> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </section>
   );

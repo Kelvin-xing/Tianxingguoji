@@ -1,4 +1,6 @@
 'use client';
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { FieldInput, Button } from '@/components/ui/standard';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/workspace/Icon';
@@ -17,6 +19,7 @@ interface EditorCallbacks {
 export function StudentProfileEditor({ student, onCancel, onSaved, onReload, }: {
     readonly student: StudentDetail;
 } & EditorCallbacks) {
+  useTranslation();
     const attempt = useRef(new ProfileUpdateIdempotencyAttempt('student'));
     const savingLock = useRef(false);
     const [draft, setDraft] = useState<StudentProfileDraft>({
@@ -61,29 +64,30 @@ export function StudentProfileEditor({ student, onCancel, onSaved, onReload, }: 
             savingLock.current = false;
         }
     }
-    return (<form className="mt-5 border-t pt-5 space-y-4" onSubmit={submit} noValidate aria-label="編輯學生基本資料">
-      <div><h4 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>編輯學生資料</h4><p className="ui-muted">修改基本資料後儲存；取消不會保留未儲存內容。</p></div>
+    return (<form className="mt-5 border-t pt-5 space-y-4" onSubmit={submit} noValidate aria-label={i18n.t("studentUi.profileEdit.editStudentLabel")}>
+      <div><h4 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{i18n.t("studentUi.detail.editStudent")}</h4><p className="ui-muted">{i18n.t("studentUi.profileEdit.hint")}</p></div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <ProfileField label="學生姓名" id="student-profile-display-name" required error={validation.displayName}>
+        <ProfileField label={i18n.t("studentUi.form.studentName")} id="student-profile-display-name" required error={validation.displayName}>
           <FieldInput id="student-profile-display-name" value={draft.display_name} onChange={(event) => change('display_name', event.target.value)} required autoComplete="name" aria-invalid={Boolean(validation.displayName)}/>
         </ProfileField>
-        <ProfileField label="出生日期" id="student-profile-date-of-birth" error={validation.dateOfBirth}>
+        <ProfileField label={i18n.t("studentUi.form.dateOfBirth")} id="student-profile-date-of-birth" error={validation.dateOfBirth}>
           <FieldInput id="student-profile-date-of-birth" type="date" value={draft.date_of_birth} onChange={(event) => change('date_of_birth', event.target.value)} aria-invalid={Boolean(validation.dateOfBirth)}/>
         </ProfileField>
-        <ProfileField label="學生電郵" id="student-profile-email" error={validation.email}>
+        <ProfileField label={i18n.t("studentUi.form.studentEmail")} id="student-profile-email" error={validation.email}>
           <FieldInput id="student-profile-email" type="email" value={draft.contact_email} onChange={(event) => change('contact_email', event.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(validation.email)}/>
         </ProfileField>
-        <ProfileField label="學生電話" id="student-profile-phone" error={validation.phone}>
+        <ProfileField label={i18n.t("studentUi.form.studentPhone")} id="student-profile-phone" error={validation.phone}>
           <FieldInput id="student-profile-phone" type="tel" value={draft.contact_phone} onChange={(event) => change('contact_phone', event.target.value)} autoComplete="tel" aria-invalid={Boolean(validation.phone)}/>
         </ProfileField>
       </div>
       <ProfileFeedback state={submitState} onReload={onReload}/>
-      <EditorActions pending={submitState.kind === 'saving' || submitState.kind === 'success'} saveLabel="儲存學生資料" onCancel={() => { attempt.current.complete(); onCancel(); }}/>
+      <EditorActions pending={submitState.kind === 'saving' || submitState.kind === 'success'} saveLabel={i18n.t("studentUi.profileEdit.saveStudent")} onCancel={() => { attempt.current.complete(); onCancel(); }}/>
     </form>);
 }
 export function GuardianProfileEditor({ guardian, onCancel, onSaved, onReload, }: {
     readonly guardian: StudentGuardianItem;
 } & EditorCallbacks) {
+  useTranslation();
     const attempt = useRef(new ProfileUpdateIdempotencyAttempt('guardian'));
     const savingLock = useRef(false);
     const [draft, setDraft] = useState<GuardianProfileDraft>({
@@ -128,22 +132,22 @@ export function GuardianProfileEditor({ guardian, onCancel, onSaved, onReload, }
             savingLock.current = false;
         }
     }
-    return (<form className="ui-stack" onSubmit={submit} noValidate aria-label="編輯監護人基本資料">
-      <h4 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>編輯監護人資料</h4>
+    return (<form className="ui-stack" onSubmit={submit} noValidate aria-label={i18n.t("studentUi.profileEdit.editGuardianLabel")}>
+      <h4 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{i18n.t("studentUi.detail.editGuardian")}</h4>
       <div className="grid grid-cols-1 gap-3">
-        <ProfileField label="監護人姓名" id="guardian-profile-name" required error={validation.displayName}>
+        <ProfileField label={i18n.t("studentUi.form.guardianName")} id="guardian-profile-name" required error={validation.displayName}>
           <FieldInput id="guardian-profile-name" value={draft.display_name} onChange={(event) => change('display_name', event.target.value)} required autoComplete="name" aria-invalid={Boolean(validation.displayName)}/>
         </ProfileField>
-        <ProfileField label="監護人電郵" id="guardian-profile-email" error={validation.email}>
+        <ProfileField label={i18n.t("studentUi.form.guardianEmail")} id="guardian-profile-email" error={validation.email}>
           <FieldInput id="guardian-profile-email" type="email" value={draft.email} onChange={(event) => change('email', event.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(validation.email ?? validation.contact)}/>
         </ProfileField>
-        <ProfileField label="監護人電話" id="guardian-profile-phone" error={validation.phone}>
+        <ProfileField label={i18n.t("studentUi.form.guardianPhone")} id="guardian-profile-phone" error={validation.phone}>
           <FieldInput id="guardian-profile-phone" type="tel" value={draft.phone} onChange={(event) => change('phone', event.target.value)} autoComplete="tel" aria-invalid={Boolean(validation.phone ?? validation.contact)}/>
         </ProfileField>
       </div>
       {validation.contact ? <p role="alert" className="ui-muted text-red-700">{validation.contact}</p> : null}
       <ProfileFeedback state={submitState} onReload={onReload}/>
-      <EditorActions pending={submitState.kind === 'saving' || submitState.kind === 'success'} saveLabel="儲存監護人資料" onCancel={() => { attempt.current.complete(); onCancel(); }}/>
+      <EditorActions pending={submitState.kind === 'saving' || submitState.kind === 'success'} saveLabel={i18n.t("studentUi.profileEdit.saveGuardian")} onCancel={() => { attempt.current.complete(); onCancel(); }}/>
     </form>);
 }
 function ProfileField({ label, id, required, error, children }: {
@@ -161,27 +165,29 @@ function EditorActions({ pending, saveLabel, onCancel }: {
     readonly saveLabel: string;
     readonly onCancel: () => void;
 }) {
-    return <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2"><Button type="button" variant="secondary" className="ui-fit justify-center" onClick={onCancel} disabled={pending}>取消</Button><Button type="submit" variant="secondary" className="ui-fit justify-center min-w-36" disabled={pending} aria-busy={pending}><Icon name={pending ? 'clock' : 'check'} size={16}/><span aria-live="polite">{pending ? '儲存中…' : saveLabel}</span></Button></div>;
+  useTranslation();
+    return <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2"><Button type="button" variant="secondary" className="ui-fit justify-center" onClick={onCancel} disabled={pending}>{i18n.t("studentUi.form.cancel")}</Button><Button type="submit" variant="secondary" className="ui-fit justify-center min-w-36" disabled={pending} aria-busy={pending}><Icon name={pending ? 'clock' : 'check'} size={16}/><span aria-live="polite">{pending ? i18n.t("studentUi.form.saving") : saveLabel}</span></Button></div>;
 }
 function ProfileFeedback({ state, onReload }: {
     readonly state: SubmitState;
     readonly onReload: () => void;
 }) {
+  useTranslation();
     if (state.kind === 'idle' || state.kind === 'saving' || state.kind === 'success')
         return null;
     if (state.kind === 'stale')
-        return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>這筆資料已被更新。請重新載入最新資料後再編輯。<Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onReload}>重新載入最新資料</Button></span></div>;
+        return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{i18n.t("studentUi.profileEdit.stale")}<Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onReload}>{i18n.t("studentUi.reloadLatest")}</Button></span></div>;
     const message = state.kind === 'validation'
-        ? '部分資料未通過檢查，請修正後再儲存。'
+        ? i18n.t("studentUi.form.validation")
         : state.kind === 'conflict'
-            ? '這次儲存與先前操作衝突，請修改資料後再提交。'
+            ? i18n.t("studentUi.profileEdit.conflict")
             : state.kind === 'unauthenticated'
-                ? '工作階段已失效，請重新登入。'
+                ? i18n.t("studentUi.sessionExpiredRelogin")
                 : state.kind === 'denied'
-                    ? '你的帳號目前無法修改這筆資料。'
-                    : '資料服務暫時不可用，請稍後重試。';
+                    ? i18n.t("studentUi.profileEdit.forbidden")
+                    : i18n.t("studentUi.profileEdit.unavailable");
     const requestId = 'requestId' in state ? state.requestId : null;
-    return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{message}{requestId ? <small className="block mt-1">參考編號：{requestId}</small> : null}</span></div>;
+    return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{message}{requestId ? <small className="block mt-1">{i18n.t("studentUi.form.reference", { id: requestId })}</small> : null}</span></div>;
 }
 function profileFailureState(error: unknown): SubmitState {
     const failure = classifyProfileMaintenanceFailure(error);

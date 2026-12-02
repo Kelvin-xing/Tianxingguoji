@@ -1,5 +1,6 @@
 'use client'
 
+import i18n from "i18next";
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslation } from 'react-i18next'
@@ -19,27 +20,28 @@ interface CaseListItem {
   updatedAt: string
 }
 
-const caseStageLabels: Record<CaseStage, string> = {
-  signed: '已簽約',
-  background_collection: '背景資料收集',
-  school_selection_confirmed: '選校已確認',
-  application_in_progress: '申請處理中',
-  interview_preparation: '面試準備',
-  application_submitted: '已遞交申請',
-  awaiting_result: '等待結果',
-  offer_confirmed: 'Offer 已確認',
-  closed: '已結案',
-}
+const caseStageLabels = (): Record<CaseStage, string> => ({
+  signed: i18n.t("caseUi.stage.signed"),
+  background_collection: i18n.t("caseUi.stage.background_collection"),
+  school_selection_confirmed: i18n.t("caseUi.stage.school_selection_confirmed"),
+  application_in_progress: i18n.t("caseUi.stage.application_in_progress"),
+  interview_preparation: i18n.t("caseUi.stage.interview_preparation"),
+  application_submitted: i18n.t("caseUi.stage.application_submitted"),
+  awaiting_result: i18n.t("caseUi.stage.awaiting_result"),
+  offer_confirmed: i18n.t("caseUi.stage.offer_confirmed"),
+  closed: i18n.t("caseUi.stage.closed"),
+})
 
 type CaseStatusFilter = 'all' | 'active' | 'closed'
 
-const caseStatusLabels: Record<CaseStatusFilter, string> = {
-  all: '全部狀態',
-  active: '進行中',
-  closed: '已結案',
-}
+const caseStatusLabels = (): Record<CaseStatusFilter, string> => ({
+  all: i18n.t("caseUi.list.allStatuses"),
+  active: i18n.t("caseUi.status.active"),
+  closed: i18n.t("caseUi.stage.closed"),
+})
 
 export default function CasesPage() {
+  useTranslation();
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<CaseStatusFilter>('all')
   const [stage, setStage] = useState<CaseStage | 'all'>('all')
@@ -77,27 +79,27 @@ export default function CasesPage() {
   }), [caseRecords, search, stage, status])
 
   return <Page>
-    <PageHeader title="案件" description="管理學生、選校、任務與文件。"
-      action={<Link href="/cases/new" className="ui-button ui-primary">建立案件</Link>} />
-    <Card title="案件清單">
-      <p className="ui-muted">{loadState === 'ready' ? <>共 {caseRecords.length} 宗案件，使用篩選查看需要的資料。</> : '使用篩選查看需要的資料。'}</p>
+    <PageHeader title={i18n.t("caseUi.list.title")} description={i18n.t("caseUi.list.description")}
+      action={<Link href="/cases/new" className="ui-button ui-primary">{i18n.t("caseUi.list.create")}</Link>} />
+    <Card title={i18n.t("caseUi.list.card")}>
+      <p className="ui-muted">{loadState === 'ready' ? <>{i18n.t('caseUi.list.count', { count: caseRecords.length })}</> : i18n.t("caseUi.list.filterHint")}</p>
       <div className="ui-filters">
-        <Input type="search" label="搜尋案件" placeholder="搜尋案件或學生" value={search} onChange={event => setSearch(event.target.value)} />
-        <Select label="案件狀態" value={status} onChange={event => setStatus(event.target.value as CaseStatusFilter)}>
-          {Object.entries(caseStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <Input type="search" label={i18n.t("caseUi.list.search")} placeholder={i18n.t("caseUi.list.searchPlaceholder")} value={search} onChange={event => setSearch(event.target.value)} />
+        <Select label={i18n.t("caseUi.list.statusFilter")} value={status} onChange={event => setStatus(event.target.value as CaseStatusFilter)}>
+          {Object.entries(caseStatusLabels()).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </Select>
-        <Select label="案件階段" value={stage} onChange={event => setStage(event.target.value as CaseStage | 'all')}>
-          <option value="all">全部階段</option>
-          {Object.entries(caseStageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <Select label={i18n.t("caseUi.list.stageFilter")} value={stage} onChange={event => setStage(event.target.value as CaseStage | 'all')}>
+          <option value="all">{i18n.t("caseUi.list.allStages")}</option>
+          {Object.entries(caseStageLabels()).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </Select>
       </div>
-      {loadState === 'loading' && <Notice>正在載入案件 · 請稍候。</Notice>}
-      {loadState === 'error' && <Notice warning>案件服務暫時不可用 · 請稍後重試。<Button onClick={loadCases}>重新載入</Button></Notice>}
+      {loadState === 'loading' && <Notice>{i18n.t("caseUi.list.loading")}</Notice>}
+      {loadState === 'error' && <Notice warning>{i18n.t("caseUi.list.unavailable")}<Button onClick={loadCases}>{i18n.t("caseUi.list.reload")}</Button></Notice>}
       {loadState === 'ready' && <>
-        {filtered.length ? <Table headings={['學生', '案件', '階段', '更新時間']}>
+        {filtered.length ? <Table headings={[i18n.t("caseUi.list.studentColumn"), i18n.t("caseUi.list.title"), i18n.t("caseUi.list.stageColumn"), i18n.t("caseUi.list.updatedColumn")]}>
           {filtered.map(item => <CaseRow key={item.id} item={item} />)}
-        </Table> : <Empty title="找不到符合條件的案件。" />}
-        <footer className="ui-pagination">顯示 {filtered.length} / {caseRecords.length} 案件</footer>
+        </Table> : <Empty title={i18n.t("caseUi.list.empty")} />}
+        <footer className="ui-pagination">{i18n.t('caseUi.list.showing', { shown: filtered.length, total: caseRecords.length })}</footer>
       </>}
     </Card>
   </Page>
@@ -106,12 +108,12 @@ export default function CasesPage() {
 function CaseRow({ item }: { item: CaseListItem }) {
   const { t } = useTranslation()
   return <tr>
-    <td><div className="ui-name-links"><Link href={`/cases/${item.id}`} className="ui-link"><strong>{item.studentName || '未命名學生'}</strong></Link>
+    <td><div className="ui-name-links"><Link href={`/cases/${item.id}`} className="ui-link"><strong>{item.studentName || i18n.t("caseUi.list.unnamed")}</strong></Link>
       <Link href={`/students/${item.studentId}`} className="ui-subtle-link">{t('caseUi.viewStudent')}</Link></div>
-      <p className="ui-muted">{item.intakeYear} · {item.admissionType === 'entry' ? '首次入學' : item.admissionType === 's1_admission' ? 'S1 入學' : item.admissionType === 'transfer' ? '插班' : item.admissionType}</p>
+      <p className="ui-muted">{item.intakeYear} · {item.admissionType === 'entry' ? i18n.t("caseUi.admission.entry") : item.admissionType === 's1_admission' ? i18n.t("caseUi.admission.s1_admission") : item.admissionType === 'transfer' ? i18n.t("caseUi.admission.transfer") : item.admissionType}</p>
     </td>
     <td><Link href={`/cases/${item.id}`} className="ui-link">{item.caseNumber}</Link></td>
-    <td><Tag tone={item.stage === 'closed' ? 'neutral' : 'primary'}>{caseStageLabels[item.stage]}</Tag></td>
+    <td><Tag tone={item.stage === 'closed' ? 'neutral' : 'primary'}>{caseStageLabels()[item.stage]}</Tag></td>
     <td>{formatDate(item.updatedAt)}</td>
   </tr>
 }

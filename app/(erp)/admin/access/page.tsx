@@ -1,4 +1,6 @@
 'use client';
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { StateNotice, Page, Card, PageHeader, Button, ConfirmButton, Confirm, FieldInput, FieldSelect, Table, Tag, SystemData } from '@/components/ui/standard';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -31,6 +33,7 @@ interface UserDirectoryEntry {
 }
 const EDITABLE_ROLES: readonly Role[] = ['founder', 'admin', 'advisor', 'contractor'];
 export default function AccessPage() {
+  useTranslation();
     const [users, setUsers] = useState<readonly UserDirectoryEntry[]>([]);
     const [total, setTotal] = useState(0);
     const [selected, setSelected] = useState<UserDirectoryEntry | null>(null);
@@ -86,7 +89,7 @@ export default function AccessPage() {
             const receipt = await requestApi({ path: `/api/v1/auth/invites/${inviteId}/resend`, method: 'POST', idempotencyKey: key }, decodeInviteReceipt);
             resendKeys.current.delete(inviteId);
             setUncertainResends(current => current.filter(id => id !== inviteId));
-            setInviteMessage(receipt.delivery_status === 'sent' ? '邀請郵件已重新發送；先前的確認連結已失效。' : '重發操作已記錄，但尚未確認郵件投遞。若同事未收到郵件，可再次選擇重發邀請；舊連結將失效。');
+            setInviteMessage(receipt.delivery_status === 'sent' ? i18n.t("accessUi.users.resent") : i18n.t("accessUi.users.resendUnconfirmed"));
             loadUsers();
         }
         catch (error) {
@@ -95,10 +98,10 @@ export default function AccessPage() {
                 handleUsersError(error);
             }
             else if (error instanceof ApiClientError && error.code === 'CONFLICT')
-                setInviteMessage('此邀請已啟用、過期或失效，請重新載入。');
+                setInviteMessage(i18n.t("accessUi.users.inviteGone"));
             else {
                 setUncertainResends(current => [...new Set([...current, inviteId])]);
-                setInviteMessage('暫時無法確認重發結果。請使用「確認重發結果」查詢原操作，不會重複發送郵件。');
+                setInviteMessage(i18n.t("accessUi.users.resendUnknown"));
             }
         }
         finally {
@@ -106,40 +109,40 @@ export default function AccessPage() {
         }
     }
     return (<Page>
-      <PageHeader title="身份與權限" description="查看使用者，維護員工資料與目前基礎角色。" action={canInviteUsers ? <Button variant="primary" onClick={() => setInviteOpen(true)}>邀請使用者</Button> : undefined}/>
+      <PageHeader title={i18n.t("accessUi.users.title")} description={i18n.t("accessUi.users.description")} action={canInviteUsers ? <Button variant="primary" onClick={() => setInviteOpen(true)}>{i18n.t("accessUi.users.invite")}</Button> : undefined}/>
 
-      {canInviteUsers && <Card><h3 className="ui-card-title">員工等級與業務分類</h3><p className="ui-muted mt-2">設定創始人、L1、L2、L3，以及 L2 可負責的國際學校或本地學校業務。</p><div className="ui-actions"><Link className="ui-button ui-secondary" href="/admin/access/levels">管理員工等級</Link></div></Card>}
+      {canInviteUsers && <Card><h3 className="ui-card-title">{i18n.t("accessUi.users.levelsTitle")}</h3><p className="ui-muted mt-2">{i18n.t("accessUi.users.levelsDetail")}</p><div className="ui-actions"><Link className="ui-button ui-secondary" href="/admin/access/levels">{i18n.t("accessUi.users.manageLevels")}</Link></div></Card>}
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="ui-card-title">使用者列表</h3>
-            <p className="ui-muted">{invitationModel === 'trial' ? '只有創始人可以邀請同事及管理員工等級。' : 'Founder 和 Admin 可以管理歷史使用者角色。'}</p>
+            <h3 className="ui-card-title">{i18n.t("accessUi.users.list")}</h3>
+            <p className="ui-muted">{invitationModel === 'trial' ? i18n.t("accessUi.users.founderOnly") : i18n.t("accessUi.users.legacyRoles")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
 
-            <Button type="button" variant="secondary" onClick={loadUsers} disabled={state === 'loading'}><Icon name="rotate-ccw" size={15}/>重新載入</Button>
+            <Button type="button" variant="secondary" onClick={loadUsers} disabled={state === 'loading'}><Icon name="rotate-ccw" size={15}/>{i18n.t("accessUi.reload")}</Button>
           </div>
         </div>
         {inviteMessage && <div className="mb-4 form-help" role="status">{inviteMessage}</div>}
-        {state === 'loading' && <StateNotice title="正在載入使用者" detail="請稍候。"/>}
-        {state === 'denied' && <StateNotice warning title="無法查看使用者" detail="目前帳號沒有管理使用者的權限。"/>}
-        {state === 'unavailable' && <StateNotice warning title="使用者服務暫時不可用" detail="請稍後重試。" onRetry={loadUsers}/>}
-        {state === 'error' && <StateNotice warning title="使用者讀取失敗" detail="請保留目前頁面後重試。" onRetry={loadUsers}/>}
-        {state === 'empty' && <div className="empty-state">目前組織沒有可顯示的使用者。</div>}
+        {state === 'loading' && <StateNotice title={i18n.t("accessUi.users.loading")} detail={i18n.t("accessUi.users.wait")}/>}
+        {state === 'denied' && <StateNotice warning title={i18n.t("accessUi.users.denied")} detail={i18n.t("accessUi.users.deniedDetail")}/>}
+        {state === 'unavailable' && <StateNotice warning title={i18n.t("accessUi.users.unavailable")} detail={i18n.t("accessUi.users.retryLater")} onRetry={loadUsers}/>}
+        {state === 'error' && <StateNotice warning title={i18n.t("accessUi.users.loadFailed")} detail={i18n.t("accessUi.users.retryDetail")} onRetry={loadUsers}/>}
+        {state === 'empty' && <div className="empty-state">{i18n.t("accessUi.users.empty")}</div>}
         {state === 'ready' && <UserTable uncertainResends={uncertainResends} users={users} total={total} onEdit={setSelected} canInviteUsers={canInviteUsers} resendingInviteId={resendingInviteId} onResend={(inviteId) => void resendInvite(inviteId)}/>}
       </Card>
 
       <Card>
-        <h3 className="ui-card-title">{invitationModel === 'trial' ? '等級規則' : '角色規則'}</h3>
+        <h3 className="ui-card-title">{invitationModel === 'trial' ? i18n.t("accessUi.users.levelRules") : i18n.t("accessUi.users.roleRules")}</h3>
         <div className="mt-3 grid gap-3 md:grid-cols-2 text-sm">
-          {invitationModel === 'trial' ? <><p>創始人管理全部業務及員工；L1 管理業務，不能管理員工。</p><p>L2 負責已授權業務分類；L3 只處理指派任務。員工類型不限制等級。</p></> : <><p><strong>正式員工</strong><br />可擔任 Founder、Admin、Advisor。</p>
-          <p><strong>兼職</strong><br />Contractor 必須單獨存在；Admin 不受員工類型限制。</p></>}
+          {invitationModel === 'trial' ? <><p>{i18n.t("accessUi.users.ruleFounder")}</p><p>{i18n.t("accessUi.users.ruleL2")}</p></> : <><p><strong>{i18n.t("accessUi.employment.FULL_TIME")}</strong><br />{i18n.t("accessUi.users.ruleFullTime")}</p>
+          <p><strong>{i18n.t("accessUi.employment.PART_TIME")}</strong><br />{i18n.t("accessUi.users.rulePartTime")}</p></>}
         </div>
       </Card>
 
       {selected && selected.trial_level === null && <MemberEditor user={selected} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); loadUsers(); }}/>}
-      {inviteOpen && <InviteUserEditor model={invitationModel} onClose={() => setInviteOpen(false)} onSaved={(status) => { setInviteOpen(false); setInviteMessage(status === 'sent' ? '邀請郵件已發送。' : '邀請已建立，但尚未確認郵件投遞。若同事未收到郵件，可在列表重發邀請；舊連結將失效。'); loadUsers(); }}/>}
+      {inviteOpen && <InviteUserEditor model={invitationModel} onClose={() => setInviteOpen(false)} onSaved={(status) => { setInviteOpen(false); setInviteMessage(status === 'sent' ? i18n.t("accessUi.users.invited") : i18n.t("accessUi.users.inviteUnconfirmed")); loadUsers(); }}/>}
     </Page>);
 }
 function InviteUserEditor({ model, onClose, onSaved }: {
@@ -147,6 +150,7 @@ function InviteUserEditor({ model, onClose, onSaved }: {
     readonly onClose: () => void;
     readonly onSaved: (status: 'sent' | 'unconfirmed') => void;
 }) {
+  useTranslation();
     const [email, setEmail] = useState('');
     const [displayName, setDisplayName] = useState('');
     const [role, setRole] = useState<Role>(model === 'trial' ? 'l3' : 'advisor');
@@ -165,7 +169,7 @@ function InviteUserEditor({ model, onClose, onSaved }: {
         if (saving || denied)
             return;
         if (invalid && !operation.current) {
-            setMessage('請檢查電郵、員工類型和角色組合。');
+            setMessage(i18n.t("accessUi.users.inviteValidation"));
             return;
         }
         setSaving(true);
@@ -188,25 +192,25 @@ function InviteUserEditor({ model, onClose, onSaved }: {
                 setEmail('');
                 setDisplayName('');
                 setCategories([]);
-                setMessage('目前帳號無法邀請同事，請關閉視窗並重新登入。');
+                setMessage(i18n.t("accessUi.users.inviteDenied"));
             }
             else if (error instanceof ApiClientError && ['CONFLICT', 'VALIDATION_FAILED', 'INVALID_REQUEST'].includes(error.code)) {
                 operation.current = null;
                 setUncertain(false);
-                setMessage(error.code === 'CONFLICT' ? '此電郵已存在邀請或帳戶，或操作內容有衝突。請重新載入列表。' : '請檢查邀請資料。');
+                setMessage(error.code === 'CONFLICT' ? i18n.t("accessUi.users.inviteConflict") : i18n.t("accessUi.users.inviteCheck"));
             }
             else {
                 setUncertain(true);
-                setMessage('暫時無法確認結果。請確認原邀請結果，不會重複建立帳戶或發送郵件。');
+                setMessage(i18n.t("accessUi.users.inviteUnknown"));
             }
         }
         finally {
             setSaving(false);
         }
     }
-    return <Confirm title="邀請使用者" onCancel={onClose} onConfirm={() => void save()} cancelDisabled={saving} confirmDisabled={saving || denied || (!uncertain && invalid)} confirmLabel={saving ? '處理中' : uncertain ? '確認邀請結果' : '發送邀請'}>
-    <p>對方會收到一次性確認連結，再設定密碼和暱稱。</p>
-      <fieldset disabled={saving || uncertain || denied} className="mt-5 space-y-4"><label className="block"><span className="text-sm font-medium">公司電郵</span><FieldInput className="mt-2 w-full" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label className="block"><span className="text-sm font-medium">暱稱（可稍後由對方設定）</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => setDisplayName(event.target.value)}/></label><label className="block"><span className="text-sm font-medium">{model === 'trial' ? '員工等級' : '角色'}</span><FieldSelect aria-label={model === 'trial' ? '員工等級' : '角色'} className="mt-2 w-full" value={role} onChange={(event) => { setRole(event.target.value as Role); setCategories([]); }}>{(model === 'trial' ? ['founder', 'l1', 'l2', 'l3'] as const : EDITABLE_ROLES).map((item) => <option key={item} value={item}>{roleLabel(item)}</option>)}</FieldSelect></label>{model === 'trial' && role === 'l2' && <fieldset><legend className="text-sm font-medium">業務分類</legend><div className="mt-2 grid gap-2">{(['international_school', 'local_school'] as const).map(category => <label key={category} className="ui-choice-card"><FieldInput type="checkbox" checked={categories.includes(category)} onChange={() => setCategories(current => current.includes(category) ? current.filter(item => item !== category) : [...current, category])}/><span>{category === 'international_school' ? '國際學校' : '本地學校'}</span></label>)}</div><p className="form-help mt-2">可選多項；未選分類時，L2 無法查看任何案件。</p></fieldset>}<fieldset><legend className="text-sm font-medium">員工類型</legend><div className="mt-2 grid grid-cols-2 gap-2">{(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="invite-employment-type" checked={employmentType === value} onChange={() => setEmploymentType(value)}/><span><strong>{value === 'FULL_TIME' ? '正式員工' : '兼職'}</strong></span></label>)}</div></fieldset>{message && <div className="form-error" role="alert"><Icon name="shield" size={15}/><span>{message}</span></div>}</fieldset>
+    return <Confirm title={i18n.t("accessUi.users.invite")} onCancel={onClose} onConfirm={() => void save()} cancelDisabled={saving} confirmDisabled={saving || denied || (!uncertain && invalid)} confirmLabel={saving ? i18n.t("accessUi.users.processing") : uncertain ? i18n.t("accessUi.users.checkInvite") : i18n.t("accessUi.users.sendInvite")}>
+    <p>{i18n.t("accessUi.users.inviteHint")}</p>
+      <fieldset disabled={saving || uncertain || denied} className="mt-5 space-y-4"><label className="block"><span className="text-sm font-medium">{i18n.t("accessUi.users.email")}</span><FieldInput className="mt-2 w-full" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label className="block"><span className="text-sm font-medium">{i18n.t("accessUi.users.nicknameOptional")}</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => setDisplayName(event.target.value)}/></label><label className="block"><span className="text-sm font-medium">{model === 'trial' ? i18n.t("accessUi.users.level") : i18n.t("accessUi.users.role")}</span><FieldSelect aria-label={model === 'trial' ? i18n.t("accessUi.users.level") : i18n.t("accessUi.users.role")} className="mt-2 w-full" value={role} onChange={(event) => { setRole(event.target.value as Role); setCategories([]); }}>{(model === 'trial' ? ['founder', 'l1', 'l2', 'l3'] as const : EDITABLE_ROLES).map((item) => <option key={item} value={item}>{roleLabel(item)}</option>)}</FieldSelect></label>{model === 'trial' && role === 'l2' && <fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.categories")}</legend><div className="mt-2 grid gap-2">{(['international_school', 'local_school'] as const).map(category => <label key={category} className="ui-choice-card"><FieldInput type="checkbox" checked={categories.includes(category)} onChange={() => setCategories(current => current.includes(category) ? current.filter(item => item !== category) : [...current, category])}/><span>{category === 'international_school' ? i18n.t("accessUi.category.international_school") : i18n.t("accessUi.category.local_school")}</span></label>)}</div><p className="form-help mt-2">{i18n.t("accessUi.users.categoriesHint")}</p></fieldset>}<fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.employment")}</legend><div className="mt-2 grid grid-cols-2 gap-2">{(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="invite-employment-type" checked={employmentType === value} onChange={() => setEmploymentType(value)}/><span><strong>{value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : i18n.t("accessUi.employment.PART_TIME")}</strong></span></label>)}</div></fieldset>{message && <div className="form-error" role="alert"><Icon name="shield" size={15}/><span>{message}</span></div>}</fieldset>
   </Confirm>;
 }
 function UserTable({ uncertainResends, users, total, onEdit, canInviteUsers, resendingInviteId, onResend }: {
@@ -218,19 +222,20 @@ function UserTable({ uncertainResends, users, total, onEdit, canInviteUsers, res
     readonly resendingInviteId: string | null;
     readonly onResend: (inviteId: string) => void;
 }) {
+  useTranslation();
     return (<div className="min-w-0">
 
-      <Table headings={["使用者", "狀態", "員工類型", "目前角色", "更新", "操作"]}>
+      <Table headings={[i18n.t("accessUi.member.userColumn"), i18n.t("accessUi.users.status"), i18n.t("accessUi.users.employment"), i18n.t("accessUi.users.currentRoles"), i18n.t("accessUi.users.updated"), i18n.t("accessUi.member.actionsColumn")]}>
             {users.map((user) => (<tr key={user.user_id} className="data-row">
-                <td><div className="font-semibold">{user.display_name ?? '未設定暱稱'}</div><div className="ui-muted">{user.email}</div></td>
+                <td><div className="font-semibold">{user.display_name ?? i18n.t("accessUi.users.noNickname")}</div><div className="ui-muted">{user.email}</div></td>
                 <td><StatusPill value={user.user_status}/></td>
                 <td className="ui-muted">{employmentLabel(user.employment_type)}</td>
-                <td><div className="flex flex-wrap gap-1">{user.roles.length > 0 ? user.roles.map((role) => <RolePill key={role.role} role={role.role}/>) : <span className="ui-muted">未分配角色</span>}</div></td>
+                <td><div className="flex flex-wrap gap-1">{user.roles.length > 0 ? user.roles.map((role) => <RolePill key={role.role} role={role.role}/>) : <span className="ui-muted">{i18n.t("accessUi.users.noRoles")}</span>}</div></td>
                 <td className="ui-muted">{formatDate(user.updated_at)}</td>
-        <td><div className="flex items-center justify-end gap-2">{canInviteUsers && user.pending_invite_id ? <ConfirmButton confirmation="重發邀請" confirmationDetail={<p>{user.display_name || user.email} · {user.email}</p>} type="button" variant="secondary" onClick={() => onResend(user.pending_invite_id!)} disabled={resendingInviteId === user.pending_invite_id}><Icon name="mail" size={15}/>{resendingInviteId === user.pending_invite_id ? '發送中' : uncertainResends.includes(user.pending_invite_id!) ? '確認重發結果' : '重發邀請'}</ConfirmButton> : null}<Button type="button" variant="text" title="編輯員工資料與角色" aria-label={`編輯 ${user.display_name ?? user.email}`} disabled={user.trial_level !== null} onClick={() => onEdit(user)}><Icon name="settings" size={16}/></Button></div></td>
+        <td><div className="flex items-center justify-end gap-2">{canInviteUsers && user.pending_invite_id ? <ConfirmButton confirmation={i18n.t("accessUi.users.resend")} confirmationDetail={<p>{user.display_name || user.email} · {user.email}</p>} type="button" variant="secondary" onClick={() => onResend(user.pending_invite_id!)} disabled={resendingInviteId === user.pending_invite_id}><Icon name="mail" size={15}/>{resendingInviteId === user.pending_invite_id ? i18n.t("accessUi.users.sending") : uncertainResends.includes(user.pending_invite_id!) ? i18n.t("accessUi.users.checkResend") : i18n.t("accessUi.users.resend")}</ConfirmButton> : null}<Button type="button" variant="text" title={i18n.t("accessUi.users.editTitle")} aria-label={i18n.t('accessUi.users.editNamed', { name: user.display_name ?? user.email })} disabled={user.trial_level !== null} onClick={() => onEdit(user)}><Icon name="settings" size={16}/></Button></div></td>
               </tr>))}
       </Table>
-      <p className="ui-muted">共 {total} 位使用者</p>
+      <p className="ui-muted">{i18n.t('accessUi.users.total', { count: total })}</p>
     </div>);
 }
 function MemberEditor({ user, onClose, onSaved }: {
@@ -238,6 +243,7 @@ function MemberEditor({ user, onClose, onSaved }: {
     readonly onClose: () => void;
     readonly onSaved: () => void;
 }) {
+  useTranslation();
     const [displayName, setDisplayName] = useState(user.display_name ?? '');
     const [employmentType, setEmploymentType] = useState<EmploymentType>(() => user.employment_type ?? inferredEmploymentType(user.roles.map((item) => item.role)));
     const [roles, setRoles] = useState<readonly Role[]>(() => user.roles.map((item) => item.role));
@@ -266,28 +272,28 @@ function MemberEditor({ user, onClose, onSaved }: {
         }
         catch (error) {
             if (error instanceof ApiClientError && error.code === 'STALE_VERSION')
-                setMessage('資料已被其他操作更新，請關閉後重新載入。');
+                setMessage(i18n.t("accessUi.users.editStale"));
             else if (error instanceof ApiClientError && error.code === 'CONFLICT')
-                setMessage('無法儲存。請保留至少一位 Founder，並檢查員工類型與角色組合。');
+                setMessage(i18n.t("accessUi.users.editConflict"));
             else if (error instanceof ApiClientError && error.code === 'FORBIDDEN')
-                setMessage('目前帳號沒有管理角色的權限。');
+                setMessage(i18n.t("accessUi.users.editDenied"));
             else
-                setMessage('儲存失敗，請稍後重試。');
+                setMessage(i18n.t("accessUi.users.editFailed"));
         }
         finally {
             setSaving(false);
         }
     }
-    return <Confirm title={user.display_name ?? user.email} onCancel={onClose} onConfirm={() => void save()} cancelDisabled={saving} confirmDisabled={saving || validation !== null} confirmLabel={saving ? '儲存中' : '儲存變更'}>
+    return <Confirm title={user.display_name ?? user.email} onCancel={onClose} onConfirm={() => void save()} cancelDisabled={saving} confirmDisabled={saving || validation !== null} confirmLabel={saving ? i18n.t("accessUi.users.saving") : i18n.t("accessUi.users.saveChanges")}>
     <p className="ui-muted">{user.email}</p>
         <div className="mt-5 space-y-5">
-          <label className="block"><span className="text-sm font-medium">暱稱</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => { setDisplayName(event.target.value); setMessage(null); }}/></label>
+          <label className="block"><span className="text-sm font-medium">{i18n.t("accessUi.users.nickname")}</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => { setDisplayName(event.target.value); setMessage(null); }}/></label>
 
-          <fieldset><legend className="text-sm font-medium">員工類型</legend><div className="mt-2 grid grid-cols-2 gap-2">
-            {(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="employment-type" checked={employmentType === value} onChange={() => { setEmploymentType(value); setMessage(null); }}/><span><strong>{value === 'FULL_TIME' ? '正式員工' : '兼職'}</strong></span></label>)}
+          <fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.employment")}</legend><div className="mt-2 grid grid-cols-2 gap-2">
+            {(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="employment-type" checked={employmentType === value} onChange={() => { setEmploymentType(value); setMessage(null); }}/><span><strong>{value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : i18n.t("accessUi.employment.PART_TIME")}</strong></span></label>)}
           </div></fieldset>
 
-          <fieldset><legend className="text-sm font-medium">目前角色</legend><div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.currentRoles")}</legend><div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {EDITABLE_ROLES.map((role) => <label key={role} className={`ui-choice-card min-w-0 ${roles.includes(role) ? 'selected' : ''}`}><FieldInput type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={roles.includes(role)} onChange={() => toggleRole(role)}/><span className="min-w-0"><strong className="break-words">{roleLabel(role)}</strong></span></label>)}
           </div></fieldset>
 
@@ -299,7 +305,7 @@ function MemberEditor({ user, onClose, onSaved }: {
 }
 function StatusPill({ value }: {
     readonly value: UserStatus | MembershipStatus;
-}) { const label = value === 'active' ? '啟用' : value === 'invited' ? '已邀請' : '已停用'; return <Tag tone={value === 'active' ? 'primary' : 'warning'}>{label}</Tag>; }
+}) { const label = value === 'active' ? i18n.t("accessUi.status.active") : value === 'invited' ? i18n.t("accessUi.status.invited") : i18n.t("accessUi.member.disabled"); return <Tag tone={value === 'active' ? 'primary' : 'warning'}>{label}</Tag>; }
 function RolePill({ role }: {
     readonly role: Role;
 }) { return <Tag tone="primary">{roleLabel(role)}</Tag>; }
@@ -308,18 +314,18 @@ function roleLabel(role: Role): string {
         return role.toUpperCase();
     return role === 'founder' ? 'Founder' : role === 'admin' ? 'Admin' : role === 'advisor' ? 'Advisor' : 'Contractor';
 }
-function employmentLabel(value: EmploymentType | null): string { return value === 'FULL_TIME' ? '正式員工' : value === 'PART_TIME' ? '兼職' : '未設定'; }
+function employmentLabel(value: EmploymentType | null): string { return value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : value === 'PART_TIME' ? i18n.t("accessUi.employment.PART_TIME") : i18n.t("accessUi.employment.unset"); }
 function inferredEmploymentType(roles: readonly Role[]): EmploymentType { return roles.includes('contractor') ? 'PART_TIME' : 'FULL_TIME'; }
 function formatDate(value: string): string { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('zh-HK'); }
 function validateMemberSelection(displayName: string, employmentType: EmploymentType, roles: readonly Role[]): string | null {
     if (displayName.trim().length < 1)
-        return '請輸入暱稱。';
+        return i18n.t("accessUi.users.nicknameRequired");
     if (roles.includes('contractor') && roles.length > 1)
-        return 'Contractor 必須是唯一角色。';
+        return i18n.t("accessUi.users.contractorAlone");
     if (employmentType === 'FULL_TIME' && roles.includes('contractor'))
-        return '正式員工不能分配 Contractor。';
+        return i18n.t("accessUi.users.fullTimeNoContractor");
     if (employmentType === 'PART_TIME' && (roles.includes('founder') || roles.includes('advisor')))
-        return '兼職不能分配 Founder 或 Advisor。';
+        return i18n.t("accessUi.users.partTimeLimits");
     return null;
 }
 function decodeUserDirectory(value: unknown): {

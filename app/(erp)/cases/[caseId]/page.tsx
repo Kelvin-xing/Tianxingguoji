@@ -11,7 +11,7 @@ import { CaseStageTimeline } from '@/components/cases/CaseStageTimeline'
 import { CaseReferralSourcePanel } from '@/components/cases/CaseReferralSourcePanel'
 import { CaseWorkflowProvider } from '@/components/cases/CaseWorkflowContext'
 import { CaseTasksPanel } from '@/components/tasks/CaseTasksPanel'
-import { Card, DataList } from '@/components/ui/standard'
+import { Card, DataList, TranslatedText } from '@/components/ui/standard'
 import {
   AssessmentServiceError,
   CaseWorkspaceError,
@@ -48,12 +48,12 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ cas
 
   return (
     <CaseSystemDataProvider>
-      <Link href="/cases" className="ui-link">案件</Link>
+      <Link href="/cases" className="ui-link"><TranslatedText translationKey="caseUi.list.title" /></Link>
       <CaseHeader record={record} />
       <CasePageTabs caseId={caseId} />
       <div className="ui-actions">
-        <Link href={`/students/${record.studentId}`} className="ui-button ui-secondary">查看學生</Link>
-        {canOpenPortalAccess && <Link href={`/cases/${caseId}/access`} className="ui-button ui-secondary">家長入口</Link>}
+        <Link href={`/students/${record.studentId}`} className="ui-button ui-secondary"><TranslatedText translationKey="caseUi.viewStudent" /></Link>
+        {canOpenPortalAccess && <Link href={`/cases/${caseId}/access`} className="ui-button ui-secondary"><TranslatedText translationKey="caseUi.portalAccess" /></Link>}
       </div>
 
       <CaseStageTimeline caseId={caseId} stage={record.stage} primaryOwnerLabel={record.primaryBindingLabel} />
@@ -90,12 +90,12 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ cas
       </div>
       <aside className="ui-stack">
       <div className="ui-stack">
-        <Card title="評估設定">
+        <Card title={<TranslatedText translationKey="caseUi.assessmentSettings" />}>
 
           <DataList items={[
 
-            { label: '狀態', value: assessmentStatusLabel(assessment.status) },
-          ].filter(item => item.value !== '')} />
+            { label: <TranslatedText translationKey="caseUi.statusLabel" />, value: assessmentStatusLabel(assessment.status) },
+          ]} />
         </Card>
       </div>
       <CaseReferralSourcePanel caseId={caseId} />
@@ -105,10 +105,8 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ cas
   )
 }
 
-function assessmentStatusLabel(value: AssessmentView['status']): string {
-  if (value === 'draft') return '草稿，待補資料'
-  if (value === 'background_complete') return '背景資料已完成'
-  return '可進入選校'
+function assessmentStatusLabel(value: AssessmentView['status']) {
+  return <TranslatedText translationKey={value === 'draft' ? 'caseUi.assessmentStatus.draft' : value === 'background_complete' ? 'caseUi.assessmentStatus.background_complete' : 'caseUi.assessmentStatus.selection_ready'} />
 }
 
 function serializeAssessmentView(view: AssessmentView): AssessmentEditorView {

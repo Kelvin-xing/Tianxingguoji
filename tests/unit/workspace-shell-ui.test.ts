@@ -32,7 +32,8 @@ test("notification and account controls expose bounded real actions", async () =
   const sourceText = await source("components/layout/TopBar.tsx");
 
   assert.match(sourceText, /href="\/notifications"/);
-  assert.match(sourceText, /aria-label="通知"/);
+  assert.match(sourceText, /aria-label=\{t\('layout\.notifications'\)\}/);
+  assert.equal(JSON.parse(await readFile(new URL("../../i18n/zh-TW.json", import.meta.url), "utf8")).layout.notifications, "通知");
   assert.match(sourceText, /unreadCount\(\)/);
   assert.match(sourceText, /href="\/profile"/);
   assert.match(sourceText, /nicknameInitial\(effectiveAuth\.nickname\)/);

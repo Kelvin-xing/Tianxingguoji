@@ -1,4 +1,6 @@
 'use client';
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { PageHeader, Tag, FieldSelect, Button, Card } from '@/components/ui/standard';
 import Link from 'next/link';
 import { DeletionDecisionControl } from './DeletionDecisionControl';
@@ -20,6 +22,7 @@ type QueueState = {
     readonly kind: 'unavailable';
 };
 export function DeletionRequestsQueue() {
+  useTranslation();
     const [busy, setBusy] = useState(false);
     const [reviewing, setReviewing] = useState<string | null>(null);
     const [notice, setNotice] = useState('');
@@ -49,57 +52,58 @@ export function DeletionRequestsQueue() {
         return () => controller.abort();
     }, [filter, reloadToken]);
     if (state.kind === 'loading')
-        return <QueueMessage icon="clock" title="正在載入待刪除審查" detail="請稍候。" busy/>;
+        return <QueueMessage icon="clock" title={i18n.t("deletionUi.loading")} detail={i18n.t("deletionUi.wait")} busy/>;
     if (state.kind === 'unauthenticated')
-        return <QueueMessage icon="lock" title="工作階段已失效" detail="請重新登入後再查看待刪除審查。" href="/login" action="重新登入"/>;
+        return <QueueMessage icon="lock" title={i18n.t("deletionUi.sessionExpired")} detail={i18n.t("deletionUi.sessionExpiredDetail")} href="/login" action={i18n.t("deletionUi.relogin")}/>;
     if (state.kind === 'denied')
-        return <QueueMessage icon="shield" title="無法查看待刪除審查" detail="你的帳號目前沒有查看這個清單的權限。" href="/students" action="返回學生名單"/>;
+        return <QueueMessage icon="shield" title={i18n.t("deletionUi.denied")} detail={i18n.t("deletionUi.deniedDetail")} href="/students" action={i18n.t("deletionUi.backToStudents")}/>;
     if (state.kind === 'unavailable')
-        return <QueueMessage icon="x" title="待刪除審查服務暫時不可用" detail="請稍後重試。" onRetry={() => { setState({ kind: 'loading' }); setReloadToken((value) => value + 1); }}/>;
+        return <QueueMessage icon="x" title={i18n.t("deletionUi.unavailable")} detail={i18n.t("deletionUi.retryLater")} onRetry={() => { setState({ kind: 'loading' }); setReloadToken((value) => value + 1); }}/>;
     return (<div className="ui-page ui-standard">
-      <PageHeader title="待刪除審查" description="審查學生與監護人的刪除申請。批准後不再顯示於業務頁面，歷史仍保留。"/>
+      <PageHeader title={i18n.t("deletionUi.title")} description={i18n.t("deletionUi.description")}/>
 
       {notice ? <p role="status" className="ui-notice">{notice}</p> : null}
       <Card className="" aria-labelledby="deletion-request-queue-heading">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5">
           <div>
-            <h3 id="deletion-request-queue-heading" className="ui-card-title">審查清單</h3>
-            <p className="ui-muted">請核對資料與申請時間，再選擇批准或駁回。</p>
+            <h3 id="deletion-request-queue-heading" className="ui-card-title">{i18n.t("deletionUi.list")}</h3>
+            <p className="ui-muted">{i18n.t("deletionUi.listHint")}</p>
           </div>
           <label className="ui-field sm:w-52" htmlFor="deletion-request-filter">
-            <span>資料類型</span>
+            <span>{i18n.t("deletionUi.entityType")}</span>
             <FieldSelect disabled={busy || reviewing !== null} id="deletion-request-filter" value={filter} onChange={(event) => { setState({ kind: 'loading' }); setFilter(event.target.value as QueueFilter); }}>
-              <option value="all">全部</option>
-              <option value="student">學生</option>
-              <option value="guardian">監護人</option>
+              <option value="all">{i18n.t("deletionUi.all")}</option>
+              <option value="student">{i18n.t("deletionUi.student")}</option>
+              <option value="guardian">{i18n.t("deletionUi.guardian")}</option>
             </FieldSelect>
           </label>
         </div>
 
         {state.items.length === 0
-            ? <div className="ui-empty"><Icon name="check-circle" size={20}/><strong>目前沒有待刪除審查</strong><span>可切換資料類型查看其他清單。</span></div>
-            : <div className="divide-y" style={{ borderColor: 'var(--border)' }}>{state.items.map((item) => <DeletionRequestRow key={`${item.entity_type}:${item.entity_id}`} item={item} busy={busy || (reviewing !== null && reviewing !== item.request_id)} onBusy={setBusy} onReviewing={value => setReviewing(value ? item.request_id : null)} onCompleted={() => { setReviewing(null); setNotice('審查決定已保存。'); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }} onDenied={unauthenticated => { setNotice(''); setState({ kind: unauthenticated ? 'unauthenticated' : 'denied' }); }} onReload={() => { setReviewing(null); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }}/>)}</div>}
-        <div className="pt-4 text-xs" style={{ color: 'var(--text-muted)' }} aria-live="polite">共 {state.items.length} 筆</div>
+            ? <div className="ui-empty"><Icon name="check-circle" size={20}/><strong>{i18n.t("deletionUi.empty")}</strong><span>{i18n.t("deletionUi.emptyDetail")}</span></div>
+            : <div className="divide-y" style={{ borderColor: 'var(--border)' }}>{state.items.map((item) => <DeletionRequestRow key={`${item.entity_type}:${item.entity_id}`} item={item} busy={busy || (reviewing !== null && reviewing !== item.request_id)} onBusy={setBusy} onReviewing={value => setReviewing(value ? item.request_id : null)} onCompleted={() => { setReviewing(null); setNotice(i18n.t("deletionUi.saved")); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }} onDenied={unauthenticated => { setNotice(''); setState({ kind: unauthenticated ? 'unauthenticated' : 'denied' }); }} onReload={() => { setReviewing(null); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }}/>)}</div>}
+        <div className="pt-4 text-xs" style={{ color: 'var(--text-muted)' }} aria-live="polite">{i18n.t("deletionUi.total", { count: state.items.length })}</div>
       </Card>
     </div>);
 }
 function DeletionRequestRow({ item, ...controls }: Parameters<typeof DeletionDecisionControl>[0]) {
+  useTranslation();
     const detailHref = item.entity_type === 'student' ? `/students/${item.entity_id}` : null;
     return (<article className="py-4 first:pt-0 last:pb-0 flex flex-col md:flex-row md:items-center gap-4">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Tag tone="warning">{item.entity_type === 'student' ? '學生' : '監護人'}</Tag>
-          <Tag tone="warning">{item.status === 'pending_delete' ? '待刪除審查' : '狀態不可用'}</Tag>
+          <Tag tone="warning">{item.entity_type === 'student' ? i18n.t("deletionUi.student") : i18n.t("deletionUi.guardian")}</Tag>
+          <Tag tone="warning">{item.status === 'pending_delete' ? i18n.t("deletionUi.title") : i18n.t("deletionUi.statusUnavailable")}</Tag>
 
         </div>
         <h4 className="mt-2 text-sm font-semibold break-words" style={{ color: 'var(--text-primary)' }}>{item.display_label}</h4>
         <dl className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
 
-          <div><dt className="font-medium">申請時間</dt><dd>{formatDateTime(item.deletion_requested_at)}</dd></div>
+          <div><dt className="font-medium">{i18n.t("deletionUi.requestedAt")}</dt><dd>{formatDateTime(item.deletion_requested_at)}</dd></div>
         </dl>
       </div>
       <DeletionDecisionControl item={item} {...controls}/>
-      {detailHref ? <Link href={detailHref} className="ui-button ui-secondary justify-center shrink-0">查看學生資料<Icon name="chevron-right" size={15}/></Link> : null}
+      {detailHref ? <Link href={detailHref} className="ui-button ui-secondary justify-center shrink-0">{i18n.t("deletionUi.viewStudent")}<Icon name="chevron-right" size={15}/></Link> : null}
     </article>);
 }
 function QueueMessage({ icon, title, detail, busy, href, action, onRetry }: {
@@ -111,12 +115,13 @@ function QueueMessage({ icon, title, detail, busy, href, action, onRetry }: {
     readonly action?: string;
     readonly onRetry?: () => void;
 }) {
-    return <div className="ui-page ui-standard"><Card className="" aria-busy={busy}><div className="ui-empty"><Icon name={icon} size={20}/><strong>{title}</strong><span>{detail}</span>{href && action ? <Link href={href} className="ui-button ui-primary mt-3">{action}</Link> : null}{onRetry ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onRetry}>重新載入</Button> : null}</div></Card></div>;
+  useTranslation();
+    return <div className="ui-page ui-standard"><Card className="" aria-busy={busy}><div className="ui-empty"><Icon name={icon} size={20}/><strong>{title}</strong><span>{detail}</span>{href && action ? <Link href={href} className="ui-button ui-primary mt-3">{action}</Link> : null}{onRetry ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onRetry}>{i18n.t("deletionUi.reload")}</Button> : null}</div></Card></div>;
 }
 function hasCapability(capabilities: readonly unknown[], expected: string): boolean {
     return capabilities.some((capability) => String(capability) === expected);
 }
 function formatDateTime(value: string): string {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '不可用' : date.toLocaleString('zh-HK');
+    return Number.isNaN(date.getTime()) ? i18n.t("deletionUi.unavailableValue") : date.toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK');
 }
