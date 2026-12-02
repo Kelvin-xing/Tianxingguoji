@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { withZhCopy } from '../helpers/zh-source.ts'
 
 const root = new URL('../../../', import.meta.url)
 
@@ -93,5 +94,5 @@ test('UI distinguishes loading, empty, denied, stale, conflict, pending and unav
 })
 
 async function source(path: string): Promise<string> {
-  return readFile(new URL(path, root), 'utf8')
+  return withZhCopy(await readFile(new URL(path, root), 'utf8'))
 }

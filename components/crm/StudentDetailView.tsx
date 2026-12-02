@@ -1,4 +1,5 @@
 'use client';
+import i18n from "i18next";
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Page, PageHeader, Card, Button, Tag, FilledData, Empty, RouteTabs, SystemData, DataList } from '@/components/ui/standard';
@@ -94,40 +95,40 @@ export function StudentDetailView({ studentId }: {
         queueMicrotask(() => lastEditTrigger.current?.focus());
     }
     if (state.kind === 'loading')
-        return <DetailMessage icon="clock" title="正在載入學生資料" detail="請稍候。"/>;
+        return <DetailMessage icon="clock" title={i18n.t("studentUi.detail.loading")} detail={i18n.t("studentUi.wait")}/>;
     if (state.kind === 'unauthenticated')
-        return <DetailMessage icon="lock" title="工作階段已失效" detail="請重新登入後再查看學生資料。" href="/login" action="重新登入"/>;
+        return <DetailMessage icon="lock" title={i18n.t("studentUi.form.sessionExpired")} detail={i18n.t("studentUi.detail.sessionExpiredDetail")} href="/login" action={i18n.t("studentUi.form.relogin")}/>;
     if (state.kind === 'forbidden')
-        return <DetailMessage icon="shield" title="無法查看學生資料" detail="你的帳號目前沒有查看此學生的權限。" href="/students" action="返回學生名單"/>;
+        return <DetailMessage icon="shield" title={i18n.t("studentUi.list.denied")} detail={i18n.t("studentUi.detail.deniedDetail")} href="/students" action={i18n.t("studentUi.form.backToList")}/>;
     if (state.kind === 'not_found')
-        return <DetailMessage icon="users" title="找不到學生資料" detail="這筆學生資料不存在或已無法查看。" href="/students" action="返回學生名單"/>;
+        return <DetailMessage icon="users" title={i18n.t("studentUi.detail.notFound")} detail={i18n.t("studentUi.detail.notFoundDetail")} href="/students" action={i18n.t("studentUi.form.backToList")}/>;
     if (state.kind === 'error')
-        return <DetailMessage icon="x" title="學生服務暫時不可用" detail="請稍後重試。" onRetry={() => { setState({ kind: 'loading' }); setReloadToken((value) => value + 1); }}/>;
+        return <DetailMessage icon="x" title={i18n.t("studentUi.list.unavailable")} detail={i18n.t("studentUi.form.retryLater")} onRetry={() => { setState({ kind: 'loading' }); setReloadToken((value) => value + 1); }}/>;
     if (state.kind !== 'ready')
         return null;
     const { student, relationships, canManageGuardians, canManageProfiles, canRequestDeletion, canCreateCases } = state;
     const active = student.status === 'active';
     const relationshipsByGuardianId = new Map(relationships.map((relationship) => [relationship.guardian.id, relationship] as const));
     return (<Page>
-      <Link href="/students" className="ui-back">學生與監護人</Link>
-      <PageHeader title={student.displayName} action={active && canCreateCases ? <Link href={`/cases/new?student=${student.id}`} className="ui-button ui-primary"><Icon name="plus" size={15}/>建立案件</Link> : undefined}>
-        <Tag tone={active ? 'primary' : 'warning'}>{active ? '有效' : '待刪除審查'}</Tag>
+      <Link href="/students" className="ui-back">{i18n.t("studentUi.list.title")}</Link>
+      <PageHeader title={student.displayName} action={active && canCreateCases ? <Link href={`/cases/new?student=${student.id}`} className="ui-button ui-primary"><Icon name="plus" size={15}/>{i18n.t("studentUi.detail.createCase")}</Link> : undefined}>
+        <Tag tone={active ? 'primary' : 'warning'}>{active ? i18n.t("studentUi.status.active") : i18n.t("studentUi.status.pending_delete")}</Tag>
       </PageHeader>
       {active && canManageGuardians && <RouteTabs label={t('studentUi.sections')} items={[{ href: `/students/${student.id}`, label: t('studentUi.profile'), current: true }, { href: `/students/${student.id}/guardians`, label: t('studentUi.guardians') }]}/>}
 
-      {!active ? <div className="ui-notice" role="status"><Icon name="lock" size={15}/><span>這筆學生資料正在進行待刪除審查。資料與歷史仍會保留，但建立案件、編輯資料和管理監護人關係已受限制。</span></div> : null}
+      {!active ? <div className="ui-notice" role="status"><Icon name="lock" size={15}/><span>{i18n.t("studentUi.detail.pendingDeleteNotice")}</span></div> : null}
 
-      <Card title="學生基本資料" editing={active && editTarget?.kind === 'student'} action={<div className="ui-actions">
-        {active && canRequestDeletion && <PendingDeletionRequestControl entityType="student" entityId={student.id} status={student.status} recordVersion={student.recordVersion} onRequested={() => saved('學生已送交待刪除審查。')} onReload={reloadAuthoritative}/>}
-        {active && canManageProfiles && <Button type="button" variant="text" onClick={event => beginEdit({ kind: 'student' }, event.currentTarget)} disabled={editTarget?.kind === 'student'}>編輯學生資料</Button>}
+      <Card title={i18n.t("studentUi.form.studentSection")} editing={active && editTarget?.kind === 'student'} action={<div className="ui-actions">
+        {active && canRequestDeletion && <PendingDeletionRequestControl entityType="student" entityId={student.id} status={student.status} recordVersion={student.recordVersion} onRequested={() => saved(i18n.t("studentUi.detail.deletionRequested"))} onReload={reloadAuthoritative}/>}
+        {active && canManageProfiles && <Button type="button" variant="text" onClick={event => beginEdit({ kind: 'student' }, event.currentTarget)} disabled={editTarget?.kind === 'student'}>{i18n.t("studentUi.detail.editStudent")}</Button>}
       </div>}>
         {active && editTarget?.kind === 'student'
-            ? <StudentProfileEditor student={student} onCancel={cancelEdit} onSaved={() => saved('學生資料已儲存。')} onReload={reloadAuthoritative}/>
+            ? <StudentProfileEditor student={student} onCancel={cancelEdit} onSaved={() => saved(i18n.t("studentUi.detail.studentSaved"))} onReload={reloadAuthoritative}/>
             : <FilledData missingLabel={count => t('caseUi.missing', { count })} items={[
-                    { label: '出生日期', value: student.dateOfBirth, filled: Boolean(student.dateOfBirth) },
-                    { label: '聯絡電郵', value: student.contactEmail, filled: Boolean(student.contactEmail) },
-                    { label: '聯絡電話', value: student.contactPhone, filled: Boolean(student.contactPhone) },
-                    { label: '更新時間', value: formatDate(student.updatedAt), filled: true },
+                    { label: i18n.t("studentUi.form.dateOfBirth"), value: student.dateOfBirth, filled: Boolean(student.dateOfBirth) },
+                    { label: i18n.t("studentUi.detail.email"), value: student.contactEmail, filled: Boolean(student.contactEmail) },
+                    { label: i18n.t("studentUi.detail.phone"), value: student.contactPhone, filled: Boolean(student.contactPhone) },
+                    { label: i18n.t("studentUi.list.updatedAt"), value: formatDate(student.updatedAt), filled: true },
                 ]}/>}
       </Card>
 
@@ -135,15 +136,15 @@ export function StudentDetailView({ studentId }: {
 
       <Card aria-labelledby="student-guardian-heading">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
-          <div><h3 id="student-guardian-heading" className="ui-card-title">監護人與聯絡關係</h3><p className="ui-muted">顯示目前關聯的監護人及其資料狀態；聯絡資料只顯示脫敏提示。</p></div>
+          <div><h3 id="student-guardian-heading" className="ui-card-title">{i18n.t("studentUi.detail.guardiansTitle")}</h3><p className="ui-muted">{i18n.t("studentUi.detail.guardiansDetail")}</p></div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>{student.guardians.length} 筆</span>
-            {active && canManageGuardians ? <Link href={`/students/${student.id}/guardians`} className="ui-button ui-text"><Icon name="settings" size={15}/>管理監護人關係</Link> : null}
+            <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>{i18n.t("studentUi.detail.guardianCount", { count: student.guardians.length })}</span>
+            {active && canManageGuardians ? <Link href={`/students/${student.id}/guardians`} className="ui-button ui-text"><Icon name="settings" size={15}/>{i18n.t("studentUi.detail.manageGuardians")}</Link> : null}
           </div>
         </div>
         {student.guardians.length === 0
-            ? <div className="ui-empty">目前沒有有效監護人關係。</div>
-            : <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">{student.guardians.map((guardian) => <GuardianSummary key={guardian.id} relationship={relationshipsByGuardianId.get(guardian.id)} guardian={guardian} studentActive={active} canManageProfiles={canManageProfiles} canRequestDeletion={canRequestDeletion} editing={editTarget?.kind === 'guardian' && editTarget.guardianId === guardian.id} onEdit={(trigger) => beginEdit({ kind: 'guardian', guardianId: guardian.id }, trigger)} onCancel={cancelEdit} onSaved={() => saved('監護人資料已儲存。')} onDeletionRequested={() => saved('監護人已送交待刪除審查。')} onReload={reloadAuthoritative}/>)}</div>}
+            ? <div className="ui-empty">{i18n.t("studentUi.detail.noGuardians")}</div>
+            : <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">{student.guardians.map((guardian) => <GuardianSummary key={guardian.id} relationship={relationshipsByGuardianId.get(guardian.id)} guardian={guardian} studentActive={active} canManageProfiles={canManageProfiles} canRequestDeletion={canRequestDeletion} editing={editTarget?.kind === 'guardian' && editTarget.guardianId === guardian.id} onEdit={(trigger) => beginEdit({ kind: 'guardian', guardianId: guardian.id }, trigger)} onCancel={cancelEdit} onSaved={() => saved(i18n.t("studentUi.detail.guardianSaved"))} onDeletionRequested={() => saved(i18n.t("studentUi.detail.guardianDeletionRequested"))} onReload={reloadAuthoritative}/>)}</div>}
       </Card>
       <SystemData><DataList items={[{ label: t('studentUi.studentId'), value: student.id }, { label: t('studentUi.version'), value: student.recordVersion }]}/>
         {student.guardians.map(guardian => <DataList key={guardian.id} items={[{ label: guardian.displayName, value: guardian.id }, { label: t('studentUi.version'), value: guardian.recordVersion }]}/>)}
@@ -158,7 +159,8 @@ function DetailMessage({ title, detail, href, action, onRetry }: {
     readonly action?: string;
     readonly onRetry?: () => void;
 }) {
-    return <Page><Card><Empty title={title} detail={detail} action={<>{href && action ? <Link href={href} className="ui-button ui-secondary">{action}</Link> : null}{onRetry ? <Button onClick={onRetry}>重新載入</Button> : null}</>}/></Card></Page>;
+  useTranslation();
+    return <Page><Card><Empty title={title} detail={detail} action={<>{href && action ? <Link href={href} className="ui-button ui-secondary">{action}</Link> : null}{onRetry ? <Button onClick={onRetry}>{i18n.t("studentUi.reload")}</Button> : null}</>}/></Card></Page>;
 }
 function GuardianSummary({ relationship, guardian, studentActive, canManageProfiles, canRequestDeletion, editing, onEdit, onCancel, onSaved, onDeletionRequested, onReload }: {
     readonly relationship?: CurrentGuardianRelationship;
@@ -175,10 +177,10 @@ function GuardianSummary({ relationship, guardian, studentActive, canManageProfi
 }) {
     const { t } = useTranslation();
     const flags = [
-        guardian.isLegalGuardian && '法定監護',
-        guardian.isEmergencyContact && '緊急聯絡',
-        guardian.isBillingContact && '帳務聯絡',
-        guardian.notificationConsent && '接收通知',
+        guardian.isLegalGuardian && i18n.t("studentUi.detail.flag.legal"),
+        guardian.isEmergencyContact && i18n.t("studentUi.detail.flag.emergency"),
+        guardian.isBillingContact && i18n.t("studentUi.detail.flag.billing"),
+        guardian.notificationConsent && i18n.t("studentUi.form.receivesNotifications"),
     ].filter(Boolean);
     const contact = [relationship?.guardian.email_hint, relationship?.guardian.phone_hint]
         .filter(Boolean)
@@ -186,27 +188,27 @@ function GuardianSummary({ relationship, guardian, studentActive, canManageProfi
     const active = guardian.status === 'active';
     return <Card className="ui-inset" title={guardian.displayName} editing={editing} action={<div className="ui-actions">
     {studentActive && active && canRequestDeletion && <PendingDeletionRequestControl entityType="guardian" entityId={guardian.id} status={guardian.status} recordVersion={guardian.recordVersion} onRequested={onDeletionRequested} onReload={onReload}/>}
-    {studentActive && active && canManageProfiles && <Button type="button" variant="text" onClick={event => onEdit(event.currentTarget)} disabled={editing}>編輯監護人資料</Button>}
+    {studentActive && active && canManageProfiles && <Button type="button" variant="text" onClick={event => onEdit(event.currentTarget)} disabled={editing}>{i18n.t("studentUi.detail.editGuardian")}</Button>}
   </div>}>
-    <Tag tone={!active ? 'warning' : guardian.isPrimaryContact ? 'primary' : 'neutral'}>{active ? (guardian.isPrimaryContact ? '主要聯絡人' : '關聯監護人') : '待刪除審查'}</Tag>
+    <Tag tone={!active ? 'warning' : guardian.isPrimaryContact ? 'primary' : 'neutral'}>{active ? (guardian.isPrimaryContact ? i18n.t("studentUi.detail.primaryContact") : i18n.t("studentUi.detail.linkedGuardian")) : i18n.t("studentUi.status.pending_delete")}</Tag>
     {studentActive && active && editing ? <GuardianProfileEditor guardian={guardian} onCancel={onCancel} onSaved={onSaved} onReload={onReload}/> : <>
-      <FilledData missingLabel={count => t('caseUi.missing', { count })} items={[{ label: '與學生關係', value: relationshipLabel(guardian.relationshipType), filled: true }, { label: '聯絡方式', value: contact, filled: Boolean(contact) }, { label: '聯絡安排', value: flags.length ? flags.join(' · ') : '一般聯絡', filled: true }]}/>
+      <FilledData missingLabel={count => t('caseUi.missing', { count })} items={[{ label: i18n.t("studentUi.form.relationship"), value: relationshipLabel(guardian.relationshipType), filled: true }, { label: i18n.t("studentUi.detail.contact"), value: contact, filled: Boolean(contact) }, { label: i18n.t("studentUi.detail.arrangement"), value: flags.length ? flags.join(' · ') : i18n.t("studentUi.detail.generalContact"), filled: true }]}/>
     </>}
-    {!active && <p className="ui-muted">這筆監護人資料仍會保留，但相關修改已受限制。</p>}
+    {!active && <p className="ui-muted">{i18n.t("studentUi.detail.guardianPendingNotice")}</p>}
   </Card>;
 }
 function relationshipLabel(value: string): string {
     if (value === 'father')
-        return '父親';
+        return i18n.t("studentUi.form.father");
     if (value === 'mother')
-        return '母親';
+        return i18n.t("studentUi.form.mother");
     if (value === 'other_guardian')
-        return '其他監護人';
-    return '監護人';
+        return i18n.t("studentUi.form.otherGuardian");
+    return i18n.t("studentUi.detail.guardianFallback");
 }
 function formatDate(value: string): string {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '未提供' : date.toLocaleDateString('zh-HK');
+    return Number.isNaN(date.getTime()) ? i18n.t("studentUi.detail.notProvided") : date.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'zh-HK');
 }
 function hasCapability(capabilities: readonly unknown[], expected: string): boolean {
     return capabilities.some((capability) => String(capability) === expected);

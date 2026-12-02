@@ -1,4 +1,6 @@
 'use client';
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { Confirm, FieldInput, Button } from '@/components/ui/standard';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '@/components/workspace/Icon';
@@ -13,6 +15,7 @@ export function PendingDeletionRequestControl({ entityType, entityId, status, re
     readonly onRequested: () => void | Promise<void>;
     readonly onReload: () => void;
 }) {
+  useTranslation();
     const form = useRef<HTMLFormElement>(null);
     const attempt = useRef(new PendingDeletionIdempotencyAttempt());
     const submissionLock = useRef(false);
@@ -26,7 +29,7 @@ export function PendingDeletionRequestControl({ entityType, entityId, status, re
             confirmation.current?.focus();
     }, [commandState]);
     if (status === 'pending_delete') {
-        return <div className="ui-notice" role="status"><Icon name="lock" size={15}/><span>這筆資料已進入待刪除審查，現有資料仍會保留，但相關修改已受限制。</span></div>;
+        return <div className="ui-notice" role="status"><Icon name="lock" size={15}/><span>{i18n.t("studentUi.deletion.pendingNotice")}</span></div>;
     }
     function begin() {
         setConfirmed(false);
@@ -66,18 +69,18 @@ export function PendingDeletionRequestControl({ entityType, entityId, status, re
         }
     }
     if (commandState === 'idle') {
-        return <Button ref={trigger} type="button" variant="text" className="ui-fit" onClick={begin}><Icon name="lock" size={15}/>申請待刪除審查</Button>;
+        return <Button ref={trigger} type="button" variant="text" className="ui-fit" onClick={begin}><Icon name="lock" size={15}/>{i18n.t("studentUi.deletion.request")}</Button>;
     }
     const pending = commandState === 'submitting';
-    return (<Confirm title="確認申請待刪除審查" onCancel={cancel} cancelDisabled={pending} onConfirm={() => form.current?.requestSubmit()} confirmDisabled={pending} confirmLabel={pending ? '提交中…' : '確認送交審查'}>
+    return (<Confirm title={i18n.t("studentUi.deletion.confirmTitle")} onCancel={cancel} cancelDisabled={pending} onConfirm={() => form.current?.requestSubmit()} confirmDisabled={pending} confirmLabel={pending ? i18n.t("studentUi.deletion.submitting") : i18n.t("studentUi.deletion.confirm")}>
     <form ref={form} className="w-full basis-full mt-4 border-t pt-4 space-y-4" style={{ borderColor: 'var(--border-subtle)' }} onSubmit={submit}>
       <div>
 
-        <p className="ui-muted">提交後會限制相關修改，但不會刪除這筆資料或既有歷史。</p>
+        <p className="ui-muted">{i18n.t("studentUi.deletion.hint")}</p>
       </div>
       <label className="flex items-start gap-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
         <FieldInput ref={confirmation} type="checkbox" checked={confirmed} onChange={(event) => { setConfirmed(event.target.checked); setCommandState('confirming'); }} disabled={pending} className="mt-1"/>
-        <span>我已確認要將這筆資料送交待刪除審查，並理解資料目前不會被刪除。</span>
+        <span>{i18n.t("studentUi.deletion.checkbox")}</span>
       </label>
       <CommandFeedback state={commandState} requestId={requestId} onReload={onReload}/>
     </form>
@@ -88,18 +91,19 @@ function CommandFeedback({ state, requestId, onReload }: {
     readonly requestId: string | null;
     readonly onReload: () => void;
 }) {
+  useTranslation();
     if (state === 'idle' || state === 'confirming' || state === 'submitting')
         return null;
     const message = state === 'validation'
-        ? '請先勾選確認選項。'
+        ? i18n.t("studentUi.deletion.needConfirm")
         : state === 'stale'
-            ? '資料已被其他操作更新，請重新載入最新版本後再確認。'
+            ? i18n.t("studentUi.deletion.stale")
             : state === 'conflict'
-                ? '這筆資料可能已進入待刪除審查，或目前狀態與本次申請衝突。請重新載入確認。'
+                ? i18n.t("studentUi.deletion.conflict")
                 : state === 'unauthenticated'
-                    ? '工作階段已失效，請重新登入。'
+                    ? i18n.t("studentUi.sessionExpiredRelogin")
                     : state === 'denied'
-                        ? '你的帳號目前無法提交這筆資料的待刪除申請。'
-                        : '申請結果暫時無法確認，請稍後重試；相同申請不會重複建立。';
-    return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{message}{requestId ? <small className="block mt-1">參考編號：{requestId}</small> : null}{state === 'stale' || state === 'conflict' ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onReload}>重新載入最新資料</Button> : null}</span></div>;
+                        ? i18n.t("studentUi.deletion.forbidden")
+                        : i18n.t("studentUi.deletion.unavailable");
+    return <div className="ui-notice warning" role="alert"><Icon name="x" size={15}/><span>{message}{requestId ? <small className="block mt-1">{i18n.t("studentUi.form.reference", { id: requestId })}</small> : null}{state === 'stale' || state === 'conflict' ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={onReload}>{i18n.t("studentUi.reloadLatest")}</Button> : null}</span></div>;
 }
