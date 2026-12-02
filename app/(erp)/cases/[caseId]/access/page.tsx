@@ -25,6 +25,8 @@ export default function CasePortalAccessPage() {
   }
 
   const canManage = state === 'empty' || state === 'ready'
+  const relationshipLabel = (type?: string | null, description?: string | null) =>
+    description?.trim() || (type ? t(`guardianRelationshipType.${type}`, { defaultValue: t('portalAccessUi.relationshipFallback') }) : t('portalAccessUi.relationshipFallback'))
   const statusLabel = (status: string) => t(`portalAccessUi.${status === 'expired' ? 'expiredStatus' : ['active', 'revoked'].includes(status) ? status : 'pending'}`)
   return <Page>
     <Link className="ui-link" href={`/cases/${caseId}`}>{t('portalAccessUi.back')}</Link>
@@ -37,7 +39,7 @@ export default function CasePortalAccessPage() {
       <Select label={t('portalAccessUi.guardian')} name="guardian_relationship_id" required defaultValue="">
         <option value="" disabled>{t('portalAccessUi.choose')}</option>
         {guardians.map(guardian => <option value={guardian.guardian_relationship_id} key={guardian.guardian_relationship_id}>
-          {guardian.display_name} · {guardian.relationship_description?.trim() || guardian.relationship_type}{guardian.is_primary_contact ? ` · ${t('portalAccessUi.primary')}` : ''}
+          {guardian.display_name} · {relationshipLabel(guardian.relationship_type, guardian.relationship_description)}{guardian.is_primary_contact ? ` · ${t('portalAccessUi.primary')}` : ''}
         </option>)}
       </Select>
       <p className="ui-muted">{t('portalAccessUi.expiry')}</p>
@@ -47,9 +49,14 @@ export default function CasePortalAccessPage() {
     {commandError && <Notice warning>{t(`portalAccessUi.${commandError}`)}</Notice>}
     {state !== 'ready' && <Notice warning={state === 'denied' || state === 'unavailable'}>{t(`portalAccessUi.${state}`)}</Notice>}
     {state === 'ready' && <Card title={t('portalAccessUi.existing')}>
-      {grants.map(grant => <article key={grant.grant_id} className="ui-inset ui-stack">
-        <div><Tag tone={grant.status === 'active' ? 'primary' : 'neutral'}>{statusLabel(grant.status)}</Tag></div>
-        <DataList items={[{ label: t('portalAccessUi.fingerprint'), value: grant.fingerprint }, { label: t('portalAccessUi.expires'), value: new Date(grant.expires_at).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK') }]} />
+      {grants.map(grant => <article key={grant.grant_id} className="ui-inset ui-stack" data-testid="portal-grant">
+        <div className="ui-row">
+          {grant.display_name
+            ? <span><strong>{grant.display_name}</strong> <span className="ui-muted">· {relationshipLabel(grant.relationship_type, grant.relationship_description)}</span></span>
+            : <span className="ui-muted">{t('portalAccessUi.guardianUnavailable')}</span>}
+          <Tag tone={grant.status === 'active' ? 'primary' : 'neutral'}>{statusLabel(grant.status)}</Tag>
+        </div>
+        <DataList items={[{ label: t('portalAccessUi.expires'), value: new Date(grant.expires_at).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK') }]} />
         <div className="ui-actions">
           <Button variant="secondary" disabled={busy || grant.status !== 'active'} onClick={() => controller.rotate(grant)}>{t('portalAccessUi.rotate')}</Button>
           <Button disabled={busy || grant.status !== 'active'} onClick={() => controller.revoke(grant)}>{t('portalAccessUi.revoke')}</Button>
@@ -57,6 +64,7 @@ export default function CasePortalAccessPage() {
       </article>)}
     </Card>}
     {canManage && grants.length > 0 && <SystemData>{grants.map(grant => <DataList key={grant.grant_id} items={[
+      { label: t('portalAccessUi.guardian'), value: grant.display_name ?? t('portalAccessUi.guardianUnavailable') },
       { label: t('portalAccessUi.fingerprint'), value: grant.fingerprint },
       { label: t('portalAccessUi.version'), value: grant.record_version },
     ]} />)}</SystemData>}

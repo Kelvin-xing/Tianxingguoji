@@ -11,7 +11,6 @@ import {
   executeCaseWorkflowAction,
   getCase,
   listCases,
-  listCaseWorkspaceOptions,
   type CreateExistingStudentCaseInput,
 } from "../../../modules/cases/client.ts";
 
@@ -33,20 +32,16 @@ test("case reads use cancellable API v1 requests and exact five-stage workflow p
     requests.push(String(input));
     assert.equal(init?.method, "GET");
     assert.equal(init?.signal instanceof AbortSignal, true);
-    if (requests.length === 1) return apiResponse({ options: optionsFixture() });
-    if (requests.length === 2) return apiResponse({ cases: [caseListFixture()] });
+    if (requests.length === 1) return apiResponse({ cases: [caseListFixture()] });
     return apiResponse({ case: caseDetailFixture() });
   };
 
-  const options = await listCaseWorkspaceOptions(controller.signal);
   const cases = await listCases(controller.signal);
   const detail = await getCase(ids.serviceCase, controller.signal);
   assert.deepEqual(requests, [
-    "/api/v1/cases/options",
     "/api/v1/cases",
     `/api/v1/cases/${ids.serviceCase}`,
   ]);
-  assert.equal(options.students[0]?.id, ids.student);
   assert.equal(cases[0]?.workflowStatus, "active");
   assert.deepEqual(cases[0]?.availableWorkflowActions, ["pause"]);
   assert.equal(detail.recordVersion, 2);
@@ -176,14 +171,6 @@ test("case failure classification includes stale and fails unknown errors closed
   assert.equal(classifyCaseRequestFailure(apiError("CONFLICT", 409)), "conflict");
   assert.equal(classifyCaseRequestFailure(new Error("private detail")), "unavailable");
 });
-
-function optionsFixture() {
-  return {
-    students: [{ id: ids.student, displayName: "Synthetic Student" }],
-    primaryBindings: [{ id: ids.binding, role: "advisor", label: "My Advisor" }],
-    manifests: [{ id: ids.manifest, compositionVersion: "k12-v1", label: "K12 v1" }],
-  } as const;
-}
 
 function caseListFixture() {
   return {

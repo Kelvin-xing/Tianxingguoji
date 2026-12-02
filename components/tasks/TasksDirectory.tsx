@@ -75,19 +75,19 @@ export function TasksDirectory() {
 
   return (
     <Page>
-      <PageHeader title="任務" description="查看目前可處理的案件任務和到期時間。" />
+      <PageHeader title={t("taskUi.title")} description={t("taskUi.description")} />
       {result ? <TaskAudienceNotice audience={result.audience} /> : null}
 
-      <Card title="工作清單" aria-busy={state === "loading"}>
-        <Select label="篩選任務狀態" value={filter} disabled={state === "loading"} onChange={event => setFilter(event.target.value as TaskFilter)}>
-          <option value="all">全部狀態</option>
+      <Card title={t("taskUi.workList")} aria-busy={state === "loading"}>
+        <Select label={t("taskUi.filterLabel")} value={filter} disabled={state === "loading"} onChange={event => setFilter(event.target.value as TaskFilter)}>
+          <option value="all">{t("taskUi.allStates")}</option>
           {TASK_STATES.map(taskState => <option value={taskState} key={taskState}>{taskStateLabel(taskState)}</option>)}
         </Select>
-        {state === "loading" ? <TaskPageState standard title="正在載入任務" detail="請稍候。" /> : null}
-        {state === "unauthenticated" ? <TaskPageState standard title="工作階段已失效" detail="請重新登入後查看任務。" login /> : null}
-        {state === "denied" ? <TaskPageState standard title="無法查看任務" detail="目前帳號沒有查看任務的權限。" /> : null}
-        {state === "unavailable" ? <TaskPageState standard title="任務服務暫時不可用" detail="請稍後重試。" onRetry={() => void load()} /> : null}
-        {state === "ready" && tasks.length === 0 ? <TaskPageState standard title="目前沒有任務" detail="此篩選條件下沒有可顯示的任務。" /> : null}
+        {state === "loading" ? <TaskPageState standard title={t("taskUi.loading")} detail={t("taskUi.pleaseWait")} /> : null}
+        {state === "unauthenticated" ? <TaskPageState standard title={t("taskUi.sessionExpired")} detail={t("taskUi.sessionExpiredDetail")} login /> : null}
+        {state === "denied" ? <TaskPageState standard title={t("taskUi.denied")} detail={t("taskUi.deniedListDetail")} /> : null}
+        {state === "unavailable" ? <TaskPageState standard title={t("taskUi.unavailable")} detail={t("taskUi.retryLater")} onRetry={() => void load()} /> : null}
+        {state === "ready" && tasks.length === 0 ? <TaskPageState standard title={t("taskUi.empty")} detail={t("taskUi.emptyDetail")} /> : null}
         {state === "ready" && tasks.length > 0 ? <Table headings={[t('workUi.task'), t('workUi.due'), t('workUi.status')]}>
           {tasks.map(task => <tr key={task.id}>
             <td><Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link><p className="ui-muted">{task.task_brief}</p><p className="ui-muted">{"assignee" in task ? (task as CaseWorkspaceTask).assignee.label : task.current_assignment?.assignee_label}</p></td>

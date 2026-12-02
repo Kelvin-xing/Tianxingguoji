@@ -31,3 +31,19 @@ test("AppFrame excludes every portal path from internal authentication and navig
   assert.match(source, /isExternalPortal/);
   assert.match(source, /<main[^>]*>\{children\}<\/main>/);
 });
+
+test("internal access cards name the guardian and keep the fingerprint in system data", async () => {
+  const internal = await readFile(new URL("app/(erp)/cases/[caseId]/access/page.tsx", root), "utf8");
+  const zh = JSON.parse(await readFile(new URL("i18n/zh-TW.json", root), "utf8"));
+  const en = JSON.parse(await readFile(new URL("i18n/en.json", root), "utf8"));
+  const card = internal.slice(internal.indexOf('data-testid="portal-grant"'), internal.indexOf("<SystemData>"));
+  assert.match(card, /grant\.display_name/);
+  assert.match(card, /portalAccessUi\.guardianUnavailable/);
+  assert.equal(card.includes("grant.fingerprint"), false);
+  assert.match(internal.slice(internal.indexOf("<SystemData>")), /grant\.fingerprint/);
+  assert.equal(/guardian\.relationship_type\}/.test(internal), false, "raw relationship codes must not be shown");
+  assert.deepEqual(Object.keys(en.guardianRelationshipType).sort(), Object.keys(zh.guardianRelationshipType).sort());
+  for (const key of ["guardianUnavailable", "relationshipFallback"]) {
+    assert.ok(zh.portalAccessUi[key] && en.portalAccessUi[key], key);
+  }
+});

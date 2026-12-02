@@ -86,20 +86,6 @@ export interface CaseWorkspaceDetail extends CaseWorkspaceListItem {
   readonly primaryUserId: string;
 }
 
-export interface CaseWorkspaceOptions {
-  readonly students: readonly Readonly<{ readonly id: string; readonly displayName: string }>[];
-  readonly primaryBindings: readonly Readonly<{
-    readonly id: string;
-    readonly role: "advisor";
-    readonly label: string;
-  }>[];
-  readonly manifests: readonly Readonly<{
-    readonly id: string;
-    readonly compositionVersion: string;
-    readonly label: string;
-  }>[];
-}
-
 export interface CreateExistingStudentCaseInput {
   readonly student_id: string;
   readonly intake_year: number;
@@ -190,13 +176,6 @@ export type CaseRequestFailureKind =
   | "stale"
   | "conflict"
   | "unavailable";
-
-export async function listCaseWorkspaceOptions(signal?: AbortSignal): Promise<CaseWorkspaceOptions> {
-  return requestApi(
-    { path: "/api/v1/cases/options", signal },
-    decodeCaseWorkspaceOptionsEnvelope,
-  );
-}
 
 export async function listCases(signal?: AbortSignal): Promise<readonly CaseWorkspaceListItem[]> {
   return requestApi(
@@ -647,42 +626,6 @@ export function classifySchoolTargetFailure(error: unknown): SchoolTargetFailure
   if (error.code === "STALE_VERSION") return "stale";
   if (error.code === "CONFLICT" || error.status === 409) return "conflict";
   return "unavailable";
-}
-
-function decodeCaseWorkspaceOptionsEnvelope(value: unknown): CaseWorkspaceOptions {
-  const root = exactRecord(value, ["options"]);
-  const options = exactRecord(root.options, ["students", "primaryBindings", "manifests"]);
-  const students = expectArray(options.students, (item) => {
-    const record = exactRecord(item, ["id", "displayName"]);
-    return Object.freeze({
-      id: uuid(record.id, "student id"),
-      displayName: nonBlank(record.displayName, "student displayName"),
-    });
-  });
-  const primaryBindings = expectArray(options.primaryBindings, (item) => {
-    const record = exactRecord(item, ["id", "role", "label"]);
-    return Object.freeze({
-      id: uuid(record.id, "primary binding id"),
-      role: oneOf(record.role, ["advisor"] as const, "primary binding role"),
-      label: nonBlank(record.label, "primary binding label"),
-    });
-  });
-  const manifests = expectArray(options.manifests, (item) => {
-    const record = exactRecord(item, ["id", "compositionVersion", "label"]);
-    return Object.freeze({
-      id: uuid(record.id, "manifest id"),
-      compositionVersion: nonBlank(record.compositionVersion, "compositionVersion"),
-      label: nonBlank(record.label, "manifest label"),
-    });
-  });
-  assertUnique(students.map(({ id }) => id), "student id");
-  assertUnique(primaryBindings.map(({ id }) => id), "primary binding id");
-  assertUnique(manifests.map(({ id }) => id), "manifest id");
-  return Object.freeze({
-    students: Object.freeze(students),
-    primaryBindings: Object.freeze(primaryBindings),
-    manifests: Object.freeze(manifests),
-  });
 }
 
 function decodeCaseWorkspaceListItem(value: unknown): CaseWorkspaceListItem {

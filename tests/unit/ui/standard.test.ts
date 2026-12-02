@@ -150,3 +150,20 @@ test('shell state surface provides bounded standard card layout', () => {
   assert.match(html, /<h2>找不到此頁面<\/h2>/);
   assert.match(html, /href="\/today"/);
 });
+
+test('compact desktop density leaves the login card spacing at its original values', () => {
+  const css = readFileSync('components/ui/standard.css', 'utf8');
+  const base = (selector: string, property: string) => {
+    const block = css.match(new RegExp(`^${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`, 'm'));
+    assert.ok(block, `${selector} base rule`);
+    return block[1]!.match(new RegExp(`${property}:([^;\\n]+)`))![1]!.trim();
+  };
+  const start = css.indexOf('@media (min-width:1001px) and (pointer:fine)');
+  assert.ok(start > 0);
+  const density = css.slice(start);
+  const login = (selector: string, property: string) =>
+    density.match(new RegExp(`${selector.replace(/[.]/g, '\\.')} \\{[^}]*${property}:([^;]+);`))?.[1]?.trim();
+  assert.match(density, /\.ui-stack \{ gap:14px; \}/);
+  assert.equal(login('.ui-login .ui-stack', 'gap'), base('.ui-stack', 'gap'));
+  assert.equal(login('.ui-login .ui-notice', 'padding'), base('.ui-notice', 'padding'));
+});

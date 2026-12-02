@@ -104,6 +104,18 @@
   padding:20px;
   min-width:0
 }
+/* A grouped set of form fields. The legend floats so it sits inside the padding like a heading. */
+.ui-fieldset {
+  border:0;
+  margin:0;
+  min-width:0
+}
+.ui-fieldset>legend {
+  float:left;
+  width:100%;
+  padding:0;
+  font-weight:700
+}
 .ui-history {
   background:var(--ui-subtle);
   border-radius:16px;
@@ -730,3 +742,73 @@
 .ui-centered-state > .ui-card { width: 100%; box-sizing: border-box; }
 .ui-centered-state .ui-empty { display: grid; justify-items: center; gap: 20px; }
 .ui-secret { overflow-wrap: anywhere; user-select: all; }
+
+/* Compact desktop density (UI_STANDARD 2026-12-02). Mouse-driven wide screens
+   only: touch devices and narrow screens keep 44px targets and roomy spacing. */
+@media (min-width:1001px) and (pointer:fine) {
+  .ui-shell,.ui-standard { font-size:15px; line-height:1.5; }
+  .ui-topbar { padding:6px 32px; gap:16px; }
+  .ui-brand { font-size:18px; }
+  .ui-nav a,.ui-nav summary { min-height:36px; padding:4px 12px; }
+  .ui-avatar { width:36px; height:36px; }
+  .ui-content { max-width:1600px; padding:16px 32px 24px; }
+
+  .ui-page { gap:16px; }
+  .ui-page h1 { font-size:24px; }
+  .ui-page h2,.ui-card h2,.ui-card-title,.ui-standard .ui-card-title { font-size:17px; }
+  .ui-header,.ui-row { gap:12px; }
+  .ui-header p { margin-top:2px; }
+  .ui-header .ui-actions { margin-top:6px; gap:8px; }
+  .ui-stack { gap:14px; }
+  .ui-grid,.ui-columns { gap:16px; }
+  .ui-card { padding:18px 20px; border-radius:12px; }
+  .ui-inset { padding:14px 16px; }
+  .ui-history { padding:8px 20px; border-radius:12px; }
+  .ui-history article { padding:10px 0; }
+  .ui-history summary { min-height:36px; }
+  .ui-hero { padding:20px 24px; border-radius:16px; }
+  .ui-hero h1 { font-size:26px; }
+  .ui-hero p { margin:4px 0; }
+  .ui-metric { padding:10px 16px; }
+  .ui-metric strong { font-size:24px; }
+  .ui-next { padding:16px; }
+  .ui-task-row { padding:10px 0; }
+  .ui-notice { padding:8px 14px; }
+  .ui-empty { padding:24px 16px; }
+  .ui-dialog { padding:20px 24px; }
+
+  .ui-button { min-height:38px; padding:5px 16px; }
+  .ui-button.ui-text { padding:0 4px; }
+  .ui-link { min-height:28px; }
+  .ui-subtle-link { min-height:28px; }
+  .ui-chip,.ui-route-tab { min-height:36px; padding:5px 14px; }
+  .ui-route-tabs { margin-bottom:12px; }
+  .ui-tag { padding:1px 10px; font-size:13px; }
+  .ui-field { gap:4px; }
+  .ui-field .ui-input,.ui-filters .ui-field .ui-input,.ui-standard .ui-input.ui-control { height:38px; padding:6px 12px; border-radius:10px; }
+  .ui-field .ui-search { height:40px; padding-left:18px; border-radius:999px; }
+  .ui-field .ui-top-search { height:36px; border-radius:999px; }
+  form.ui-stack { max-width:880px; }
+  .ui-standard .ui-input.ui-textarea { height:auto; min-height:76px; }
+  .ui-standard label:has(.ui-choice) { min-height:32px; }
+  .ui-choice-card { padding:8px 12px; min-height:40px; }
+  .ui-choice-grid:has(.selected) .ui-choice-copy { min-height:44px; }
+
+  .ui-data { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px 20px; }
+  .ui-data dd { margin-top:1px; }
+  .ui-table { font-size:14px; }
+  .ui-table th { padding:6px 12px; }
+  .ui-table td { padding:7px 12px; }
+  .ui-table a { min-height:26px; }
+  .ui-pagination { margin-top:8px; }
+
+  /* The login page has no content pressure; it keeps the original proportions. */
+  .ui-login .ui-stack { gap:24px; }
+  .ui-login .ui-notice { padding:16px 20px; }
+  .ui-login .ui-card { padding:28px; border-radius:16px; }
+  .ui-login .ui-card h2 { font-size:32px; }
+  .ui-login .ui-brand { font-size:20px; }
+  .ui-login .ui-button { min-height:48px; padding:10px 22px; }
+  .ui-login .ui-field { gap:8px; }
+  .ui-login .ui-field .ui-input { height:48px; padding:10px 14px; border-radius:12px; }
+}
