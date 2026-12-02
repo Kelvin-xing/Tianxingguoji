@@ -583,6 +583,74 @@
       "revoke": "Revoke document access",
       "updated": "Document access updated.",
       "updateUnknown": "The update could not be confirmed. Retry, or reload and check the current access."
+    },
+    "auto": {
+      "title": "Handle automatic task",
+      "detail": "Available actions change with the task status.",
+      "action": {
+        "accept": "Accept task",
+        "reject": "Reject task",
+        "reassign": "Reassign",
+        "complete": "Complete and record application",
+        "completeInterview": "Complete interview support",
+        "cancel": "Cancel task"
+      },
+      "confirm": "I confirm “{{action}}” and save this handling record.",
+      "reset": "Reset",
+      "validation": {
+        "default": "Fill in all required fields. Times cannot be in the future, and choose either an official reference or no reference, not both.",
+        "confirm": "Tick the box to confirm this action first.",
+        "interview": "Enter a valid completion time no later than now, the interview format and a coaching summary.",
+        "noTarget": "This application task has no school target, so it cannot be completed yet.",
+        "applicationRequired": "Enter the submission time, submission channel and check time, and confirm the documents are complete.",
+        "applicationTime": "Submission and check times must be valid Hong Kong times no later than now.",
+        "reference": "Enter the official submission reference. If the school gives none, tick “no reference” and provide a valid evidence document ID."
+      },
+      "interview": {
+        "legend": "Interview support record",
+        "detail": "Records only this support work; the school application result does not change. Use Hong Kong time.",
+        "completedAt": "Completed at",
+        "method": "Interview format",
+        "summary": "Coaching summary"
+      },
+      "application": {
+        "legend": "Application submission record",
+        "submittedAt": "Submitted at",
+        "channel": "Submission channel",
+        "checklist": "All required application documents are complete and checked.",
+        "confirmedAt": "Checked at",
+        "officialReference": "School's official submission reference",
+        "noReference": "The school did not provide an official reference.",
+        "evidence": "Submission evidence",
+        "evidenceId": "Evidence document ID",
+        "evidenceUnavailable": "Evidence could not be loaded",
+        "chooseEvidence": "Choose authorised evidence",
+        "evidenceHint": "Without an official reference, choose an authorised document that has passed scanning.",
+        "submitterNotice": "The submitter is recorded automatically as the signed-in account and cannot be changed here."
+      },
+      "channel": {
+        "school_portal": "School application portal",
+        "email": "Email",
+        "courier": "Courier",
+        "in_person": "In person",
+        "other": "Other"
+      }
+    },
+    "transfer": {
+      "uploadLabel": "Upload {{name}}",
+      "uploadHint": "PDF, JPG or PNG, up to 10 MB. A new version can be used after it passes checks.",
+      "processing": "Processing",
+      "upload": "Upload file",
+      "abandon": "Discard unfinished upload",
+      "download": "Download file",
+      "notice": {
+        "uploaded": "File uploaded and passed checks.",
+        "rejected": "The file did not pass checks. Check it and upload again.",
+        "scanPending": "File uploaded; checks are still running. Refresh later.",
+        "abandoned": "The unfinished upload was discarded.",
+        "downloaded": "File downloaded.",
+        "failed": "The action could not be completed. Refresh to check access and upload status, then try again."
+      }
     }
   }
 }

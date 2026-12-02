@@ -583,6 +583,74 @@
       "revoke": "撤銷文件授權",
       "updated": "文件授權已更新。",
       "updateUnknown": "未能確認更新結果。請重試，或重新載入後確認目前授權。"
+    },
+    "auto": {
+      "title": "處理自動任務",
+      "detail": "可用操作會隨任務狀態更新。",
+      "action": {
+        "accept": "接受任務",
+        "reject": "拒絕任務",
+        "reassign": "重新指派",
+        "complete": "完成並記錄申請",
+        "completeInterview": "完成面試支援",
+        "cancel": "取消任務"
+      },
+      "confirm": "我確認執行「{{action}}」，並儲存這次處理記錄。",
+      "reset": "重設",
+      "validation": {
+        "default": "請填妥所有必填資料；時間不能在未來，官方編號與無編號聲明只能選一項。",
+        "confirm": "請先勾選確認執行這項操作。",
+        "interview": "請填寫有效且不晚於目前的完成時間、面試方式及輔導摘要。",
+        "noTarget": "這項申請任務缺少學校目標資料，暫時不能完成。",
+        "applicationRequired": "請填妥提交時間、提交渠道、核對時間，並確認資料已完成。",
+        "applicationTime": "提交時間與核對時間必須是有效且不晚於目前的香港時間。",
+        "reference": "請填寫官方提交編號；如學校沒有編號，須改為勾選無編號並提供有效的證據文件識別碼。"
+      },
+      "interview": {
+        "legend": "面試支援完成記錄",
+        "detail": "只記錄本次支援工作，不會更改學校申請結果。時間按香港時間填寫。",
+        "completedAt": "完成時間",
+        "method": "面試方式",
+        "summary": "輔導摘要"
+      },
+      "application": {
+        "legend": "申請提交記錄",
+        "submittedAt": "提交時間",
+        "channel": "提交渠道",
+        "checklist": "所有必需申請資料已完成並核對。",
+        "confirmedAt": "核對完成時間",
+        "officialReference": "學校官方提交編號",
+        "noReference": "學校沒有提供官方提交編號。",
+        "evidence": "提交憑證",
+        "evidenceId": "證據文件識別碼",
+        "evidenceUnavailable": "暫時無法載入憑證",
+        "chooseEvidence": "請選擇已授權的憑證",
+        "evidenceHint": "沒有官方編號時，必須選用一份已授權且掃描通過的文件。",
+        "submitterNotice": "提交人會使用目前登入帳號自動記錄，不能在此更改。"
+      },
+      "channel": {
+        "school_portal": "學校申請平台",
+        "email": "電郵",
+        "courier": "速遞",
+        "in_person": "親身遞交",
+        "other": "其他"
+      }
+    },
+    "transfer": {
+      "uploadLabel": "上傳 {{name}}",
+      "uploadHint": "支援 PDF、JPG、PNG，最大 10 MB。新版本通過檢查後才可使用。",
+      "processing": "正在處理",
+      "upload": "上傳文件",
+      "abandon": "放棄未完成上傳",
+      "download": "下載文件",
+      "notice": {
+        "uploaded": "文件已上傳並通過檢查。",
+        "rejected": "文件未通過檢查，請確認文件後重新上傳。",
+        "scanPending": "文件已上傳，檢查仍在進行。請稍後重新整理。",
+        "abandoned": "未完成的上傳已放棄。",
+        "downloaded": "已下載文件。",
+        "failed": "未能完成操作。請重新整理確認授權及上傳狀態後重試。"
+      }
     }
   }
 }

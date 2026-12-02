@@ -122,7 +122,8 @@ test("Task detail owns transition success after authoritative refresh without du
   assert.match(automatic, /name="submitted_at"/);
   assert.match(automatic, /name="official_reference"/);
   assert.match(automatic, /new Date\(`\$\{value\}:00\+08:00`\)/);
-  assert.match(automatic, /提交時間與核對時間必須是有效且不晚於目前的香港時間/);
+  assert.match(automatic, /setValidationDetail\("applicationTime"\)/);
+  assert.equal((await zhTasks()).auto.validation.applicationTime, "提交時間與核對時間必須是有效且不晚於目前的香港時間。");
   assert.match(automatic, /onInput=\{\(event\) => onChange\("submittedAt", event\.currentTarget\.value\)\}/);
   assert.match(automatic, /onInput=\{\(event\) => onChange\("confirmedAt", event\.currentTarget\.value\)\}/);
   assert.match(automatic, /transitionAutomaticTask\(/);
@@ -181,7 +182,8 @@ test("task labels come from both language files", async () => {
   const [zh, en, ...files] = await Promise.all([
     readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../../../i18n/en.json", import.meta.url), "utf8").then(JSON.parse),
-    ...["task-ui.tsx", "TasksDirectory.tsx", "TaskDetailView.tsx", "CaseTasksPanel.tsx", "TaskAssignmentRevocationControl.tsx", "TaskDocumentLinks.tsx"]
+    ...["task-ui.tsx", "TasksDirectory.tsx", "TaskDetailView.tsx", "CaseTasksPanel.tsx", "TaskAssignmentRevocationControl.tsx", "TaskDocumentLinks.tsx",
+      "AutomaticTaskTransitionControls.tsx", "TaskDocumentTransferControls.tsx", "TaskTransitionControls.tsx"]
       .map((name) => source(`components/tasks/${name}`)),
   ]);
   const keys = (value: unknown, prefix = ""): string[] => typeof value === "object" && value !== null
@@ -189,4 +191,40 @@ test("task labels come from both language files", async () => {
   assert.deepEqual(keys(en.taskUi).sort(), keys(zh.taskUi).sort());
   for (const file of files) assert.doesNotMatch(file, /[一-鿿]/u, "task UI text must live in i18n");
   for (const file of files) assert.doesNotMatch(file, /section-detail|field-label|form-error|inline-callout/);
+  const lookup = (language: Record<string, unknown>, key: string) =>
+    key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], language);
+  const literalKeys = files.flatMap((file) => [...file.matchAll(/\bt\(\s*["'](\w+(?:\.\w+)+)["']/g)].map((match) => match[1]!));
+  const dynamicKeys = [
+    ...["school_portal", "email", "courier", "in_person", "other"].map((channel) => `taskUi.auto.channel.${channel}`),
+    ...["accept", "reject", "reassign", "complete", "completeInterview", "cancel"].map((action) => `taskUi.auto.action.${action}`),
+    ...["default", "confirm", "interview", "noTarget", "applicationRequired", "applicationTime", "reference"].map((code) => `taskUi.auto.validation.${code}`),
+    ...["uploaded", "rejected", "scanPending", "abandoned", "downloaded", "failed"].map((code) => `taskUi.transfer.notice.${code}`),
+    ...["stale", "conflict", "denied", "unavailable"].map((code) => `taskUpdateUi.${code}`),
+  ];
+  assert.ok(literalKeys.length > 50);
+  for (const key of [...literalKeys, ...dynamicKeys]) {
+    assert.equal(typeof lookup(zh, key), "string", `zh-TW missing ${key}`);
+    assert.equal(typeof lookup(en, key), "string", `en missing ${key}`);
+  }
+});
+
+test("automatic task and file transfer forms keep the labels the browser gates select by", async () => {
+  const zh = await zhTasks();
+  const update = JSON.parse(await readFile(new URL("../../../i18n/zh-TW.json", import.meta.url), "utf8")).taskUpdateUi;
+  assert.equal(update.submit, "確認更新");
+  assert.equal(zh.auto.interview.completedAt, "完成時間");
+  assert.equal(zh.auto.interview.method, "面試方式");
+  assert.equal(zh.auto.interview.summary, "輔導摘要");
+  assert.equal(zh.transfer.upload, "上傳文件");
+  assert.equal(zh.transfer.download, "下載文件");
+  assert.equal(zh.transfer.notice.uploaded, "文件已上傳並通過檢查。");
+  const [automatic, transfer] = await Promise.all([
+    source("components/tasks/AutomaticTaskTransitionControls.tsx"),
+    source("components/tasks/TaskDocumentTransferControls.tsx"),
+  ]);
+  for (const id of ["automatic-task-action-", "automatic-task-reason-", "automatic-task-assignee-", "task-evidence-reference-"]) assert.match(automatic, new RegExp(id));
+  for (const name of ["command_confirmed", "submitted_at", "confirmed_at", "checklist_complete", "no_reference_declared", "completed_at", "interview_method", "coaching_summary"]) {
+    assert.match(automatic, new RegExp(`name="${name}"`));
+  }
+  assert.match(transfer, /<Notice warning=\{notice === 'rejected' \|\| notice === 'failed'\}>/);
 });
