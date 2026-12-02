@@ -461,7 +461,17 @@
       "uploadFirstBefore": "請先在",
       "caseDocuments": "案件文件",
       "uploadFirstAfter": "上傳邀請並等待掃描通過。"
-    }
+    },
+    "portalAccess": "家長入口",
+    "assessmentSettings": "評估設定",
+    "statusLabel": "狀態",
+    "assessmentStatus": {
+      "draft": "草稿，待補資料",
+      "background_complete": "背景資料已完成",
+      "selection_ready": "可進入選校"
+    },
+    "newCaseDescription": "為已有學生建立案件，並完成入學設定與主要顧問指派。",
+    "manualClose": "人工結案"
   },
   "studentUi": {
     "sections": "學生分區",

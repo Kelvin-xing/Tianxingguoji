@@ -461,7 +461,17 @@
       "uploadFirstBefore": "First upload the invitation in ",
       "caseDocuments": "case documents",
       "uploadFirstAfter": " and wait for it to pass scanning."
-    }
+    },
+    "portalAccess": "Parent portal",
+    "assessmentSettings": "Assessment settings",
+    "statusLabel": "Status",
+    "assessmentStatus": {
+      "draft": "Draft, details still needed",
+      "background_complete": "Background complete",
+      "selection_ready": "Ready for school selection"
+    },
+    "newCaseDescription": "Create a case for an existing student, set up intake and assign the primary advisor.",
+    "manualClose": "Manual case closure"
   },
   "studentUi": {
     "sections": "Student sections",

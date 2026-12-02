@@ -15,7 +15,7 @@ export function PageHeader({ title, description, action, children }: { title: st
     {action}
   </header>;
 }
-export function Card({ title, action, children, editing = false, className = '', ...props }: HTMLAttributes<HTMLElement> & { title?: string; action?: ReactNode; children?: ReactNode; editing?: boolean }) {
+export function Card({ title, action, children, editing = false, className = '', ...props }: Omit<HTMLAttributes<HTMLElement>, 'title'> & { title?: ReactNode; action?: ReactNode; children?: ReactNode; editing?: boolean }) {
   return <section {...props} className={`ui-card ui-stack${editing ? ' is-editing' : ''} ${className}`}>{title && <div className="ui-card-heading"><h2>{title}</h2>{action}</div>}{children}</section>;
 }
 export function Hero({ children }: { children?: ReactNode }) {
@@ -27,8 +27,8 @@ export function Button({ variant = 'weak', className = '', ...props }: Component
 export function Tag({ tone = 'neutral', children }: { tone?: 'primary' | 'warning' | 'neutral'; children?: ReactNode }) {
   return <span className={`ui-tag ${tone}`}>{children}</span>;
 }
-export function DataList({ items }: { items: { label: string; value: ReactNode }[] }) {
-  return <dl className="ui-data">{items.map(i => <div key={i.label}>
+export function DataList({ items }: { items: { label: ReactNode; value: ReactNode }[] }) {
+  return <dl className="ui-data">{items.map((i, index) => <div key={typeof i.label === 'string' ? i.label : index}>
     <dt>{i.label}</dt>
     <dd>{i.value}</dd>
   </div>)}</dl>;
