@@ -22,6 +22,8 @@ const files = [
   "components/cases/CaseStageTimeline.tsx",
   "components/cases/CaseHeader.tsx",
   "components/cases/F3CaseSection.tsx",
+  "components/cases/CaseReferralSourcePanel.tsx",
+  "components/cases/InterviewInvitationsPanel.tsx",
 ];
 
 test("student and case intake screens take every label from both language files", async () => {

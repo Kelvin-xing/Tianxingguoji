@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { withZhCopy } from '../helpers/zh-source.ts'
 
 const root = new URL('../../../', import.meta.url)
 
@@ -19,7 +20,8 @@ test('assignment selection is active-only, explicit and preserves snapshot histo
   assert.match(panel, /listReferralSources\('active'/)
   assert.match(panel, /我確認更換目前來源/)
   assert.match(panel, /原關聯會轉入歷史，不會被覆寫或刪除/)
-  assert.match(panel, /來源版本 \{assignment\.source_record_version\}/)
+  assert.match(panel, /i18n\.t\("caseUi\.referral\.sourceVersion", \{ version: assignment\.source_record_version \}\)/)
+  assert.equal(JSON.parse(await readFile(new URL('../../../i18n/zh-TW.json', import.meta.url), 'utf8')).caseUi.referral.sourceVersion, '來源版本 {{version}}')
   assert.match(panel, /assignment\.source_display_name/)
   assert.match(panel, /assignment\.source_type/)
   assert.match(panel, /assignment\.starts_at/)
@@ -47,5 +49,5 @@ test('assignment panel distinguishes empty, read-only, stale, conflict and unava
 })
 
 async function source(path: string): Promise<string> {
-  return readFile(new URL(path, root), 'utf8')
+  return withZhCopy(await readFile(new URL(path, root), 'utf8'))
 }
