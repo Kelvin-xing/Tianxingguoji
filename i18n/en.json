@@ -1445,5 +1445,118 @@
       "title": "Review {{name}}"
     },
     "total": "Total: {{count}}"
+  },
+  "assessmentUi": {
+    "saved": "Saved.",
+    "fieldStale": "This field was updated; compare the current value with your draft before confirming. ",
+    "saveFailed": "This field could not be saved; your draft is kept.",
+    "backgroundDone": "Background collection completed.",
+    "statusStale": "The assessment status was updated; the current version has been reloaded.",
+    "backgroundIncomplete": "Some background details are still unsaved; progress has been recalculated.",
+    "completeFailed": "Background collection cannot be completed right now; saved answers are not affected.",
+    "title": "Student assessment",
+    "readOnly": "You can view the assessment but cannot edit it.",
+    "requiredSuffix": " · Required for background",
+    "laterSuffix": " · For school selection later",
+    "unsaved": "Unsaved changes",
+    "semantic": {
+      "provided": "Provided",
+      "unknown": "Unknown for now",
+      "not_applicable": "Not applicable",
+      "declined_to_provide": "Declined to provide"
+    },
+    "currentValue": "Current value: ",
+    "yourDraft": "Your draft: ",
+    "useCurrent": "Use current value",
+    "keepDraft": "Keep draft and retry",
+    "saveTogether": "Changes are saved together",
+    "saving": "Saving…",
+    "saveAll": "Save all changes",
+    "backgroundTitle": "Background collection",
+    "processing": "Processing",
+    "complete": "Complete background collection",
+    "completed": "Background collection completed",
+    "assessmentId": "Assessment ID",
+    "manifestId": "Form version ID",
+    "recordVersion": "Assessment version",
+    "notFilled": "Not filled in",
+    "choose": "Choose",
+    "enter": "Enter",
+    "layer": {
+      "base": "Student details",
+      "education_stage": "Education background",
+      "school_system": "School preferences",
+      "admission_route": "Family situation"
+    },
+    "status": {
+      "draft": "Draft",
+      "background_complete": "Background complete",
+      "selection_ready": "Ready for school selection"
+    },
+    "field": {
+      "student_profile": {
+        "date_of_birth": "Date of birth",
+        "residency_status": "Residency status",
+        "primary_languages": "Main languages"
+      },
+      "education_profile": {
+        "current_stage": "Current education stage",
+        "current_year_level": "Current year level",
+        "current_curriculum": "Current curriculum"
+      },
+      "school_preferences": {
+        "target_stage": "Target education stage",
+        "preferred_systems": "Preferred school systems",
+        "preferred_districts": "Preferred districts",
+        "preferred_admission_route": "Preferred admission route",
+        "fee_band": "Fee preference"
+      },
+      "family_context": {
+        "primary_contact_language": "Main contact language",
+        "education_priority": "Education priority",
+        "transport_arrangement": "Transport arrangement",
+        "fee_preference": "Family fee preference"
+      }
+    },
+    "enum": {
+      "hk_permanent_resident": "Hong Kong permanent resident",
+      "hk_non_permanent_resident": "Hong Kong non-permanent resident",
+      "dependent_visa": "Dependant visa",
+      "other": "Other",
+      "cantonese": "Cantonese",
+      "mandarin": "Mandarin",
+      "english": "English",
+      "kindergarten": "Kindergarten",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "hk_local": "Hong Kong local curriculum",
+      "ib": "IB",
+      "cambridge": "Cambridge",
+      "hk_international": "Hong Kong international school",
+      "hong_kong_island": "Hong Kong Island",
+      "kowloon": "Kowloon",
+      "new_territories": "New Territories",
+      "any": "Any district",
+      "entry": "Entry",
+      "transfer": "Transfer",
+      "government_aided": "Government or aided",
+      "private": "Private",
+      "international": "International school",
+      "undecided": "Undecided",
+      "academic": "Academic performance",
+      "balanced": "Balanced development",
+      "language_immersion": "Language immersion",
+      "supportive_environment": "Supportive environment",
+      "family_transport": "Family drop-off",
+      "school_bus": "School bus",
+      "public_transport": "Public transport"
+    },
+    "fieldCount": "{{count}} fields",
+    "savedCount": "Saved {{saved}} / {{total}}",
+    "requiredCount": "Required for background {{done}} / {{total}}",
+    "unsavedCount": "{{count}} unsaved changes",
+    "remaining": "{{count}} required background fields still to save",
+    "currentStatus": "Current status: {{status}}",
+    "fieldVersion": "{{field}} · version"
   }
 }

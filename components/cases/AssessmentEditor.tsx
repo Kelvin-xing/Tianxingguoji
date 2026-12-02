@@ -1,4 +1,5 @@
 "use client";
+import i18n from "i18next";
 import { CaseSystemDataEntry } from "./CaseSystemData";
 import { useTranslation } from "react-i18next";
 import { MissingCount, DataList } from "@/components/ui/standard";
@@ -137,7 +138,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                 return next;
             });
             setConflict(null);
-            setNotice("已儲存。");
+            setNotice(i18n.t("assessmentUi.saved"));
             return true;
         }
         catch (error) {
@@ -151,10 +152,10 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                     }
                 }
                 catch { /* preserve the local draft when refresh is unavailable */ }
-                setNotice("此欄位已被更新；請比較目前值與草稿後再確認。 ");
+                setNotice(i18n.t("assessmentUi.fieldStale"));
             }
             else {
-                setNotice("無法儲存此欄位，草稿已保留。");
+                setNotice(i18n.t("assessmentUi.saveFailed"));
             }
             return false;
         }
@@ -195,7 +196,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                 status: "background_complete",
                 record_version: Number(payload.record_version),
             }));
-            setNotice("背景資料收集已完成。");
+            setNotice(i18n.t("assessmentUi.backgroundDone"));
             router.refresh();
         }
         catch (error) {
@@ -206,10 +207,10 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                     setDrafts((current) => mergeDrafts(current, latestView));
                 }
                 catch { /* retain current state */ }
-                setNotice(error.code === "STALE_VERSION" ? "評估狀態已更新，已重新載入目前版本。" : "仍有背景資料尚未儲存，已重新計算進度。");
+                setNotice(error.code === "STALE_VERSION" ? i18n.t("assessmentUi.statusStale") : i18n.t("assessmentUi.backgroundIncomplete"));
                 return;
             }
-            setNotice("目前無法完成背景資料收集，已儲存的答案不受影響。");
+            setNotice(i18n.t("assessmentUi.completeFailed"));
         }
         finally {
             setCompleting(false);
@@ -218,18 +219,18 @@ export function AssessmentEditor({ endpoint, initialView, }: {
     return (<><Card className="ui-standard" editing={editing} aria-labelledby="assessment-editor-title">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-5">
         <div>
-          <h3 id="assessment-editor-title" tabIndex={-1} className="ui-card-title">學生評估</h3>
-          <p className="ui-muted">15 項資料 · {assessmentStatusLabel(view.status)}</p>
+          <h3 id="assessment-editor-title" tabIndex={-1} className="ui-card-title">{i18n.t("assessmentUi.title")}</h3>
+          <p className="ui-muted">{i18n.t("assessmentUi.fieldCount", { count: 15 })} · {assessmentStatusLabel(view.status)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {view.access.can_edit && <Button variant="text" disabled={savingAll} onClick={() => setEditing(!editing)}>{t(editing ? "caseUi.read" : "caseUi.edit")}</Button>}
-          <span className="ui-tag">已儲存 {view.answers.length} / {view.schema.fields.length}</span>
+          <span className="ui-tag">{i18n.t("assessmentUi.savedCount", { saved: view.answers.length, total: view.schema.fields.length })}</span>
           <span className={`ui-tag ${canComplete || view.status !== "draft" ? "primary" : "warning"}`}>
-            背景必填 {completedBlockers} / {blockingFieldIds.length}
+            {i18n.t("assessmentUi.requiredCount", { done: completedBlockers, total: blockingFieldIds.length })}
           </span>
         </div>
       </div>
-      {!view.access.can_edit ? (<div className="ui-notice" role="status">你目前可以查看評估，但沒有編輯權限。</div>) : null}
+      {!view.access.can_edit ? (<div className="ui-notice" role="status">{i18n.t("assessmentUi.readOnly")}</div>) : null}
       {notice && <div className="ui-notice mb-4" role="status"><Icon name="activity" size={15}/><span>{notice}</span></div>}
       {!editing && <><DataList items={view.schema.fields.flatMap(field => {
         const answer = view.answers.find(item => item.field_id === field.field_id);
@@ -248,10 +249,10 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                   <div className="text-sm font-semibold">{fieldLabel(field)}</div>
                   <div className="mt-1 ui-muted">
                     {layerLabel(field.layer)}
-                    {field.blocking_stages.includes("background_collection") ? " · 背景收集必填" : " · 後續選校資料"}
+                    {field.blocking_stages.includes("background_collection") ? i18n.t("assessmentUi.requiredSuffix") : i18n.t("assessmentUi.laterSuffix")}
                   </div>
                   <div className="mt-1 ui-muted">
-                    {dirty ? "有未儲存修改" : null}
+                    {dirty ? i18n.t("assessmentUi.unsaved") : null}
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(150px,12rem)] gap-2 max-w-xl">
@@ -272,18 +273,18 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                     }));
                     setDirtyFieldIds((current) => new Set(current).add(field.field_id));
                 }}>
-                    <option value="provided">已提供</option>
-                    <option value="unknown">暫時未知</option>
-                    <option value="not_applicable">不適用</option>
-                    <option value="declined_to_provide">拒絕提供</option>
+                    <option value="provided">{i18n.t("assessmentUi.semantic.provided")}</option>
+                    <option value="unknown">{i18n.t("assessmentUi.semantic.unknown")}</option>
+                    <option value="not_applicable">{i18n.t("assessmentUi.semantic.not_applicable")}</option>
+                    <option value="declined_to_provide">{i18n.t("assessmentUi.semantic.declined_to_provide")}</option>
                   </FieldSelect>
                 </div>
               </div>
               {conflict?.fieldId === field.field_id && (<div className="ui-notice warning mt-3" role="alert">
                   <Icon name="clock" size={15}/>
                   <div className="min-w-0 flex-1">
-                    <div>目前值：{describeDraft(conflict.current)}</div>
-                    <div className="mt-1">你的草稿：{describeDraft(conflict.draft)}</div>
+                    <div>{i18n.t("assessmentUi.currentValue")}{describeDraft(conflict.current)}</div>
+                    <div className="mt-1">{i18n.t("assessmentUi.yourDraft")}{describeDraft(conflict.draft)}</div>
                     <div className="flex flex-wrap gap-2 mt-3">
                       <Button type="button" className="" onClick={() => {
                         setDrafts((current) => ({ ...current, [field.field_id]: conflict.current }));
@@ -294,7 +295,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                         });
                         setConflict(null);
                     }} variant="secondary">
-                        採用目前值
+                        {i18n.t("assessmentUi.useCurrent")}
                       </Button>
                       <Button type="button" className="" onClick={() => {
                         setDrafts((current) => ({
@@ -307,7 +308,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                         setDirtyFieldIds((current) => new Set(current).add(field.field_id));
                         setConflict(null);
                     }} variant="secondary">
-                        保留草稿並重試
+                        {i18n.t("assessmentUi.keepDraft")}
                       </Button>
                     </div>
                   </div>
@@ -317,32 +318,32 @@ export function AssessmentEditor({ endpoint, initialView, }: {
       </div>}
       {view.access.can_edit && editing ? (<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-6 pt-5 border-t">
           <div className="ui-muted">
-            {dirtyEditableFields.length > 0 ? `有 ${dirtyEditableFields.length} 項未儲存修改` : "修改內容會集中儲存"}
+            {dirtyEditableFields.length > 0 ? i18n.t("assessmentUi.unsavedCount", { count: dirtyEditableFields.length }) : i18n.t("assessmentUi.saveTogether")}
           </div>
           <Button type="button" className="justify-center" disabled={dirtyEditableFields.length === 0 || savingAll} aria-busy={savingAll} onClick={() => void saveAll()} variant="primary">
             <Icon name={savingAll ? "clock" : "check"} size={15}/>
-            {savingAll ? "儲存中…" : "儲存全部修改"}
+            {savingAll ? i18n.t("assessmentUi.saving") : i18n.t("assessmentUi.saveAll")}
           </Button>
         </div>) : null}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-6 pt-5 border-t">
         <div>
-          <div className="text-sm font-semibold">背景資料收集</div>
+          <div className="text-sm font-semibold">{i18n.t("assessmentUi.backgroundTitle")}</div>
           <div className="mt-1 ui-muted">
             {view.status === "draft"
-            ? `尚需儲存 ${blockingFieldIds.length - completedBlockers} 個背景必填項目`
-            : `目前狀態：${assessmentStatusLabel(view.status)}`}
+            ? i18n.t("assessmentUi.remaining", { count: blockingFieldIds.length - completedBlockers })
+            : i18n.t("assessmentUi.currentStatus", { status: assessmentStatusLabel(view.status) })}
           </div>
         </div>
         {view.access.can_complete_background ? (<Button type="button" className="ui-fit" disabled={!canComplete || completing || savingAll} onClick={() => void completeBackgroundCollection()} variant="secondary">
             <Icon name={completing ? "clock" : "check-circle"} size={15}/>
-            {completing ? "處理中" : view.status === "draft" ? "完成背景收集" : "背景收集已完成"}
+            {completing ? i18n.t("assessmentUi.processing") : view.status === "draft" ? i18n.t("assessmentUi.complete") : i18n.t("assessmentUi.completed")}
           </Button>) : null}
       </div>
     </Card><CaseSystemDataEntry><DataList items={[
-      { label: '評估編號', value: view.assessment_id },
-      { label: '版本編號', value: view.manifest_id },
-      { label: '評估版本', value: view.record_version },
-      ...view.schema.fields.map(field => ({label: `${fieldLabel(field)} · 版本`, value: drafts[field.field_id]?.recordVersion ?? 0})),
+      { label: i18n.t("assessmentUi.assessmentId"), value: view.assessment_id },
+      { label: i18n.t("assessmentUi.manifestId"), value: view.manifest_id },
+      { label: i18n.t("assessmentUi.recordVersion"), value: view.record_version },
+      ...view.schema.fields.map(field => ({label: i18n.t("assessmentUi.fieldVersion", { field: fieldLabel(field) }), value: drafts[field.field_id]?.recordVersion ?? 0})),
     ]} /></CaseSystemDataEntry></>);
 }
 async function fetchCurrentView(endpoint: string): Promise<AssessmentEditorView> {
@@ -389,8 +390,8 @@ function describeDraft(draft: DraftAnswer): string {
     if (draft.semanticState !== "provided")
         return semanticStateLabel(draft.semanticState);
     return typeof draft.value === "string"
-        ? enumValueLabel(draft.value) || "未填寫"
-        : draft.value.map(enumValueLabel).join("、") || "未填寫";
+        ? enumValueLabel(draft.value) || i18n.t("assessmentUi.notFilled")
+        : draft.value.map(enumValueLabel).join("、") || i18n.t("assessmentUi.notFilled");
 }
 function AssessmentValueControl({ field, draft, disabled: readOnly, onChange, }: {
     readonly field: AssessmentEditorView["schema"]["fields"][number];
@@ -398,10 +399,11 @@ function AssessmentValueControl({ field, draft, disabled: readOnly, onChange, }:
     readonly disabled: boolean;
     readonly onChange: (value: string | readonly string[]) => void;
 }) {
+  useTranslation();
     const disabled = readOnly || draft.semanticState !== "provided";
     if (field.value_type === "enum") {
         return (<FieldSelect className="ui-control" aria-label={`${field.field_id} value`} disabled={disabled} value={asText(draft.value)} onChange={(event) => onChange(event.target.value)}>
-        <option value="">請選擇</option>
+        <option value="">{i18n.t("assessmentUi.choose")}</option>
         {(field.enum_values ?? []).map((value) => <option key={value} value={value}>{enumValueLabel(value)}</option>)}
       </FieldSelect>);
     }
@@ -416,7 +418,7 @@ function AssessmentValueControl({ field, draft, disabled: readOnly, onChange, }:
           </label>))}
       </fieldset>);
     }
-    return (<FieldInput className="ui-control" type={field.value_type === "date" ? "date" : field.value_type === "integer" ? "number" : "text"} step={field.value_type === "integer" ? "1" : undefined} aria-label={`${field.field_id} value`} disabled={disabled} value={asText(draft.value)} placeholder={field.value_type === "text" ? "請輸入" : undefined} onChange={(event) => onChange(event.target.value)} onInput={(event) => onChange(event.currentTarget.value)} onBlur={(event) => onChange(event.currentTarget.value)}/>);
+    return (<FieldInput className="ui-control" type={field.value_type === "date" ? "date" : field.value_type === "integer" ? "number" : "text"} step={field.value_type === "integer" ? "1" : undefined} aria-label={`${field.field_id} value`} disabled={disabled} value={asText(draft.value)} placeholder={field.value_type === "text" ? i18n.t("assessmentUi.enter") : undefined} onChange={(event) => onChange(event.target.value)} onInput={(event) => onChange(event.currentTarget.value)} onBlur={(event) => onChange(event.currentTarget.value)}/>);
 }
 function toTypedValue(field: AssessmentEditorView["schema"]["fields"][number], value: DraftAnswer["value"]): {
     readonly type: AssessmentValueType;
@@ -445,82 +447,34 @@ function toDraftValue(value: unknown): DraftAnswer["value"] {
 function asText(value: DraftAnswer["value"]): string {
     return typeof value === "string" ? value : "";
 }
-const FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
-    "student_profile.date_of_birth": "出生日期",
-    "student_profile.residency_status": "居留身份",
-    "student_profile.primary_languages": "主要語言",
-    "education_profile.current_stage": "目前教育階段",
-    "education_profile.current_year_level": "目前年級",
-    "education_profile.current_curriculum": "目前課程體系",
-    "school_preferences.target_stage": "目標教育階段",
-    "school_preferences.preferred_systems": "偏好學校體系",
-    "school_preferences.preferred_districts": "偏好地區",
-    "school_preferences.preferred_admission_route": "偏好入學途徑",
-    "school_preferences.fee_band": "學費類型偏好",
-    "family_context.primary_contact_language": "主要聯絡語言",
-    "family_context.education_priority": "教育重點",
-    "family_context.transport_arrangement": "交通安排",
-    "family_context.fee_preference": "家庭學費偏好",
-});
-const ENUM_VALUE_LABELS: Readonly<Record<string, string>> = Object.freeze({
-    hk_permanent_resident: "香港永久居民",
-    hk_non_permanent_resident: "香港非永久居民",
-    dependent_visa: "受養人簽證",
-    other: "其他",
-    cantonese: "粵語",
-    mandarin: "普通話",
-    english: "英語",
-    kindergarten: "幼稚園",
-    primary: "小學",
-    secondary: "中學",
-    hk_local: "香港本地課程",
-    ib: "IB 課程",
-    cambridge: "Cambridge 課程",
-    hk_international: "香港國際學校",
-    hong_kong_island: "香港島",
-    kowloon: "九龍",
-    new_territories: "新界",
-    any: "不限地區",
-    entry: "入學",
-    transfer: "插班",
-    government_aided: "官立或資助",
-    private: "私立",
-    international: "國際學校",
-    undecided: "未決定",
-    academic: "學術表現",
-    balanced: "均衡發展",
-    language_immersion: "語言沉浸",
-    supportive_environment: "支持性環境",
-    family_transport: "家庭接送",
-    school_bus: "校車",
-    public_transport: "公共交通",
-});
 function fieldLabel(field: AssessmentEditorView["schema"]["fields"][number]): string {
-    return FIELD_LABELS[field.field_id] ?? field.label ?? field.field_id;
+    const key = `assessmentUi.field.${field.field_id}`;
+    return i18n.exists(key) ? i18n.t(key) : field.label ?? field.field_id;
 }
 function enumValueLabel(value: string): string {
-    return ENUM_VALUE_LABELS[value] ?? value;
+    const key = `assessmentUi.enum.${value}`;
+    return i18n.exists(key) ? i18n.t(key) : value;
 }
 function layerLabel(layer: AssessmentEditorView["schema"]["fields"][number]["layer"]): string {
     switch (layer) {
-        case "base": return "學生基本資料";
-        case "education_stage": return "教育背景";
-        case "school_system": return "學校偏好";
-        case "admission_route": return "家庭情況";
+        case "base": return i18n.t("assessmentUi.layer.base");
+        case "education_stage": return i18n.t("assessmentUi.layer.education_stage");
+        case "school_system": return i18n.t("assessmentUi.layer.school_system");
+        case "admission_route": return i18n.t("assessmentUi.layer.admission_route");
     }
 }
 function semanticStateLabel(state: SemanticState): string {
     switch (state) {
-        case "provided": return "已提供";
-        case "unknown": return "暫時未知";
-        case "not_applicable": return "不適用";
-        case "declined_to_provide": return "拒絕提供";
+        case "provided": return i18n.t("assessmentUi.semantic.provided");
+        case "unknown": return i18n.t("assessmentUi.semantic.unknown");
+        case "not_applicable": return i18n.t("assessmentUi.semantic.not_applicable");
+        case "declined_to_provide": return i18n.t("assessmentUi.semantic.declined_to_provide");
     }
 }
 function assessmentStatusLabel(status: AssessmentEditorView["status"]): string {
     switch (status) {
-        case "draft": return "草稿";
-        case "background_complete": return "背景資料已完成";
-        case "selection_ready": return "可進入選校";
+        case "draft": return i18n.t("assessmentUi.status.draft");
+        case "background_complete": return i18n.t("assessmentUi.status.background_complete");
+        case "selection_ready": return i18n.t("assessmentUi.status.selection_ready");
     }
 }

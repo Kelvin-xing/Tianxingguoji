@@ -24,6 +24,7 @@ const files = [
   "components/cases/F3CaseSection.tsx",
   "components/cases/CaseReferralSourcePanel.tsx",
   "components/cases/InterviewInvitationsPanel.tsx",
+  "components/cases/AssessmentEditor.tsx",
 ];
 
 test("student and case intake screens take every label from both language files", async () => {
@@ -31,7 +32,7 @@ test("student and case intake screens take every label from both language files"
     JSON.parse(await readFile(new URL(`i18n/${language}.json`, root), "utf8")) as Record<string, unknown>));
   const keys = (value: unknown, prefix = ""): string[] => typeof value === "object" && value !== null
     ? Object.entries(value).flatMap(([key, child]) => keys(child, `${prefix}${key}.`)) : [prefix.slice(0, -1)];
-  for (const namespace of ["studentUi", "caseIntakeUi", "referralUi", "deletionUi", "caseUi"]) assert.deepEqual(keys(en[namespace]).sort(), keys(zh[namespace]).sort(), namespace);
+  for (const namespace of ["studentUi", "caseIntakeUi", "referralUi", "deletionUi", "caseUi", "assessmentUi"]) assert.deepEqual(keys(en[namespace]).sort(), keys(zh[namespace]).sort(), namespace);
   const lookup = (language: Record<string, unknown>, key: string) =>
     key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], language);
   for (const path of files) {
