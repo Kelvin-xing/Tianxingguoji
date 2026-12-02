@@ -21,7 +21,6 @@ function readProjectFile(relativePath: string): string {
 test("staging root wires a private RDS module to the runtime security group", () => {
   const stagingRoot = readProjectFile("infra/terraform/environments/staging/main.tf");
   const rdsModule = readProjectFile("infra/terraform/modules/rds/main.tf");
-  const runtimeModule = readProjectFile("infra/terraform/modules/web-runtime/main.tf");
 
   assert.match(stagingRoot, /source\s*=\s*"\.\.\/\.\.\/modules\/rds"/);
   assert.match(stagingRoot, /application_security_group_id\s*=\s*module\.web_runtime\.runtime_security_group_id/);
@@ -40,8 +39,15 @@ test("staging root wires a private RDS module to the runtime security group", ()
   assert.match(rdsModule, /Action\s*=\s*"rds-db:connect"/);
   assert.match(rdsModule, /dbuser:\$\{aws_db_instance\.this\.resource_id\}\/tianxing_app/);
   assert.match(rdsModule, /name\s*=\s*"rds\.force_ssl"/);
-  assert.match(runtimeModule, /runtime_to_private_postgresql/);
-  assert.match(runtimeModule, /from_port\s*=\s*5432/);
+  const applicationEgress = rdsModule.match(
+    /resource "aws_vpc_security_group_egress_rule" "application_postgresql" \{([^}]+)\}/,
+  )?.[1];
+  assert.ok(applicationEgress, "RDS owns the application PostgreSQL egress rule");
+  assert.match(applicationEgress, /security_group_id\s*=\s*var\.application_security_group_id/);
+  assert.match(applicationEgress, /referenced_security_group_id\s*=\s*aws_security_group\.database\.id/);
+  assert.match(applicationEgress, /from_port\s*=\s*5432/);
+  assert.match(applicationEgress, /to_port\s*=\s*5432/);
+  assert.match(applicationEgress, /ip_protocol\s*=\s*"tcp"/);
   const databaseSecurityGroup = rdsModule.slice(
     rdsModule.indexOf('resource "aws_security_group" "database"'),
     rdsModule.indexOf('resource "aws_vpc_security_group_ingress_rule" "application_postgresql"'),

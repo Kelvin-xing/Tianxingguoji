@@ -202,6 +202,10 @@ export class PostgresqlCandidateListRepository implements CandidateListRepositor
           ` runtime_version_insert=${runtime?.versionInsert ?? "unknown"}\n`,
         );
       }
+      if (safePostgresCode(error) === "23514" &&
+          safePostgresConstraint(error) === "cases_candidate_list_items_pin_check") {
+        throw new CandidateListError("CANDIDATE_LIST_CONFLICT");
+      }
       throw error;
     }
   }

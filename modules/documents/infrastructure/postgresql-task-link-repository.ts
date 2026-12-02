@@ -95,6 +95,7 @@ async function scope(tx:TenantTransaction,actor:IdentitySessionActor,taskId:stri
   await tx.query({text:`SELECT id FROM cases_service_cases WHERE id=$1 AND organization_id=$2 FOR SHARE`,values:[caseId,actor.organizationId]});
   const result=await tx.query<TaskRow>({text:`SELECT t.id,t.service_case_id,t.state,t.task_kind,c.business_category,c.stage,c.workflow_status
     FROM tasks_tasks t JOIN cases_service_cases c ON c.id=t.service_case_id AND c.organization_id=t.organization_id
+    JOIN crm_students s ON s.id=c.student_id AND s.organization_id=c.organization_id AND s.status<>'deleted'
     WHERE t.id=$1 AND t.organization_id=$2 FOR ${write?'UPDATE':'SHARE'} OF t`,values:[taskId,actor.organizationId]});
   const task=result.rows[0];if(!task || !isK12BusinessCategory(task.business_category)) fail('NOT_FOUND');
   const manager=evaluateTrialAccess(principal,'task.assign',{organizationId:actor.organizationId,category:task.business_category}).allowed;
