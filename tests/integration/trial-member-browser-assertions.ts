@@ -11,7 +11,7 @@ import { cp, mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { chromium, type Browser } from 'playwright-core'
+import { chromium, type Browser, type Locator } from 'playwright-core'
 import { Client } from 'pg'
 import { deriveInternalEmailVerifier } from '../../modules/identity/application/internal-email.ts'
 import { createOneRoleBaselineClientConfig, type OneRoleBaselineTarget } from '../../scripts/db/run-one-role-baseline.ts'
@@ -19,6 +19,13 @@ import { NEON_TEST_ORGANIZATION } from '../../scripts/db/neon-test-synthetic-fix
 import { DirectoryStructureStore } from '../../modules/schools/server.ts'
 import { DIRECTORY_CAMPUS_FIELDS } from '../../modules/schools/public.ts'
 import {assertTaskWaitsWithoutHoldingTask} from './trial-task-lock-order-assertions.ts'
+
+async function openTaskEditor(control: Locator): Promise<void> {
+  await control.waitFor({ state: 'attached' })
+  if (!await control.isVisible()) {
+    await control.locator('xpath=ancestor::section[1]').getByRole('button', { name: '編輯資料', exact: true }).click()
+  }
+}
 
 export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): Promise<void> {
   const client = new Client(createOneRoleBaselineClientConfig(target))
@@ -195,6 +202,7 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     assert.equal(automaticRow.assignee_role,'l1')
     const automaticTaskId=automaticRow.id as string
     await restricted.goto(`${baseUrl}/tasks/${automaticTaskId}`)
+    await openTaskEditor(restricted.locator(`#automatic-task-action-${automaticTaskId}`))
     await restricted.locator(`#automatic-task-action-${automaticTaskId}`).selectOption('reassign')
     await restricted.locator(`#automatic-task-reason-${automaticTaskId}`).fill('Synthetic manager reassignment')
     await restricted.locator(`#automatic-task-assignee-${automaticTaskId}`).selectOption(people.find((p)=>p.level==='l3')!.user_id)
@@ -210,6 +218,7 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     const taskFileView=await restrictedContext.request.get(`${baseUrl}/api/v1/tasks/${automaticTaskId}/documents`)
     assert.equal(taskFileView.status(),200)
     assert.equal((await taskFileView.json()).data.can_manage,true)
+    await openTaskEditor(restricted.locator(`#task-file-choice-${automaticTaskId}`))
     await restricted.locator(`#task-file-choice-${automaticTaskId}`).selectOption(taskFileId)
     await restricted.getByRole('checkbox',{name:'允許上傳新版本',exact:true}).check()
     await restricted.getByRole('checkbox',{name:'允許下載掃描通過的版本',exact:true}).check()
@@ -387,6 +396,7 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     const chunks:Buffer[]=[];for await(const chunk of stream!)chunks.push(Buffer.from(chunk))
     assert.deepEqual(Buffer.concat(chunks),uploadBytes)
     const retainedDownload=(await (await l3Context.request.post(`${baseUrl}/api/v1/tasks/${automaticTaskId}/documents/${taskFileId}/download-intents`,{data:{}})).json()).data
+    await openTaskEditor(l3Page.locator(`#automatic-task-action-${automaticTaskId}`))
     await l3Page.locator(`#automatic-task-action-${automaticTaskId}`).selectOption('complete')
     await l3Page.locator('input[name="submitted_at"]').fill('2026-09-18T10:00')
     await l3Page.locator('input[name="confirmed_at"]').fill('2026-09-18T10:00')
@@ -484,6 +494,7 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     await revokePage.screenshot({path:'/tmp/access-trial-document-lifecycle-mobile.png',fullPage:true})
     process.stdout.write(JSON.stringify({trial_document_lifecycle_ui:'pass',history:'no_storage_coordinates',rollback:'older_clean_version',restore:'after_reload',viewport:390})+'\n')
     await revokePage.goto(`${baseUrl}/tasks/${automaticTaskId}`)
+    await openTaskEditor(revokePage.locator(`#task-file-choice-${automaticTaskId}`))
     await revokePage.locator(`#task-file-choice-${automaticTaskId}`).selectOption(taskFileId)
     await revokePage.getByLabel('文件授權原因',{exact:true}).fill('Synthetic remove completed task file grant')
     await revokePage.getByRole('checkbox',{name:'我確認此任務的文件授權。',exact:true}).check()
@@ -574,6 +585,7 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     assert.equal(interviewRows.length,1);assert.equal(interviewRows[0]!.assignee_user_id,l1.user_id)
     const interviewId=interviewRows[0]!.id as string
     await revokePage.goto(`${baseUrl}/tasks/${interviewId}`)
+    await openTaskEditor(revokePage.locator(`#automatic-task-action-${interviewId}`))
     await revokePage.locator(`#automatic-task-action-${interviewId}`).selectOption('reassign')
     await revokePage.locator(`#automatic-task-reason-${interviewId}`).fill('Synthetic interview assignment')
     await revokePage.locator(`#automatic-task-assignee-${interviewId}`).selectOption(l3.user_id)
@@ -586,11 +598,13 @@ export async function assertTrialMemberBrowser(target: OneRoleBaselineTarget): P
     await interviewPage.goto(`${baseUrl}/tasks/${interviewId}`)
     await interviewPage.getByText(/面試方式：Video/).waitFor()
     assert.match(await interviewPage.locator("main").innerText(),/面試語言：English[\s\S]*Synthetic task context/)
+    await openTaskEditor(interviewPage.locator(`#automatic-task-action-${interviewId}`))
     await interviewPage.locator(`#automatic-task-action-${interviewId}`).selectOption('accept')
     await interviewPage.locator('input[name="command_confirmed"]').check()
     const interviewAccepted=interviewPage.waitForResponse(r=>r.url().endsWith(`/tasks/${interviewId}/p3-transitions`)&&r.request().method()==='POST')
     await interviewPage.getByRole('button',{name:'確認更新',exact:true}).click()
     assert.equal((await interviewAccepted).status(),200)
+    await openTaskEditor(interviewPage.locator(`#automatic-task-action-${interviewId}`))
     await interviewPage.locator(`#automatic-task-action-${interviewId}`).selectOption('complete')
     await interviewPage.getByLabel('完成時間',{exact:true}).fill('2026-09-18T10:00')
     await interviewPage.getByLabel('面試方式',{exact:true}).fill('Video interview')

@@ -619,16 +619,12 @@ async function softDeleteStudent(target: OneRoleBaselineTarget, studentId: strin
 }
 
 async function installDocumentFailure(target: OneRoleBaselineTarget): Promise<void> {
-  await executeDdl(target, `CREATE FUNCTION public.test_doc01_fail_insert()
-    RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog
-    AS $$ BEGIN RAISE EXCEPTION USING ERRCODE='55000'; END; $$;
-    CREATE TRIGGER test_doc01_fail_insert_trg BEFORE INSERT ON public.documents_documents
-    FOR EACH ROW EXECUTE FUNCTION public.test_doc01_fail_insert()`);
+  await executeDdl(target, `ALTER TABLE public.documents_documents
+    ADD CONSTRAINT test_doc01_fail_insert CHECK (display_name <> 'Synthetic rollback') NOT VALID`);
 }
 
 async function removeDocumentFailure(target: OneRoleBaselineTarget): Promise<void> {
-  await executeDdl(target, `DROP TRIGGER IF EXISTS test_doc01_fail_insert_trg ON public.documents_documents;
-    DROP FUNCTION IF EXISTS public.test_doc01_fail_insert()`);
+  await executeDdl(target, `ALTER TABLE public.documents_documents DROP CONSTRAINT test_doc01_fail_insert`);
 }
 
 async function executeDdl(target: OneRoleBaselineTarget, sql: string): Promise<void> {

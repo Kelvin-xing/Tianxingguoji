@@ -7,7 +7,6 @@ import { hashRequestPayload } from "../../shared/public.ts";
 import type {
   CaseWorkspaceDetail,
   CaseWorkspaceListItem,
-  CaseWorkspaceOptions,
   CaseWorkspaceRepository,
   CreatedExistingStudentCase,
 } from "../application/workspace-service.ts";
@@ -115,70 +114,6 @@ export class PostgresqlCaseWorkspaceRepository implements CaseWorkspaceRepositor
         primaryBindingLabel: formatAdvisorLabel(row.primary_display_name, row.primary_email),
         primaryUserId: row.primary_user_id,
       }) satisfies CaseWorkspaceDetail;
-    });
-  }
-
-  listOptions(input: Parameters<CaseWorkspaceRepository["listOptions"]>[0]) {
-    return this.database.transaction(input, async (transaction) => {
-      await assertCurrentWorkspaceActor(transaction, input);
-      const students = await transaction.query<{ id: string; display_name: string }>(
-          `SELECT id, display_name FROM crm_students
-            WHERE status = 'active' ORDER BY display_name, id`,
-        );
-      const bindings = await transaction.query<{
-        id: string;
-        role: "advisor";
-        user_id: string;
-        normalized_email: string;
-        display_name: string | null;
-      }>(
-          `SELECT role_binding.id, role_binding.role, role_binding.user_id,
-                  identity_user.normalized_email,
-                  employee_profile.display_name
-             FROM access_role_bindings AS role_binding
-             JOIN access_organization_memberships AS membership
-               ON membership.id = role_binding.membership_id
-              AND membership.organization_id = role_binding.organization_id
-             JOIN identity_users AS identity_user
-               ON identity_user.id = role_binding.user_id
-             LEFT JOIN access_employee_profiles AS employee_profile
-               ON employee_profile.membership_id = membership.id
-              AND employee_profile.organization_id = membership.organization_id
-            WHERE role_binding.role = 'advisor'
-              AND role_binding.status = 'active'
-              AND membership.status = 'active'
-              AND identity_user_is_active(role_binding.user_id)
-              AND access_organization_is_active(role_binding.organization_id)
-              AND ($1::boolean = false OR role_binding.user_id = $2)
-            ORDER BY COALESCE(NULLIF(BTRIM(employee_profile.display_name), ''), ''),
-              identity_user.normalized_email, role_binding.id`,
-          [input.actorRole === "advisor", input.actorUserId],
-        );
-      const manifests = await transaction.query<{ id: string; composition_version: string }>(
-          `SELECT id, composition_version
-             FROM cases_list_approved_manifests()
-            ORDER BY composition_version DESC, id`,
-        );
-      return Object.freeze({
-        students: Object.freeze(students.rows.map((row) => Object.freeze({
-          id: row.id,
-          displayName: row.display_name,
-        }))),
-        primaryBindings: Object.freeze(bindings.rows.map((row) => Object.freeze({
-          id: row.id,
-          role: row.role,
-          label: formatAdvisorLabel(
-            row.display_name,
-            row.normalized_email,
-            row.user_id === input.actorUserId ? "我的 " : "",
-          ),
-        }))),
-        manifests: Object.freeze(manifests.rows.map((row) => Object.freeze({
-          id: row.id,
-          compositionVersion: row.composition_version,
-          label: `K12 · ${row.composition_version}`,
-        }))),
-      }) satisfies CaseWorkspaceOptions;
     });
   }
 

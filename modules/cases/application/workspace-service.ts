@@ -50,20 +50,6 @@ export interface CaseWorkspaceDetail extends CaseWorkspaceListItem {
   readonly primaryUserId: string;
 }
 
-export interface CaseWorkspaceOptions {
-  readonly students: readonly Readonly<{ id: string; displayName: string }>[];
-  readonly primaryBindings: readonly Readonly<{
-    id: string;
-    role: "advisor";
-    label: string;
-  }>[];
-  readonly manifests: readonly Readonly<{
-    id: string;
-    compositionVersion: string;
-    label: string;
-  }>[];
-}
-
 export interface CreatedExistingStudentCase {
   readonly id: string;
   readonly recordVersion: number;
@@ -72,7 +58,6 @@ export interface CreatedExistingStudentCase {
 export interface CaseWorkspaceRepository {
   listCases(input: RepositoryActor): Promise<readonly CaseWorkspaceListItem[]>;
   findCase(input: RepositoryActor & { readonly caseId: string }): Promise<CaseWorkspaceDetail | null>;
-  listOptions(input: RepositoryActor): Promise<CaseWorkspaceOptions>;
   createCase(input: RepositoryActor & {
     readonly actorRole: string;
     readonly studentId: string;
@@ -197,10 +182,6 @@ export class CaseWorkspaceService {
       if (isCaseWorkspaceRepositoryError(error)) throw new CaseWorkspaceError(error.code);
       throw error;
     }
-  }
-
-  listOptions(actor: RequestAccessActor) {
-    return this.repository.listOptions(repositoryActor(actor, "cases.create"));
   }
 
   async createCase(input: {

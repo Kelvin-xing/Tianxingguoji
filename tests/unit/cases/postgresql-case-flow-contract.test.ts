@@ -52,7 +52,7 @@ test("Case create and workflow replay lock the owning aggregate and current auth
     create,
     /selectedBinding\.membership_id, selectedBinding\.user_id, selectedBinding\.role,[\s\S]*input\.createdAtMs/,
   );
-  for (const operation of ["listCases", "findCase", "listOptions"]) {
+  for (const operation of ["listCases", "findCase"]) {
     const start = create.indexOf(`  ${operation}(`);
     const end = create.indexOf("\n  }", start);
     assert.match(create.slice(start, end), /assertCurrentWorkspaceActor\(transaction, input(?:, true)?\)/);
