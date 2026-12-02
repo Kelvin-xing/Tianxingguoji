@@ -1558,5 +1558,71 @@
     "remaining": "{{count}} required background fields still to save",
     "currentStatus": "Current status: {{status}}",
     "fieldVersion": "{{field}} · version"
+  },
+  "todayUi": {
+    "stage": {
+      "signed": "Signed",
+      "background_collection": "Background collection",
+      "school_selection_confirmed": "School selection confirmed",
+      "interview_preparation": "Interview preparation",
+      "application_in_progress": "Applications in progress",
+      "application_submitted": "Applications submitted",
+      "awaiting_result": "Awaiting results",
+      "offer_confirmed": "Offer confirmed",
+      "closed": "Closed"
+    },
+    "action": {
+      "review_assessment": "Review assessment",
+      "complete_assessment": "Complete assessment",
+      "confirm_shortlist": "Confirm shortlist",
+      "prepare_application": "Prepare application",
+      "submit_application": "Submit application",
+      "prepare_interview": "Prepare interview"
+    },
+    "focus": {
+      "cases": "Visible cases",
+      "casesDetail": "Cases you are allowed to see and their next steps.",
+      "casesEmpty": "There are no cases to show.",
+      "blockers": "Cases with blockers",
+      "blockersDetail": "Only cases that have open blockers.",
+      "blockersEmpty": "No cases have open blockers.",
+      "tasks": "Cases with open tasks",
+      "tasksDetail": "Only cases that still have open tasks.",
+      "tasksEmpty": "There are no open tasks.",
+      "notifications": "Cases with unread notifications",
+      "notificationsDetail": "Only cases that still have unread notifications.",
+      "notificationsEmpty": "There are no unread notifications."
+    },
+    "state": {
+      "loading": "Loading today's work",
+      "loadingDetail": "Reading the work summary you are allowed to see.",
+      "denied": "Cannot view today's work",
+      "deniedDetail": "Your account does not have access to the Today workspace.",
+      "stale": "Today's summary needs refreshing",
+      "staleDetail": "The dashboard version changed. Reload the latest summary.",
+      "unavailable": "Today's work is unavailable",
+      "retryLater": "Please try again later.",
+      "error": "Today's work could not be loaded",
+      "errorDetail": "Please try again later; no unauthorised data was shown.",
+      "empty": "No work to handle right now",
+      "emptyDetail": "New cases or tasks you are allowed to see will appear here."
+    },
+    "title": "Today",
+    "reload": "Reload",
+    "viewTasks": "View tasks",
+    "metric": {
+      "tasks": "Open tasks",
+      "blockers": "Open blockers"
+    },
+    "summary": "Work summary",
+    "capturedAt": "Data as of: ",
+    "viewAll": "View all",
+    "caseSummary": "Case summary",
+    "summaryTag": "Summary",
+    "authorisedCase": "Authorised case",
+    "currentStage": "Current stage",
+    "pendingItem": "Pending item",
+    "unread": "{{count}} unread",
+    "blockerCount": "{{count}} open blockers"
   }
 }

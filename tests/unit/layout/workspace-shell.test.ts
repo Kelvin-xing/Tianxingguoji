@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { withZhCopy } from "../helpers/zh-source.ts";
 
 import {
   capabilityForPath,
@@ -76,7 +77,7 @@ test("ERP shell keeps Portal independent and excludes Release 1 billing/crawler 
 });
 
 test("Today consumes the typed v1 client rather than preview case data", async () => {
-  const today = await readFile(new URL("../../../app/(erp)/today/page.tsx", import.meta.url), "utf8");
+  const today = withZhCopy(await readFile(new URL("../../../app/(erp)/today/page.tsx", import.meta.url), "utf8"));
   assert.match(today, /requestApi/);
   assert.match(today, /\/api\/v1\/dashboard\/cases/);
   assert.match(today, /loading: \['正在載入今日工作'/);
@@ -86,7 +87,7 @@ test("Today consumes the typed v1 client rather than preview case data", async (
 
 test("sidebar shows the nickname and today metrics filter before panel navigation", async () => {
   const sidebar = await readFile(new URL("../../../components/layout/Sidebar.tsx", import.meta.url), "utf8");
-  const today = await readFile(new URL("../../../app/(erp)/today/page.tsx", import.meta.url), "utf8");
+  const today = withZhCopy(await readFile(new URL("../../../app/(erp)/today/page.tsx", import.meta.url), "utf8"));
 
   assert.match(sidebar, /effectiveAuth\.nickname\?\.trim\(\) \|\| '未设置昵称'/);
   assert.doesNotMatch(sidebar, /roleLabel\(effectiveAuth\.role\)/);

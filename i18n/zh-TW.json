@@ -1558,5 +1558,71 @@
     "remaining": "尚需儲存 {{count}} 個背景必填項目",
     "currentStatus": "目前狀態：{{status}}",
     "fieldVersion": "{{field}} · 版本"
+  },
+  "todayUi": {
+    "stage": {
+      "signed": "已簽約",
+      "background_collection": "背景資料收集",
+      "school_selection_confirmed": "選校已確認",
+      "interview_preparation": "面試準備",
+      "application_in_progress": "申請處理中",
+      "application_submitted": "已提交申請",
+      "awaiting_result": "等待結果",
+      "offer_confirmed": "錄取已確認",
+      "closed": "已結案"
+    },
+    "action": {
+      "review_assessment": "查看評估",
+      "complete_assessment": "完成評估",
+      "confirm_shortlist": "確認選校名單",
+      "prepare_application": "準備申請",
+      "submit_application": "提交申請",
+      "prepare_interview": "準備面試"
+    },
+    "focus": {
+      "cases": "可查看案件",
+      "casesDetail": "顯示目前授權範圍內的案件與下一步。",
+      "casesEmpty": "目前沒有可查看的案件。",
+      "blockers": "待處理阻礙案件",
+      "blockersDetail": "只顯示目前有待處理阻礙的案件。",
+      "blockersEmpty": "目前沒有待處理阻礙案件。",
+      "tasks": "有未完成任務的案件",
+      "tasksDetail": "只顯示目前仍有未完成任務的案件。",
+      "tasksEmpty": "目前沒有未完成任務。",
+      "notifications": "有未讀通知的案件",
+      "notificationsDetail": "只顯示目前仍有未讀通知的案件。",
+      "notificationsEmpty": "目前沒有未讀通知。"
+    },
+    "state": {
+      "loading": "正在載入今日工作",
+      "loadingDetail": "讀取目前授權範圍內的工作摘要。",
+      "denied": "無法查看今日工作",
+      "deniedDetail": "目前身份沒有今日工作台的授權。",
+      "stale": "今日摘要需要更新",
+      "staleDetail": "看板版本已變更，請重新載入最新的授權摘要。",
+      "unavailable": "今日工作暫時無法使用",
+      "retryLater": "請稍後重試。",
+      "error": "今日工作載入失敗",
+      "errorDetail": "請稍後重試；系統沒有顯示未授權資料。",
+      "empty": "目前沒有可處理的工作",
+      "emptyDetail": "新的授權案件或任務出現後會顯示在這裡。"
+    },
+    "title": "今日工作",
+    "reload": "重新載入",
+    "viewTasks": "查看任務",
+    "metric": {
+      "tasks": "未完成任務",
+      "blockers": "待處理阻礙"
+    },
+    "summary": "工作摘要",
+    "capturedAt": "資料時間：",
+    "viewAll": "查看全部",
+    "caseSummary": "案件摘要",
+    "summaryTag": "摘要",
+    "authorisedCase": "獲授權案件",
+    "currentStage": "目前階段",
+    "pendingItem": "待處理事項",
+    "unread": "{{count}} 未讀通知",
+    "blockerCount": "{{count}} 項待處理阻礙"
   }
 }
