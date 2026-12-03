@@ -10,7 +10,7 @@ import { NEON_TEST_ORGANIZATION, NEON_TEST_PRINCIPALS } from "../../scripts/db/n
 
 import { Pool } from 'pg';
 import { createTenantTransactionRunner, type DatabasePool } from '../../modules/shared/server.ts';
-import { ManualDirectoryRepository } from '../../modules/schools/server.ts';
+import { ManualDirectoryRepository, SchoolNotesRepository } from '../../modules/schools/server.ts';
 import { parseDirectoryCommand } from '../../modules/schools/public.ts';
 function docker(args: string[], input?: string) {
   const r = spawnSync('docker', args, { input, encoding: 'utf8', timeout: 60_000 });
@@ -98,6 +98,43 @@ test('manual directory runtime permissions and mutations on PostgreSQL 17', { ti
         assert.equal((await repo.read(a, id)).campuses.length, 1);
 
       }
+    });
+    await t.test('school notes enforce authorship, replay original response and serialize the last pin', async () => {
+      const notes = new SchoolNotesRepository(runner);
+      const author = actors[2]!, other = actors[1]!, founder = actors[0]!;
+      const write = async (actor: typeof author, note: string | null, command: Parameters<typeof notes.write>[3], key = randomUUID()) =>
+        await notes.write(actor,id,note,command,key,randomUUID()) as { id:string; record_version:number; body:string };
+      const key = randomUUID();
+      const add = {kind:'create',body:'Synthetic note'} as const;
+      const first = await write(author,null,add,key);
+      const edit = {kind:'edit',body:'Edited synthetic',version:1} as const;
+      const denied = (code:string) => (error:unknown) => (error as {code?:string}).code === code;
+      for (const actor of [other,founder]) await assert.rejects(write(actor,first.id,edit),denied('FORBIDDEN'));
+      await assert.rejects(write(other,first.id,{kind:'delete',version:1}),denied('FORBIDDEN'));
+      const edited = await write(author,first.id,edit);
+      assert.equal(edited.body,edit.body);
+      assert.equal(edited.record_version,2);
+      assert.deepEqual(await write(author,null,add,key),first);
+      assert.equal((await notes.list(other,id)).items.length,1);
+      await assert.rejects(write(author,first.id,edit),denied('STALE_VERSION'));
+      await assert.rejects(write(author,randomUUID(),edit),denied('NOT_FOUND'));
+      await assert.rejects(notes.list(author,randomUUID()),denied('NOT_FOUND'));
+      const extra = await Promise.all([author,other,author].map(actor => write(actor,null,add)));
+      const pin = {kind:'pin',pinned:true,version:1} as const;
+      await write(founder,first.id,{...pin,version:2});
+      await write(author,extra[0]!.id,pin);
+      const results = await Promise.allSettled([write(other,extra[1]!.id,pin),write(author,extra[2]!.id,pin)]);
+      assert.equal(results.filter(r => r.status==='fulfilled').length,1);
+      assert.equal(results.filter(r => r.status==='rejected' && denied('NOTE_PIN_LIMIT')(r.reason)).length,1);
+      const listed = await notes.list(actors[3]!,id);
+      assert.deepEqual(listed.items.map(n => n.pinned),[true,true,true,false]);
+      assert.ok(listed.items.every(n => !n.can_edit && !n.can_delete && !n.can_pin));
+      await write(founder,first.id,{kind:'pin',pinned:false,version:3});
+      await write(founder,first.id,{kind:'delete',version:4});
+      assert.ok(!(await notes.list(author,id)).items.some(n => n.id===first.id));
+      const audit = await admin!.query('SELECT action,metadata FROM audit_events WHERE resource_id=$1 ORDER BY occurred_at',[first.id]);
+      assert.deepEqual(audit.rows.map(r=>r.action),['create','edit','pin','unpin','delete']);
+      assert.ok(audit.rows.every(r=>JSON.stringify(r.metadata)===JSON.stringify({school_id:id})));
     });
     const a = actors[0]!;
     const run = async (extra: Record<string, unknown>) => { const d = await repo.read(a, id); return repo.mutate(a, parseDirectoryCommand({ schoolId: id, version: d.school.record_version, ...extra }), randomUUID()); };
