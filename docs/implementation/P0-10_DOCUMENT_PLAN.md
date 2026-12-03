@@ -1,5 +1,7 @@
 # P0-10 Document Domain And Object Store Plan
 
+> 2026-12-03 更新：生产文件内容改存阿里云 OSS 中国香港（`object_storage_region = cn-hongkong`），病毒扫描改用阿里云云安全中心 OSS 文件检测，均在香港。依据 txgj-doc 安全控制第 10 节「文件存储与扫描」。本文中写 S3、SQS、GuardDuty 或 `ap-east-1` 文件存储的地方，以此为准。
+
 | Control | Value |
 | --- | --- |
 | Plan version | `v0.1` |
@@ -34,7 +36,8 @@ approved 30-day soft-delete window is the only lifecycle duration encoded here.
 - A Document and every DocumentVersion are tenant-owned and use opaque UUID
   identities; owner relations use composite foreign keys.
 - A version has a new opaque object key and is never overwritten. The key
-  contains only UUID segments and the storage region is `ap-east-1`.
+  contains only UUID segments. The production storage region is `cn-hongkong`
+  (Alibaba Cloud OSS, approved 2026-12-03); it was `ap-east-1` before that.
 - Only an `available`, non-revoked version belonging to an `active` Document
   can be active or receive a download intent.
 - `pending_upload` can only become `quarantined`; `quarantined` must pass

@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { PortalAccessController } from '@/components/portal/access-controller'
 import Link from 'next/link'
 import { useTranslation } from 'react-i18next'
-import { Page, PageHeader, Card, Button, Select, Notice, Tag, DataList, SystemData } from '@/components/ui/standard'
+import { Page, PageHeader, Card, Button, ConfirmButton, Select, Notice, Tag, DataList, SystemData } from '@/components/ui/standard'
 import { useParams } from 'next/navigation'
 import { getGuardianConfirmationOptions, type GuardianConfirmationOption } from '@/components/cases/candidate-list-client'
 
@@ -58,8 +58,8 @@ export default function CasePortalAccessPage() {
         </div>
         <DataList items={[{ label: t('portalAccessUi.expires'), value: new Date(grant.expires_at).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK') }]} />
         <div className="ui-actions">
-          <Button variant="secondary" disabled={busy || grant.status !== 'active'} onClick={() => controller.rotate(grant)}>{t('portalAccessUi.rotate')}</Button>
-          <Button disabled={busy || grant.status !== 'active'} onClick={() => controller.revoke(grant)}>{t('portalAccessUi.revoke')}</Button>
+          <ConfirmButton variant="secondary" disabled={busy || grant.status !== 'active'} confirmation={t('portalAccessUi.rotateConfirm')} confirmationDetail={<p>{grant.display_name ? `${grant.display_name} · ` : ''}{t('portalAccessUi.rotateConfirmDetail')}</p>} onClick={() => controller.rotate(grant)}>{t('portalAccessUi.rotate')}</ConfirmButton>
+          <ConfirmButton disabled={busy || grant.status !== 'active'} confirmation={t('portalAccessUi.revokeConfirm')} confirmationDetail={<p>{grant.display_name ? `${grant.display_name} · ` : ''}{t('portalAccessUi.revokeConfirmDetail')}</p>} onClick={() => controller.revoke(grant)}>{t('portalAccessUi.revoke')}</ConfirmButton>
         </div>
       </article>)}
     </Card>}

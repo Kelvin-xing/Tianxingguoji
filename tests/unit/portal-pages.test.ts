@@ -47,3 +47,12 @@ test("internal access cards name the guardian and keep the fingerprint in system
     assert.ok(zh.portalAccessUi[key] && en.portalAccessUi[key], key);
   }
 });
+
+test("rotating or revoking a parent's portal access asks first", async () => {
+  const page = await readFile(new URL("app/(erp)/cases/[caseId]/access/page.tsx", root), "utf8");
+  for (const action of ["rotate", "revoke"]) {
+    const line = page.split("\n").find((item) => item.includes(`controller.${action}(grant)`)) ?? "";
+    assert.match(line, /^\s*<ConfirmButton /, `${action} must go through ConfirmButton`);
+    assert.ok(line.includes(`confirmation={t('portalAccessUi.${action}Confirm')}`));
+  }
+});

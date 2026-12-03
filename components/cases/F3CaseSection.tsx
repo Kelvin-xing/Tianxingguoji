@@ -55,12 +55,22 @@ export function F3CaseSection({ caseId, section }: { readonly caseId: string; re
 }
 
 function ClosePanel({ caseId }: { readonly caseId: string }) {
-  const [notice, setNotice] = useState<Copy | null>(null);
+  const [notice, setNotice] = useState<{ readonly text: Copy; readonly failed: boolean } | null>(null);
+  // `busy` blocks a second request while the first is in flight; `closed` keeps the button off afterwards.
+  const [phase, setPhase] = useState<'idle' | 'busy' | 'closed'>('idle');
+  const close = () => {
+    if (phase !== 'idle') return;
+    setPhase('busy');
+    setNotice(null);
+    void completeCaseAction(caseId, 'close', { reason: 'founder_case_close' })
+      .then(() => { setPhase('closed'); setNotice({ text: copy("caseUi.f3.closed"), failed: false }); })
+      .catch(() => { setPhase('idle'); setNotice({ text: copy("caseUi.f3.closeFailed"), failed: true }); });
+  };
   return <Card title={i18n.t("caseUi.f3.closeTitle")}>
     <p className="ui-muted">{i18n.t("caseUi.f3.closeHint")}</p>
-    {notice ? <Notice><CopyText value={notice} /></Notice> : null}
+    {notice ? <Notice warning={notice.failed}><CopyText value={notice.text} /></Notice> : null}
     <div className="ui-actions">
-      <ConfirmButton variant="primary" confirmation={i18n.t("caseUi.f3.closeTitle")} confirmationDetail={<p>{i18n.t("caseUi.f3.closeHint")}</p>} onClick={() => void completeCaseAction(caseId, 'close', { reason: 'founder_case_close' }).then(() => setNotice(copy("caseUi.f3.closed"))).catch(() => setNotice(copy("caseUi.f3.closeFailed")))}>{i18n.t("caseUi.f3.closeTitle")}</ConfirmButton>
+      <ConfirmButton variant="primary" disabled={phase !== 'idle'} aria-busy={phase === 'busy'} confirmation={i18n.t("caseUi.f3.closeTitle")} confirmationDetail={<p>{i18n.t("caseUi.f3.closeHint")}</p>} onClick={close}>{i18n.t("caseUi.f3.closeTitle")}</ConfirmButton>
       <Link className="ui-button ui-secondary" href={`/cases/${caseId}`}>{i18n.t("caseUi.f3.backToCase")}</Link>
     </div>
   </Card>;

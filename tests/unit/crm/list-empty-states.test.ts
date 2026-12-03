@@ -27,3 +27,8 @@ test("student and case lists tell an empty system apart from an empty search", a
     for (const value of [dictionary.ui.clearFilters, dictionary.studentUi.list.none, dictionary.studentUi.list.noneDetail, dictionary.studentUi.list.noneReadOnly, dictionary.caseUi.list.none, dictionary.caseUi.list.noneDetail, dictionary.caseUi.list.emptyDetail]) assert.ok(value);
   }
 });
+
+test("a missing or forbidden task offers the way back to the task list", async () => {
+  const view = await read("components/tasks/TaskDetailView.tsx");
+  assert.match(view, /state === "assignment_ended" \|\| state === "denied" \|\| state === "not_found" \? <div className="flex justify-center"><Link href="\/tasks"/);
+});

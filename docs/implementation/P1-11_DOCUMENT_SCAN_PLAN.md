@@ -1,5 +1,7 @@
 # P1-11 HK Document Scanner Implementation Record
 
+> 2026-12-03 更新：生产文件内容改存阿里云 OSS 中国香港（`object_storage_region = cn-hongkong`），病毒扫描改用阿里云云安全中心 OSS 文件检测，均在香港。依据 txgj-doc 安全控制第 10 节「文件存储与扫描」。本文中写 S3、SQS、GuardDuty 或 `ap-east-1` 文件存储的地方，以此为准。
+
 | Control | Value |
 | --- | --- |
 | Task ID | `prd-phase-implementation-plan-2026-07-31:P1-11` |
@@ -11,8 +13,8 @@
 
 ## Outcome And Scope
 
-P1-11 provides a fail-closed worker contract for private Hong Kong document
-scanning. A worker claims one exact S3 tuple
+P1-11 provides a fail-closed worker contract for private document scanning
+(Alibaba Cloud Hong Kong OSS and Security Center since 2026-12-03). A worker claims one exact S3 tuple
 `(bucket, key, version_id, scan_policy_version)`, invokes a composed scanner
 once, and records an explicit clean, malicious, or bounded failure result. It
 never accepts, persists, logs, or returns document bytes, scanner detail, or

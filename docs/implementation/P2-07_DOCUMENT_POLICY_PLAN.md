@@ -1,5 +1,7 @@
 # P2-07 Document Legal Hold, Export, And Cleanup Policy Record
 
+> 2026-12-03 更新：生产文件内容改存阿里云 OSS 中国香港（`object_storage_region = cn-hongkong`），病毒扫描改用阿里云云安全中心 OSS 文件检测，均在香港。依据 txgj-doc 安全控制第 10 节「文件存储与扫描」。本文中写 S3、SQS、GuardDuty 或 `ap-east-1` 文件存储的地方，以此为准。
+
 | Control | Value |
 | --- | --- |
 | Task ID | `prd-phase-implementation-plan-2026-07-31:P2-07` |
@@ -16,7 +18,7 @@ document operations:
 
 1. Founder-controlled legal-hold placement and explicit release;
 2. Founder-only, one-use, short-lived, watermarked export grants confined to
-   Hong Kong storage; and
+   the approved private storage (Alibaba OSS Hong Kong since 2026-12-03); and
 3. a policy evaluation that determines whether an already soft-deleted document
    may be considered for a separate purge workflow.
 
@@ -49,7 +51,7 @@ pending_delete document
 | An unattached `temporary_upload` expires 30 days after creation; a case-attached temporary upload is rejected as malformed policy context. | Policy contract and repository query. |
 | A legal hold has no automatic expiry and blocks every purge candidate. | Legal-hold transaction port plus cleanup repository's request-time recheck. |
 | Only the current Founder may place/release a hold, request export, or approve a purge candidate. | RDS repository locks/revalidates current opaque session, role, tenant, document, case relation, and idempotency record in one transaction. The local service performs a matching early denial only. |
-| Export has exactly one opaque grant, one consumption, a reviewed expiry no longer than 15 minutes, an HK `ap-east-1` private-storage assertion, and a required watermark. | Export repository transaction and private HK object adapter; the route never provides a permanent/public URL. Fifteen minutes is a local maximum aligned with P1-10 signed capabilities; composition chooses the shorter live TTL. |
+| Export has exactly one opaque grant, one consumption, a reviewed expiry no longer than 15 minutes, an approved private-storage region assertion (`cn-hongkong` on Alibaba OSS since 2026-12-03; `ap-east-1` before), and a required watermark. | Export repository transaction and private object adapter; the route never provides a permanent/public URL. Fifteen minutes is a local maximum aligned with P1-10 signed capabilities; composition chooses the shorter live TTL. |
 | Every hold/export/purge-candidate decision has a policy version, class, hold result, and redacted audit/outbox receipt. | The repository transaction; service result validation rejects a missing receipt. |
 | HK incident status rejects export (and P1 upload/download) before capability issuance. | Runtime composition/repository authoritative region-health check; no local, cached, or cross-region fallback exists. |
 

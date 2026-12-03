@@ -848,7 +848,11 @@
     "serviceError": "訪問權服務暫時不可用，請稍後再試。",
     "networkError": "網絡連線失敗，請檢查連線後再試。",
     "guardianUnavailable": "家長關係已結束或資料不可用",
-    "relationshipFallback": "監護人"
+    "relationshipFallback": "監護人",
+    "rotateConfirm": "重新生成這位家長的訪問密鑰？",
+    "rotateConfirmDetail": "舊密鑰會立即失效，已開啟的門戶頁面需要用新密鑰重新進入。新密鑰只顯示一次。",
+    "revokeConfirm": "撤銷這位家長的門戶訪問？",
+    "revokeConfirmDetail": "撤銷後家長立即無法查看案件進度。如需恢復，要重新簽發。"
   },
   "manualTaskNote": {
     "label": "完成說明",

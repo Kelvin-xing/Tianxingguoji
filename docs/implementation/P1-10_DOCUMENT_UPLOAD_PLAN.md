@@ -1,5 +1,7 @@
 # P1-10 Private Document Upload Intent Implementation Record
 
+> 2026-12-03 更新：生产文件内容改存阿里云 OSS 中国香港（`object_storage_region = cn-hongkong`），病毒扫描改用阿里云云安全中心 OSS 文件检测，均在香港。依据 txgj-doc 安全控制第 10 节「文件存储与扫描」。本文中写 S3、SQS、GuardDuty 或 `ap-east-1` 文件存储的地方，以此为准。
+
 | Control | Value |
 | --- | --- |
 | Task ID | `prd-phase-implementation-plan-2026-07-31:P1-10` |

@@ -848,7 +848,11 @@
     "serviceError": "The access service is unavailable. Please try again later.",
     "networkError": "The network request failed. Check your connection and try again.",
     "guardianUnavailable": "Guardian relationship ended or details unavailable",
-    "relationshipFallback": "Guardian"
+    "relationshipFallback": "Guardian",
+    "rotateConfirm": "Issue a new access key for this parent?",
+    "rotateConfirmDetail": "The old key stops working at once; open portal pages must be re-entered with the new key. The new key is shown only once.",
+    "revokeConfirm": "Revoke this parent's portal access?",
+    "revokeConfirmDetail": "The parent loses access to case progress immediately. Restoring it needs a new grant."
   },
   "manualTaskNote": {
     "label": "Completion note",
