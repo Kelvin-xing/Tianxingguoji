@@ -287,13 +287,13 @@ test("keeps SQL writes inside the module that owns each table", () => {
 
   for (const sourceFile of governedSourceFiles().filter((file) => file.includes(`${sep}modules${sep}`))) {
     const filePath = toRepositoryPath(sourceFile);
-    const module = getModuleForPath(filePath);
-    if (!module) continue;
+    const owningModule = getModuleForPath(filePath);
+    if (!owningModule) continue;
 
     const source = readFileSync(sourceFile, "utf8");
     for (const table of sqlWriteTargets(source)) {
       const owner = tableOwner(table);
-      if (owner !== undefined && owner !== "shared" && owner !== module.id) {
+      if (owner !== undefined && owner !== "shared" && owner !== owningModule.id) {
         violations.push(`${filePath} writes ${table} owned by ${owner}`);
       }
     }
