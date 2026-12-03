@@ -16,6 +16,7 @@ import {
   decodeWorkspaceAuth,
   hasWorkspaceCapability,
   isReleaseOneInternalRole,
+  pageTitleKeyForPath,
   type WorkspaceAuthDto,
 } from '@/components/layout/workspace-navigation'
 
@@ -28,7 +29,7 @@ type AuthState =
 const EXCLUDED_INTERNAL_PREFIXES = ['/platform/billing']
 
 export function AppFrame({ children }: { readonly children: ReactNode }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const pathname = usePathname()
   const router = useRouter()
   // Next 16 resolves unmatched URLs to this synthetic segment, independently
@@ -38,18 +39,23 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
   const isPublic = pathname === '/login' || pathname.startsWith('/login/') || pathname.startsWith('/auth')
   const isExternalPortal = pathname === '/portal' || pathname.startsWith('/portal/')
   const bypassAuth = isRootLanding || isNotFound || isPublic || isExternalPortal
-  const [authState, setAuthState] = useState<AuthState>(() => bypassAuth
-    ? { status: 'authenticated', auth: null as unknown as WorkspaceAuthDto }
-    : { status: 'checking' })
+  // Only the first check shows the full-page state. Later checks on navigation
+  // run in the background so the top bar and page are not torn down per click;
+  // they still sign out on 401 and refresh capabilities.
+  const [authState, setAuthState] = useState<AuthState>({ status: 'checking' })
+
+  // The tab title follows the section and the chosen language,
+  // e.g. "Students and guardians · Tianxing Education".
+  useEffect(() => {
+    const key = pageTitleKeyForPath(pathname)
+    const brand = t('ui.brand')
+    document.title = key ? `${t(key)} · ${brand}` : brand
+  }, [pathname, t, i18n.language])
 
   useEffect(() => {
-    if (bypassAuth) {
-      setAuthState({ status: 'authenticated', auth: null as unknown as WorkspaceAuthDto })
-      return
-    }
+    if (bypassAuth) return
 
     const controller = new AbortController()
-    setAuthState({ status: 'checking' })
     requestApi({ path: '/api/v1/auth/me', signal: controller.signal }, decodeWorkspaceAuth)
       .then((auth) => {
         setAuthState({ status: 'authenticated', auth })
@@ -63,15 +69,19 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
           router.replace('/login')
           return
         }
-        setAuthState({ status: 'unavailable', requestId: error instanceof ApiClientError ? error.requestId : null })
+        const requestId = error instanceof ApiClientError ? error.requestId : null
+        // Only a transient failure (network, 5xx, rate limit) after a good check
+        // keeps the signed-in page. A definite refusal such as 403 always
+        // replaces it, so a revoked account never keeps the old shell.
+        const transient = !(error instanceof ApiClientError) || error.status >= 500 || error.status === 429
+        setAuthState((current) => transient && current.status === 'authenticated' ? current : { status: 'unavailable', requestId })
       })
     return () => controller.abort()
   }, [bypassAuth, pathname, router])
 
-
   if (isRootLanding || isNotFound || isPublic || isExternalPortal) return <main className="min-h-screen">{children}</main>
 
-  if (authState.status === 'checking' || (authState.status === 'authenticated' && !authState.auth)) {
+  if (authState.status === 'checking') {
     return <StatePage><ShellState title={t('shellState.checking')} detail={t('shellState.checkingDetail')} /></StatePage>
   }
   if (authState.status === 'unauthenticated') {

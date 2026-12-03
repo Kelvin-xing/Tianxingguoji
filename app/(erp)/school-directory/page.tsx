@@ -1,11 +1,11 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiClientError, listManualDirectory, readManualDirectory, maintainManualDirectory } from '@/modules/schools/client';
 import {
+  ApiClientError, listManualDirectory, readManualDirectory, maintainManualDirectory,
   DIRECTORY_CAMPUS_FIELDS, DIRECTORY_OPTIONS, directoryValuesEqual, campusTitle,
   type DirectoryCommand, type DirectoryDetail, type DirectoryListResult, type DirectoryValue,
-} from '@/modules/schools/public';
+} from '@/modules/schools/client';
 import { Page, PageHeader, Card, Button, Tag, DataList, MissingCount, FilledData, Input, Select, Search, Chips, Table, Pagination, Notice, Empty, Confirm } from '@/components/ui/standard';
 const TECHNICAL_FIELDS = ['source_school_key', 'profile_url'];
 const isFilled = (value: DirectoryValue | undefined) => value !== null && value !== undefined && value !== '';

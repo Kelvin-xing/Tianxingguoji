@@ -240,7 +240,8 @@
     "future": "Not started",
     "todayGreetingNamed": "{{name}}, let’s make progress today.",
     "reload": "Reload",
-    "referencePrefix": "Reference: "
+    "referencePrefix": "Reference: ",
+    "clearFilters": "Clear filters"
   },
   "caseUi": {
     "edit": "Edit details",
@@ -310,7 +311,10 @@
       "empty": "No matching cases.",
       "unnamed": "Unnamed student",
       "count": "{{count}} cases. Use the filters to find what you need.",
-      "showing": "Showing {{shown}} of {{total}} cases"
+      "showing": "Showing {{shown}} of {{total}} cases",
+      "none": "No cases yet",
+      "noneDetail": "Cases you create will be listed here.",
+      "emptyDetail": "Clear the search or choose another status or stage."
     },
     "status": {
       "active": "Active",
@@ -495,7 +499,7 @@
       "all": "All",
       "loading": "Loading students",
       "empty": "No matching students",
-      "emptyDetail": "Clear the search or create a new student.",
+      "emptyDetail": "Clear the search or choose another status.",
       "denied": "Cannot view students",
       "deniedDetail": "This account does not have permission to view students.",
       "unavailable": "Student service is unavailable",
@@ -504,7 +508,10 @@
       "status": "Status",
       "updatedAt": "Updated",
       "view": "View student",
-      "deletionReview": "Deletion reviews"
+      "deletionReview": "Deletion reviews",
+      "none": "No students yet",
+      "noneDetail": "Students you create will be listed here.",
+      "noneReadOnly": "Students will be listed here once they are added."
     },
     "create": "Create student",
     "status": {

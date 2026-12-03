@@ -52,6 +52,23 @@ export function capabilityForPath(pathname: string): WorkspaceCapability | null 
   return item?.capability ?? null;
 }
 
+// Pages outside the top navigation that still deserve their own tab title.
+const EXTRA_PAGE_TITLES: readonly (readonly [string, string])[] = [
+  ["/referral-sources", "referralUi.title"],
+  ["/notifications", "layout.notifications"],
+  ["/profile", "layout.profile"],
+  ["/login", "loginUi.title"],
+  ["/portal", "portalUi.progress"],
+];
+
+/** Translation key naming the section a path belongs to, for the browser tab title. */
+export function pageTitleKeyForPath(pathname: string): string | null {
+  const item = ALL_NAVIGATION.find((candidate) => candidate.exact ? pathname === candidate.href : pathname === candidate.href || pathname.startsWith(`${candidate.href}/`));
+  if (item) return item.labelKey;
+  const extra = EXTRA_PAGE_TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return extra ? extra[1] : null;
+}
+
 export function defaultWorkspacePath(capabilities: readonly WorkspaceCapability[]): "/today" | "/tasks" {
   return hasWorkspaceCapability(capabilities, "today.read") ? "/today" : "/tasks";
 }
@@ -83,13 +100,4 @@ export function decodeWorkspaceAuth(value: unknown): WorkspaceAuthDto {
 export function nicknameInitial(nickname: string | null): string {
   const normalized = nickname?.trim();
   return normalized ? (Array.from(normalized)[0] ?? "?") : "?";
-}
-
-export function roleLabel(role: OrganizationRole): string {
-  if (role === "founder") return "創始人";
-  if (role === "l1" || role === "l2" || role === "l3") return role.toUpperCase();
-  if (role === "admin") return "Admin";
-  if (role === "advisor") return "Advisor";
-  if (role === "contractor") return "Contractor";
-  return "Data Reviewer";
 }

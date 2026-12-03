@@ -95,3 +95,27 @@ test("Today shows the metrics filter before panel navigation", async () => {
   assert.match(today, /<Link href=\{view\.href\} className="ui-link">查看全部/);
   assert.doesNotMatch(today, /<Metric href=/);
 });
+
+test("AppFrame shows the checking state only before the first auth result", async () => {
+  const frame = await readFile(new URL("../../../components/layout/AppFrame.tsx", import.meta.url), "utf8");
+  const effect = frame.slice(frame.indexOf("useEffect(() => {"), frame.indexOf("}, [bypassAuth, pathname, router])"));
+  assert.ok(effect.length > 0);
+  assert.doesNotMatch(effect, /setAuthState\(\{ status: 'checking' \}\)/, "navigation must not tear down the signed-in page");
+  assert.match(effect, /setAuthState\(\{ status: 'unauthenticated' \}\)/);
+  assert.match(effect, /transient && current\.status === 'authenticated' \? current :/);
+  assert.match(effect, /const transient = !\(error instanceof ApiClientError\) \|\| error\.status >= 500 \|\| error\.status === 429/);
+});
+
+test("browser tab title names the current section in the chosen language", async () => {
+  const { pageTitleKeyForPath } = await import("../../../components/layout/workspace-navigation.ts");
+  assert.equal(pageTitleKeyForPath("/students"), "nav.studentsAndGuardians");
+  assert.equal(pageTitleKeyForPath("/students/deletion-requests"), "nav.studentsAndGuardians");
+  assert.equal(pageTitleKeyForPath("/cases/123/documents"), "nav.cases");
+  assert.equal(pageTitleKeyForPath("/admin/email/templates"), "nav.emailTemplates");
+  assert.equal(pageTitleKeyForPath("/referral-sources/abc"), "referralUi.title");
+  assert.equal(pageTitleKeyForPath("/portal/workspace"), "portalUi.progress");
+  assert.equal(pageTitleKeyForPath("/somewhere-else"), null);
+  const frame = await readFile(new URL("../../../components/layout/AppFrame.tsx", import.meta.url), "utf8");
+  assert.match(frame, /document\.title = key \? `\$\{t\(key\)\} · \$\{brand\}` : brand/);
+  assert.match(frame, /\[pathname, t, i18n\.language\]/);
+});
