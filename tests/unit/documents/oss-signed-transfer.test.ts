@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { verifyBucket, signOssTransfer, type OssBucketClient } from "../../../modules/documents/infrastructure/oss-signed-transfer.ts";
+import { monitorBucketPolicy, verifyBucket, signOssTransfer, type OssBucketClient } from "../../../modules/documents/infrastructure/oss-signed-transfer.ts";
 const key = "documents/10000000-0000-4000-8000-000000000001/versions/10000000-0000-4000-8000-000000000002";
 const privateBucket: OssBucketClient = {
   async getBucketACL() { return { acl: "private" }; },
@@ -25,4 +25,29 @@ test("OSS signs only a private, encrypted, versioned bucket and an opaque key", 
     { getBucketVersioning: async () => ({ versionStatus: "Suspended" }) },
   ]) await assert.rejects(verifyBucket({ ...privateBucket, ...override }, "synthetic"));
   await assert.rejects(signOssTransfer(privateBucket, "synthetic", "student.pdf", put));
+});
+
+test("a failed bucket check retries in one minute, then resumes hourly checks", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let checks = 0;
+  const monitor = monitorBucketPolicy({
+    ...privateBucket,
+    async getBucketACL() {
+      checks++;
+      return { acl: checks === 1 ? "private-disabled" : "private" };
+    },
+  }, "synthetic");
+  const sign = () => signOssTransfer(monitor.guardedClient, "synthetic", key,
+    { method: "GET", versionId: "synthetic" });
+  await assert.rejects(sign(), /DOCUMENT_BUCKET_POLICY_INVALID/);
+  t.mock.timers.tick(59_999);
+  await assert.rejects(sign(), /DOCUMENT_BUCKET_POLICY_INVALID/);
+  t.mock.timers.tick(1);
+  await monitor.ready;
+  assert.equal(await sign(), "https://synthetic.invalid");
+  t.mock.timers.tick(3_599_999);
+  assert.equal(checks, 2);
+  t.mock.timers.tick(1);
+  assert.equal(await sign(), "https://synthetic.invalid");
+  assert.equal(checks, 3);
 });
