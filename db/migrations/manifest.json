@@ -79,6 +79,7 @@
     { "name": "202611160010_077_open_school_directory_maintenance.sql", "sha256": "e6f97c92d615dee373bd2b35188b6d23bb8a53a96609315d8fbfb26de8e4a534" } ,
     {"name": "202611280010_078_case_directory_references.sql", "sha256": "592e182307615cb27ea8998958dfd278ddf9dad792c38f983dc81c9b7f9c3aa6"},
     {"name": "202611280020_079_record_student_creator.sql", "sha256": "b01cf5d64093e93c9121a88c9feef29ac5c8c1465fa593736140bfcc329e293f"},
-    {"name": "202612020010_080_retire_legacy_school_tables.sql", "sha256": "96bf47cf9998908e6d20e6371de4a2323c1a6994ae68d0ec522d92754c5cad8a"}
+    {"name": "202612020010_080_retire_legacy_school_tables.sql", "sha256": "96bf47cf9998908e6d20e6371de4a2323c1a6994ae68d0ec522d92754c5cad8a"},
+    {"name": "202612030010_081_document_storage_region.sql", "sha256": "188e5c3a6b28d851a7261816e0728b02263345065ba29cde58c4cbd41331e214"}
   ]
 }

@@ -66,14 +66,17 @@ export interface DocumentTransferRepositoryTestHooks {
 
 export class PostgresqlDocumentTransferRepository implements DocumentTransferRepository {
   private readonly runner: TenantTransactionRunner;
+  private readonly storageRegion: "cn-hongkong" | "local-fake";
   private readonly hooks: DocumentTransferRepositoryTestHooks;
 
   constructor(
     runner: TenantTransactionRunner,
     hooks: DocumentTransferRepositoryTestHooks = {},
+    storageRegion: "cn-hongkong" | "local-fake" = "local-fake",
   ) {
     this.runner = runner;
     this.hooks = hooks;
+    this.storageRegion = storageRegion;
   }
 
   consumeCapability<Result>(input:DocumentTransferActorContext & import('../application/transfer-service.ts').DocumentTransportAuthorization & {
@@ -125,7 +128,7 @@ export class PostgresqlDocumentTransferRepository implements DocumentTransferRep
             (id,organization_id,document_id,object_storage_region,object_bucket,object_key,
              object_version_id,checksum_sha256,size_bytes,detected_content_type,
              uploaded_by_user_id,state,revoked_at,revoke_reason,record_version,upload_generation)
-           VALUES ($1,$2,$3,'ap-east-1',$4,$5,NULL,$6,$7,$8,$9,'pending_upload',NULL,NULL,1,$10)`,
+           VALUES ($1,$2,$3,$11,$4,$5,NULL,$6,$7,$8,$9,'pending_upload',NULL,NULL,1,$10)`,
           values: [
             input.versionId,
             input.organizationId,
@@ -137,6 +140,7 @@ export class PostgresqlDocumentTransferRepository implements DocumentTransferRep
             input.contentType,
             input.actorUserId,
             uploadGeneration,
+            this.storageRegion,
           ],
         });
         if (inserted.rowCount !== 1) unavailable();

@@ -189,10 +189,14 @@ export class DocumentScanService {
   }
 
   async claimScanWork(event: DocumentScanEvent): Promise<DocumentScanClaim> {
+    return this.repository.claimScanWork(this.prepareClaim(event));
+  }
+
+  prepareClaim(event: DocumentScanEvent): Parameters<DocumentScanRepository["claimScanWork"]>[0] {
     assertEvent(event);
     const startedAtMs = this.now();
     const workId = this.id();
-    return this.repository.claimScanWork({
+    return {
       event,
       workId,
       startedAtMs,
@@ -207,7 +211,7 @@ export class DocumentScanService {
           status: "scanning",
           effectType: "document_scan_claimed",
         }),
-    });
+    };
   }
 
   async completeScanWork(input: {

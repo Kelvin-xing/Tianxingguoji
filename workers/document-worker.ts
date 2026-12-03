@@ -1,9 +1,6 @@
-import {
-  DeleteMessageCommand,
-  GetQueueUrlCommand,
-  SQSClient,
-  type Message,
-} from "@aws-sdk/client-sqs";
+import type { Message } from "@aws-sdk/client-sqs";
+import { getDocumentScanRuntime } from "../modules/documents/server.ts";
+import { setTimeout as delay } from "node:timers/promises";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
@@ -17,6 +14,7 @@ import {
   DocumentScanRetryableWorkerError,
   processDocumentCleanupFromDeadLetter,
   processDocumentObjectCreated,
+  processClaimedDocumentScan,
 } from "./scan-document.ts";
 
 const SAFE_MESSAGE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -50,9 +48,25 @@ export class DocumentWorkerUnavailable extends Error {
 }
 
 export async function runDocumentWorker(
-  _signal: Readonly<{ readonly stopped: () => boolean }> = processSignal(),
+  signal: Readonly<{ readonly stopped: () => boolean }> = processSignal(),
 ): Promise<void> {
-  throw new DocumentWorkerUnavailable();
+  // A standalone process cannot see the web process's in-memory synthetic files.
+  if (process.env.APP_RUNTIME_MODE !== "production-aws") throw new DocumentWorkerUnavailable();
+  const runtime = getDocumentScanRuntime();
+  if (!runtime.claimNextScan) throw new DocumentWorkerUnavailable();
+  while (!signal.stopped()) {
+    const next = await runtime.claimNextScan();
+    if (!next) {
+      await delay(1000);
+      continue;
+    }
+    try {
+      await processClaimedDocumentScan(next.event, next.claim, runtime);
+    } catch (error) {
+      if (!(error instanceof DocumentScanRetryableWorkerError ||
+          error instanceof DocumentScanDeadLetterWorkerError)) throw error;
+    }
+  }
 }
 
 export function emitDocumentWorkerSafeEvidence(
@@ -67,39 +81,6 @@ export function emitDocumentWorkerSafeEvidence(
     return;
   }
   write(`${marker}\n`);
-}
-
-async function resolveQueueUrl(
-  client: SQSClient,
-  endpoint: string,
-  region: typeof LOCAL_QUEUE_REGION,
-  queue: string,
-  timeoutMs: number,
-): Promise<string> {
-  const result = await runBounded(
-    (abortSignal) => client.send(
-      new GetQueueUrlCommand({ QueueName: queue }),
-      { abortSignal },
-    ),
-    timeoutMs,
-  );
-  return validateLocalQueueUrl(result.QueueUrl, endpoint, region, queue);
-}
-
-async function deleteMessage(
-  client: SQSClient,
-  queueUrl: string,
-  message: Message,
-  timeoutMs: number,
-): Promise<void> {
-  if (typeof message.ReceiptHandle !== "string" || message.ReceiptHandle === "") unavailable();
-  await runBounded(
-    (abortSignal) => client.send(new DeleteMessageCommand({
-      QueueUrl: queueUrl,
-      ReceiptHandle: message.ReceiptHandle,
-    }), { abortSignal }),
-    timeoutMs,
-  );
 }
 
 export function validateLocalQueueUrl(
@@ -170,19 +151,6 @@ export async function documentDeadLetterMessageDisposition(
       result.status === "unbound_provider_version_removed" ? "delete" : "retain";
   } catch {
     return "retain";
-  }
-}
-
-async function runBounded<Output>(
-  operation: (signal: AbortSignal) => Promise<Output>,
-  timeoutMs: number,
-): Promise<Output> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await operation(controller.signal);
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

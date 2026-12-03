@@ -5,7 +5,7 @@
   "transform_version": "one-role-transform-v3",
   "canonical_login_role": "tianxing_app",
   "source_history_manifest": "db/migrations/manifest.json",
-  "source_history_manifest_sha256": "75d6b5f1491c1a2eb13426b446861da28e966dd0c792b230012cfc8e330f99c8",
+  "source_history_manifest_sha256": "fb63a3573ea2dc87649483074fa96dfa9e40ecfcda49bd79b41b23ff21a88725",
   "transaction_contract": {
     "single_transaction": true,
     "advisory_lock": "transaction-scoped",
@@ -569,6 +569,13 @@
       "generated_file": "079_202612020010_080_retire_legacy_school_tables.sql",
       "generated_sha256": "96bf47cf9998908e6d20e6371de4a2323c1a6994ae68d0ec522d92754c5cad8a",
       "transform": "copy-v1"
+    },
+    {
+      "name": "202612030010_081_document_storage_region.sql",
+      "source_sha256": "188e5c3a6b28d851a7261816e0728b02263345065ba29cde58c4cbd41331e214",
+      "generated_file": "080_202612030010_081_document_storage_region.sql",
+      "generated_sha256": "188e5c3a6b28d851a7261816e0728b02263345065ba29cde58c4cbd41331e214",
+      "transform": "copy-v1"
     }
   ],
   "generated_files": [
@@ -965,6 +972,11 @@
     {
       "name": "079_202612020010_080_retire_legacy_school_tables.sql",
       "sha256": "96bf47cf9998908e6d20e6371de4a2323c1a6994ae68d0ec522d92754c5cad8a",
+      "transform": "copy-v1"
+    },
+    {
+      "name": "080_202612030010_081_document_storage_region.sql",
+      "sha256": "188e5c3a6b28d851a7261816e0728b02263345065ba29cde58c4cbd41331e214",
       "transform": "copy-v1"
     },
     {

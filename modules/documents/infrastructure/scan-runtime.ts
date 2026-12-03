@@ -26,6 +26,7 @@ export interface DocumentScanner {
 }
 
 export interface DocumentScanRuntime {
+  readonly claimNextScan?: () => ReturnType<PostgresqlDocumentScanRepository["claimNextScan"]>;
   readonly receiptService: DocumentObjectReceiptService;
   readonly service: DocumentScanService;
   readonly scanner: DocumentScanner;
@@ -131,13 +132,15 @@ export function getDocumentScanRuntime(): DocumentScanRuntime {
       organizationId: config.organizationId,
       workerContextId: config.workerContextId,
     });
+    const service = new DocumentScanService({ repository });
     const base = Object.freeze({
+      claimNextScan: () => repository.claimNextScan(event => service.prepareClaim(event)),
       objectStore,
       receiptService: new DocumentObjectReceiptService({
         repository,
         organizationId: config.organizationId,
       }),
-      service: new DocumentScanService({ repository }),
+      service,
       scanner: new DeterministicFakeDocumentScanner({ reader: objectStore, bucket: config.bucket }),
     });
     const runtime = Object.freeze({ ...base, queue: new DeterministicFakeDocumentScanQueue(base) });

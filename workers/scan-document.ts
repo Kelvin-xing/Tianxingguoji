@@ -171,6 +171,14 @@ export async function processDocumentScanEvent(
     getDocumentScanRuntime(),
 ): Promise<DocumentScanWorkerResult> {
   const claim = await dependencies.service.claimScanWork(event);
+  return processClaimedDocumentScan(event, claim, dependencies);
+}
+
+export async function processClaimedDocumentScan(
+  event: DocumentScanEvent,
+  claim: Awaited<ReturnType<DocumentScanService["claimScanWork"]>>,
+  dependencies: { readonly service: DocumentScanService; readonly scanner: DocumentScanner },
+): Promise<DocumentScanWorkerResult> {
   if (claim.status === "duplicate") {
     if (claim.terminalState === "running") throw new DocumentScanRetryableWorkerError();
     if (claim.terminalState === "failed") {
