@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { Client, type ClientConfig } from "pg";
+import { PortalService } from "../../modules/external-portal/application/service.ts";
 import { PostgreSqlPortalRepository } from "../../modules/external-portal/infrastructure/postgresql-repository.ts";
 import { PostgreSqlAccessPortalReadAdapter } from "../../modules/access/server.ts";
 import { PostgreSqlCasesPortalReadAdapter } from "../../modules/cases/server.ts";
@@ -95,6 +96,17 @@ export async function assertPortalGuardianLabels(config: ClientConfig): Promise<
           count(DISTINCT idempotency_key)::int AS deliveries FROM audit_outbox
           WHERE aggregate_id=$1 AND event_type='portal.session.read'`, [sessionId]);
         assert.deepEqual(events.rows[0], { audits: 2, deliveries: 2 });
+        const service = new PortalService({ repository, secretPepper: "synthetic-only-label-test-pepper-32-chars",
+            clock: { nowMs: () => read.nowMs + 30_000 } });
+        const replacement = await service.reissueGrant({
+            actor: { actorUserId: advisor.userId, organizationId: org, roles: ['advisor'], workspaceCapabilities: ['cases.workflow.manage'] },
+            serviceCaseId: caseId, portalViewerId: grants[0]!.portalViewerId, grantId,
+            expectedRecordVersion: grants[0]!.recordVersion, idempotencyKey: 'clock-skew-rotate', requestId: 'clock-skew-rotate',
+        });
+        assert.equal(replacement.status, 'active');
+        assert.notEqual(replacement.grantId, grantId);
+        await assert.rejects(repository.readSession(read), { code: 'PORTAL_SECRET_INVALID' });
+        await setContext(org, advisor.userId);
         await client.query("SAVEPOINT missing_viewer");
         await assert.rejects(client.query(`INSERT INTO portal_access_grants
       (id,lifecycle_id,organization_id,service_case_id,portal_viewer_id,keyed_secret_hash,secret_fingerprint,capability_set_version,status,issued_by_user_id,issued_at,expires_at)

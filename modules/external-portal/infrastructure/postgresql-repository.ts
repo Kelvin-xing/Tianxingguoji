@@ -172,14 +172,14 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       execute: async (tx) => {
         const row = await tx.query<GrantRow>({
           text: `UPDATE portal_access_grants
-                    SET status='revoked', revoked_by_user_id=$4, revoked_at=to_timestamp($5/1000.0),
-                        revoke_reason_code=$6, keyed_secret_hash=NULL, record_version=record_version+1,
-                        updated_at=to_timestamp($5/1000.0)
+                    SET status='revoked', revoked_by_user_id=$4, revoked_at=transaction_timestamp(),
+                        revoke_reason_code=$5, keyed_secret_hash=NULL, record_version=record_version+1,
+                        updated_at=transaction_timestamp()
                   WHERE id=$1 AND organization_id=$2 AND service_case_id=$3
-                    AND status='active' AND record_version=$7
+                    AND status='active' AND record_version=$6
                RETURNING *`,
           values: [input.grantId, input.organizationId, input.serviceCaseId, input.actorUserId,
-            input.revokedAtMs, input.reasonCode, input.expectedRecordVersion],
+            input.reasonCode, input.expectedRecordVersion],
         });
         if (row.rows.length !== 1) throw new PortalRepositoryError("PORTAL_VERSION_CONFLICT");
         if (!row.rows[0]) throw new PortalRepositoryError("PORTAL_STORAGE_FAILURE");
@@ -200,14 +200,14 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       execute: async (tx) => {
         const old = await tx.query<GrantRow>({
           text: `UPDATE portal_access_grants
-                    SET status='revoked', revoked_by_user_id=$4, revoked_at=to_timestamp($5/1000.0),
+                    SET status='revoked', revoked_by_user_id=$4, revoked_at=transaction_timestamp(),
                         revoke_reason_code='reissued', keyed_secret_hash=NULL, record_version=record_version+1,
-                        updated_at=to_timestamp($5/1000.0)
+                        updated_at=transaction_timestamp()
                   WHERE id=$1 AND organization_id=$2 AND service_case_id=$3
-                    AND status='active' AND record_version=$6
+                    AND status='active' AND record_version=$5
                RETURNING *`,
           values: [input.oldGrantId, input.organizationId, input.serviceCaseId, input.actorUserId,
-            input.rotatedAtMs, input.expectedRecordVersion],
+            input.expectedRecordVersion],
         });
         if (old.rows.length !== 1) throw new PortalRepositoryError("PORTAL_VERSION_CONFLICT");
         const row = await tx.query<GrantRow>({
