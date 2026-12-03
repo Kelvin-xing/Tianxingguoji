@@ -65,3 +65,17 @@ test("student and case intake screens take every label from both language files"
     }
   }
 });
+
+test("dates on translated screens follow the chosen language", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const offenders: string[] = [];
+  for (const dir of ["app", "components"]) {
+    for (const entry of await readdir(new URL(dir, root), { recursive: true })) {
+      if (!/\.tsx?$/.test(entry)) continue;
+      const path = `${dir}/${entry}`;
+      const source = await readFile(new URL(path, root), "utf8");
+      if (/toLocale(?:Date|Time)?String\(\s*['"]zh-HK['"]/.test(source) || /DateTimeFormat\(\s*['"]zh-HK['"]/.test(source)) offenders.push(path);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});

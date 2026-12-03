@@ -180,5 +180,5 @@ function decodeMutationReceipt(value: unknown): {
 }
 function formatDateTime(value: string): string {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-HK', { timeZone: 'Asia/Hong_Kong' });
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { timeZone: 'Asia/Hong_Kong' });
 }

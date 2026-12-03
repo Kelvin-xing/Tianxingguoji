@@ -313,11 +313,11 @@ function RolePill({ role }: {
 function roleLabel(role: Role): string {
     if (role === 'l1' || role === 'l2' || role === 'l3')
         return role.toUpperCase();
-    return role === 'founder' ? 'Founder' : role === 'admin' ? 'Admin' : role === 'advisor' ? 'Advisor' : 'Contractor';
+    return role === 'founder' ? i18n.t("accessUi.level.founder") : role === 'admin' ? 'Admin' : role === 'advisor' ? 'Advisor' : 'Contractor';
 }
 function employmentLabel(value: EmploymentType | null): string { return value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : value === 'PART_TIME' ? i18n.t("accessUi.employment.PART_TIME") : i18n.t("accessUi.employment.unset"); }
 function inferredEmploymentType(roles: readonly Role[]): EmploymentType { return roles.includes('contractor') ? 'PART_TIME' : 'FULL_TIME'; }
-function formatDate(value: string): string { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('zh-HK'); }
+function formatDate(value: string): string { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'zh-HK'); }
 function validateMemberSelection(displayName: string, employmentType: EmploymentType, roles: readonly Role[]): Copy | null {
     if (displayName.trim().length < 1)
         return copy("accessUi.users.nicknameRequired");
