@@ -15,7 +15,7 @@ export class PostgreSqlCasesPortalReadAdapter implements CasesPortalReadPort {
   }
 
   async readWorkspaceFacts(transaction: TenantTransaction, input: { organizationId: string; serviceCaseId: string }): Promise<CasesPortalWorkspaceFacts | null> {
-    const result = await transaction.query<any>({
+    const result = await transaction.query<CasesPortalWorkspaceFacts>({
       text: `SELECT service_case.student_id AS "studentId", service_case.primary_user_id AS "primaryUserId", COALESCE(service_case.workflow_status,'active') AS "workflowStatus",
         service_case.stage, service_case.updated_at::text AS "updatedAt",
         COALESCE((SELECT jsonb_agg(jsonb_build_object('schoolId', item.school_id, 'schoolReferenceId', item.pinned_resolved_revision_id, 'status', target.state) ORDER BY item.ordinal)

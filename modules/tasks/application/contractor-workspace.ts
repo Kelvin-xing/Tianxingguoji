@@ -19,7 +19,7 @@ export interface ContractorTaskWorkspaceResult {
  * still reconstructs its public result field-by-field so adapter-added fields
  * cannot cross the API boundary at runtime.
  */
-export interface ContractorTaskWorkspaceRecord extends ContractorTaskWorkspaceResult {}
+export type ContractorTaskWorkspaceRecord = ContractorTaskWorkspaceResult;
 
 export interface ContractorTaskWorkspaceRepositoryInput {
   readonly organizationId: string;

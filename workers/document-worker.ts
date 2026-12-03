@@ -1,7 +1,6 @@
 import {
   DeleteMessageCommand,
   GetQueueUrlCommand,
-  ReceiveMessageCommand,
   SQSClient,
   type Message,
 } from "@aws-sdk/client-sqs";

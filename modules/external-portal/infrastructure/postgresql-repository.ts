@@ -401,8 +401,8 @@ export class PostgreSqlPortalRepository implements PortalRepository {
     return caseFacts;
   }
 
-  private async assertPublicGrant(tx: Queryable, organizationId: string, caseId: string, grantId: string, secretHash: string | undefined, nowMs: number, found?: any) {
-    const row = found ?? (await tx.query<GrantRow & { viewer_status: string; guardian_relationship_id: string | null }>({ text: `SELECT g.*, viewer.status AS viewer_status, viewer.guardian_relationship_id
+  private async assertPublicGrant(tx: Queryable, organizationId: string, caseId: string, grantId: string, secretHash: string | undefined, nowMs: number) {
+    const row = (await tx.query<GrantRow & { viewer_status: string; guardian_relationship_id: string | null }>({ text: `SELECT g.*, viewer.status AS viewer_status, viewer.guardian_relationship_id
       FROM portal_access_grants AS g JOIN portal_viewers AS viewer ON viewer.id=g.portal_viewer_id
       WHERE g.id=$1 AND g.organization_id=$2 AND g.service_case_id=$3`, values: [grantId, organizationId, caseId] })).rows[0];
     const caseFacts = await this.casesReadPort.readCaseFacts(tx, { organizationId, serviceCaseId: caseId });
@@ -437,9 +437,9 @@ export class PostgreSqlPortalRepository implements PortalRepository {
   private syntheticId(value: string): string { return createHash("sha256").update(value).digest("hex").slice(0, 8) + "-0000-4000-8000-000000000000"; }
 }
 
-type GrantRow = Record<string, any> & { id: string; organization_id: string; service_case_id: string; record_version: number; status: string; issued_at: string | Date; expires_at: string | Date; secret_fingerprint: string; keyed_secret_hash: Buffer | string | null; portal_viewer_id: string; issued_by_user_id: string; lifecycle_id: string; capability_set_version: "portal_case_read_v1"; revoked_by_user_id: string | null; revoked_at: string | Date | null; revoke_reason_code: string | null };
-type SessionRow = Record<string, any> & { id: string; organization_id: string; service_case_id: string; grant_id: string; status: string; created_at: string | Date; last_seen_at: string | Date; idle_expires_at: string | Date; absolute_expires_at: string | Date; record_version: number; keyed_session_hash: Buffer | string | null };
-type ViewerRow = Record<string, any> & { id: string; organization_id: string; service_case_id: string; guardian_relationship_id: string; status: string; record_version: number };
+type GrantRow = { id: string; organization_id: string; service_case_id: string; record_version: number; status: string; issued_at: string | Date; expires_at: string | Date; secret_fingerprint: string; keyed_secret_hash: Buffer | string | null; portal_viewer_id: string; issued_by_user_id: string; lifecycle_id: string; capability_set_version: "portal_case_read_v1"; revoked_by_user_id: string | null; revoked_at: string | Date | null; revoke_reason_code: string | null };
+type SessionRow = { id: string; organization_id: string; service_case_id: string; grant_id: string; status: string; created_at: string | Date; last_seen_at: string | Date; idle_expires_at: string | Date; absolute_expires_at: string | Date; record_version: number; keyed_session_hash: Buffer | string | null };
+type ViewerRow = { id: string; organization_id: string; service_case_id: string; guardian_relationship_id: string; status: string; record_version: number };
 
 function isPortalCaseAvailable(status: string): boolean {
   return status === "active" || status === "paused";

@@ -50,19 +50,19 @@ export function resolveAssessmentSchema(input: {
   const fields: AssessmentSchemaField[] = [];
   const fieldIds = new Set<string>();
   for (const layer of K12_MODULE_LAYERS) {
-    const module = input.manifest.modules.find((candidate) => candidate.layer === layer);
-    if (!module) throw new AssessmentSchemaError("ASSESSMENT_SCHEMA_INVALID");
+    const schemaModule = input.manifest.modules.find((candidate) => candidate.layer === layer);
+    if (!schemaModule) throw new AssessmentSchemaError("ASSESSMENT_SCHEMA_INVALID");
 
-    for (const field of module.fields) {
+    for (const field of schemaModule.fields) {
       if (fieldIds.has(field.fieldId)) {
         throw new AssessmentSchemaError("ASSESSMENT_SCHEMA_INVALID");
       }
       fieldIds.add(field.fieldId);
-      const catalogueMetadata = module.catalogueStatus === "approved"
+      const catalogueMetadata = schemaModule.catalogueStatus === "approved"
         ? {
           label: field.label ?? field.fieldId,
-          moduleId: module.moduleId,
-          moduleVersion: module.version,
+          moduleId: schemaModule.moduleId,
+          moduleVersion: schemaModule.version,
           ...(field.enumValues ? { enumValues: Object.freeze([...field.enumValues]) } : {}),
         }
         : {};
