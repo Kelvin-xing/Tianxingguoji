@@ -359,7 +359,8 @@ export class PostgreSqlPortalRepository implements PortalRepository {
       const updated = await tx.query<SessionRow>({ text: "UPDATE portal_sessions SET last_seen_at=to_timestamp($4/1000.0), idle_expires_at=to_timestamp($5/1000.0), record_version=record_version+1, updated_at=to_timestamp($4/1000.0) WHERE id=$1 AND organization_id=$2 AND status='active' AND idle_expires_at>to_timestamp($3/1000.0) RETURNING *", values: [key.sessionId, key.organizationId, input.nowMs, input.nowMs, idle] });
       if (!updated.rows[0]) throw new PortalRepositoryError("PORTAL_SECRET_INVALID");
       const workspace = await this.readWorkspaceSource(tx, key.organizationId, key.caseId);
-      await appendPortalAudit(tx, key.organizationId, key.sessionId, input.requestId, "read", input.nowMs);
+      const readKey = `portal-read-${key.sessionId}-${updated.rows[0].record_version}`;
+      await appendPortalEffects(tx, key.organizationId, key.sessionId, input.requestId, readKey, "read", input.nowMs);
       return { session: mapSession(updated.rows[0]), grant, workspace };
     });
   }
@@ -483,6 +484,6 @@ async function appendPortalAudit(tx: TenantTransaction, organizationId: string, 
   await appendPortalEffects(tx, organizationId, aggregateId, requestId, `portal-${operation}-${aggregateId}`, operation, nowMs);
 }
 function portalEffects(organizationId: string, aggregateId: string, requestId: string, idempotencyKey: string, operation: string, nowMs: number) {
-  const eventId = cryptoId(`${aggregateId}:${requestId}:${operation}`); const audit = buildAuditEvent({ id: eventId, organizationId, actorUserId: null, actorKind: "portal", eventType: `portal.session.${operation}`, eventVersion: 1, action: operation, resourceType: "portal_session", resourceId: aggregateId, outcome: "succeeded", requestId, occurredAt: new Date(nowMs).toISOString(), metadata: { effect_type: operation, request_id: requestId } }); const outbox = buildOutboxMessage({ id: cryptoId(`${eventId}:outbox`), auditEventId: eventId, organizationId, aggregateType: "portal_session", aggregateId, eventType: audit.eventType, eventVersion: 1, idempotencyKey, requestId, payload: { aggregate_id: aggregateId, request_id: requestId, effect_type: operation, operation }, availableAt: audit.occurredAt, createdAt: audit.occurredAt }); return buildAtomicMutationEffects({ audit, outbox });
+  const eventId = cryptoId(operation === "read" ? idempotencyKey : `${aggregateId}:${requestId}:${operation}`); const audit = buildAuditEvent({ id: eventId, organizationId, actorUserId: null, actorKind: "portal", eventType: `portal.session.${operation}`, eventVersion: 1, action: operation, resourceType: "portal_session", resourceId: aggregateId, outcome: "succeeded", requestId, occurredAt: new Date(nowMs).toISOString(), metadata: { effect_type: operation, request_id: requestId } }); const outbox = buildOutboxMessage({ id: cryptoId(`${eventId}:outbox`), auditEventId: eventId, organizationId, aggregateType: "portal_session", aggregateId, eventType: audit.eventType, eventVersion: 1, idempotencyKey, requestId, payload: { aggregate_id: aggregateId, request_id: requestId, effect_type: operation, operation }, availableAt: audit.occurredAt, createdAt: audit.occurredAt }); return buildAtomicMutationEffects({ audit, outbox });
 }
 function cryptoId(value: string) { const hex = createHash("sha256").update(value).digest("hex"); return `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-8${hex.slice(17,20)}-${hex.slice(20,32)}`; }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { Client, type ClientConfig } from "pg";
 import { PostgreSqlPortalRepository } from "../../modules/external-portal/infrastructure/postgresql-repository.ts";
 import { PostgreSqlAccessPortalReadAdapter } from "../../modules/access/server.ts";
@@ -74,6 +74,27 @@ export async function assertPortalGuardianLabels(config: ClientConfig): Promise<
             assert.equal(grant.displayName, expected.get(grant.id));
         assert.equal(grants.find((g) => g.displayName === second!.guardianName)?.relationshipDescription, '合成親屬');
         assert.equal((await repository.listGrants({ ...input, serviceCaseId: secondCase })).length, 1);
+        const sessionId = randomUUID();
+        const secret = 's'.repeat(43);
+        const grantId = grants[0]!.id;
+        const digest = createHmac('sha256', 'synthetic-only-label-test-pepper-32-chars')
+            .update(`session:${grantId}:${secret}`).digest();
+        await client.query(`INSERT INTO portal_sessions
+          (id,organization_id,service_case_id,grant_id,session_slot,keyed_session_hash,status,
+           grant_expires_at,last_seen_at,idle_expires_at,absolute_expires_at)
+          SELECT $1,organization_id,service_case_id,id,1,$2,'active',expires_at,
+            transaction_timestamp(),transaction_timestamp()+interval '15 minutes',
+            transaction_timestamp()+interval '8 hours' FROM portal_access_grants WHERE id=$3`,
+            [sessionId, digest, grantId]);
+        const read = { sessionSecret: `p1.${org}.${caseId}.${sessionId}.${secret}`,
+            requestId: 'synthetic-portal-refresh', nowMs: Date.now() };
+        const first = await repository.readSession(read);
+        const refreshed = await repository.readSession({ ...read, nowMs: read.nowMs + 1 });
+        assert.deepEqual(refreshed.workspace, first.workspace);
+        const events = await client.query(`SELECT count(DISTINCT audit_event_id)::int AS audits,
+          count(DISTINCT idempotency_key)::int AS deliveries FROM audit_outbox
+          WHERE aggregate_id=$1 AND event_type='portal.session.read'`, [sessionId]);
+        assert.deepEqual(events.rows[0], { audits: 2, deliveries: 2 });
         await client.query("SAVEPOINT missing_viewer");
         await assert.rejects(client.query(`INSERT INTO portal_access_grants
       (id,lifecycle_id,organization_id,service_case_id,portal_viewer_id,keyed_secret_hash,secret_fingerprint,capability_set_version,status,issued_by_user_id,issued_at,expires_at)
