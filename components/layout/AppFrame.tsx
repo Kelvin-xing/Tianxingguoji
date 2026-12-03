@@ -70,8 +70,11 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
           return
         }
         const requestId = error instanceof ApiClientError ? error.requestId : null
-        // A transient failure after a good check keeps the signed-in page.
-        setAuthState((current) => current.status === 'authenticated' ? current : { status: 'unavailable', requestId })
+        // Only a transient failure (network, 5xx, rate limit) after a good check
+        // keeps the signed-in page. A definite refusal such as 403 always
+        // replaces it, so a revoked account never keeps the old shell.
+        const transient = !(error instanceof ApiClientError) || error.status >= 500 || error.status === 429
+        setAuthState((current) => transient && current.status === 'authenticated' ? current : { status: 'unavailable', requestId })
       })
     return () => controller.abort()
   }, [bypassAuth, pathname, router])

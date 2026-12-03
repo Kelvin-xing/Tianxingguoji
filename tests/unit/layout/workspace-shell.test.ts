@@ -102,7 +102,8 @@ test("AppFrame shows the checking state only before the first auth result", asyn
   assert.ok(effect.length > 0);
   assert.doesNotMatch(effect, /setAuthState\(\{ status: 'checking' \}\)/, "navigation must not tear down the signed-in page");
   assert.match(effect, /setAuthState\(\{ status: 'unauthenticated' \}\)/);
-  assert.match(effect, /current\.status === 'authenticated' \? current :/);
+  assert.match(effect, /transient && current\.status === 'authenticated' \? current :/);
+  assert.match(effect, /const transient = !\(error instanceof ApiClientError\) \|\| error\.status >= 500 \|\| error\.status === 429/);
 });
 
 test("browser tab title names the current section in the chosen language", async () => {
