@@ -52,8 +52,8 @@ export async function runDocumentWorker(
 ): Promise<void> {
   // A standalone process cannot see the web process's in-memory synthetic files.
   if (process.env.APP_RUNTIME_MODE !== "production-aws") throw new DocumentWorkerUnavailable();
+  const runtime = getOssWorkerRuntime();
   await pollDocumentWorker(signal.stopped, async () => {
-    const runtime = getOssWorkerRuntime();
     await runtime.service.reconcileDocumentScans({ staleAfterMs: 10 * 60_000, limit: 16 });
     const next = await runtime.claimNextScan();
     if (!next) { await delay(1000); return; }
