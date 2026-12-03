@@ -17,6 +17,7 @@ export type ApiErrorCode =
   | "NOT_FOUND"
   | "METHOD_NOT_ALLOWED"
   | "CONFLICT"
+  | "NOTE_PIN_LIMIT"
   | "STALE_VERSION"
   | "VALIDATION_FAILED"
   | "RATE_LIMITED"
@@ -58,6 +59,11 @@ const ERROR_DEFINITIONS = Object.freeze({
   CONFLICT: {
     status: 409,
     message: "The request conflicts with the current resource state.",
+    retryable: false,
+  },
+  NOTE_PIN_LIMIT: {
+    status: 409,
+    message: "The school already has three pinned notes.",
     retryable: false,
   },
   STALE_VERSION: {

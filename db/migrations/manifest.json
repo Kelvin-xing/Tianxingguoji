@@ -82,6 +82,8 @@
     {"name": "202612020010_080_retire_legacy_school_tables.sql", "sha256": "96bf47cf9998908e6d20e6371de4a2323c1a6994ae68d0ec522d92754c5cad8a"},
     {"name": "202612030010_081_document_storage_region.sql", "sha256": "188e5c3a6b28d851a7261816e0728b02263345065ba29cde58c4cbd41331e214"},
     {"name": "202612030020_082_internal_password_reset.sql", "sha256": "3835ab2990a5a9e55ffc79a01204c05bee00a026a173a8d70ea476816e4ce960"},
-    {"name": "202612030030_083_record_oss_scan_engine.sql", "sha256": "0a2accabd6840d1b4ecb94366408ff164a46cd74e415ab2532f8f0aca40fa3b0"}
+    {"name": "202612030030_083_record_oss_scan_engine.sql", "sha256": "0a2accabd6840d1b4ecb94366408ff164a46cd74e415ab2532f8f0aca40fa3b0"},
+    {"name": "202612040010_084_school_directory_notes.sql", "sha256": "687eef6fdd50821db9ea2ae36f19ef9778741edbd45985d5cde7e72d995c99ef"},
+    {"name": "202612040020_085_school_note_receipt_references.sql", "sha256": "3699e459ada6b0f886b685423f1db1a00849a5cb2ae455c26a01450105e59e61"}
   ]
 }

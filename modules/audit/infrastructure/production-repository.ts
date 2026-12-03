@@ -300,7 +300,7 @@ function assertEffectContext(effects: MutationEffectBundle, context: TenantDatab
   }
 }
 
-async function insertAudit(transaction: TenantTransaction, event: AuditEvent): Promise<void> {
+export async function insertAudit(transaction: TenantTransaction, event: AuditEvent): Promise<void> {
   await transaction.query({
     text: `INSERT INTO audit_events
       (id, organization_id, actor_user_id, actor_kind, event_type, event_version, action,
