@@ -1106,7 +1106,8 @@
         "scanPending": "File uploaded; checks are still running. Refresh later.",
         "abandoned": "The unfinished upload was discarded.",
         "downloaded": "File downloaded.",
-        "failed": "The action could not be completed. Refresh to check access and upload status, then try again."
+        "failed": "The action could not be completed. Refresh to check access and upload status, then try again.",
+        "invalid": "Only PDF, JPG or PNG files up to 10 MB can be uploaded. Please choose another file."
       }
     }
   },
@@ -1248,6 +1249,7 @@
     "transfer": {
       "reselect": "Choose the original upload file again",
       "select": "Choose file to upload",
+      "hint": "PDF, JPG or PNG, up to 10 MB.",
       "resume": "Continue upload and scan",
       "upload": "Upload and scan",
       "selected": "Selected: {{name}}",
@@ -1270,7 +1272,7 @@
         "downloaded": "Safe version downloaded; the document status was re-checked.",
         "abandoning": "Discarding the pending version.",
         "abandoned": "Pending version discarded; the document status was reloaded and a new version can be created.",
-        "validation": "Choose one PDF, JPEG or PNG file between 1 byte and 10 MiB.",
+        "validation": "Choose a PDF, JPG or PNG file up to 10 MB.",
         "stale": "The document was updated and the current version reloaded. Check it again before uploading.",
         "recovery_conflict": "The chosen file does not match the pending version, so nothing was uploaded. Choose the original file again or discard the pending version.",
         "conflict": "The document status changed or the action expired. Please check again.",

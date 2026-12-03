@@ -1106,7 +1106,8 @@
         "scanPending": "文件已上傳，檢查仍在進行。請稍後重新整理。",
         "abandoned": "未完成的上傳已放棄。",
         "downloaded": "已下載文件。",
-        "failed": "未能完成操作。請重新整理確認授權及上傳狀態後重試。"
+        "failed": "未能完成操作。請重新整理確認授權及上傳狀態後重試。",
+        "invalid": "只能上傳 PDF、JPG 或 PNG 文件，大小不超過 10 MB。請重新選擇。"
       }
     }
   },
@@ -1248,6 +1249,7 @@
     "transfer": {
       "reselect": "重新選擇原上載文件",
       "select": "選擇上載文件",
+      "hint": "支援 PDF、JPG、PNG，最大 10 MB。",
       "resume": "繼續上載並掃描",
       "upload": "上載並掃描",
       "selected": "已選擇：{{name}}",
@@ -1270,7 +1272,7 @@
         "downloaded": "安全版本已下載，文件狀態已重新確認。",
         "abandoning": "正在放棄待上載版本。",
         "abandoned": "待上載版本已放棄，文件狀態已重新載入，可建立新版本。",
-        "validation": "請選擇一個 PDF、JPEG 或 PNG 文件；大小須為 1 byte 至 10 MiB。",
+        "validation": "請選擇 PDF、JPG 或 PNG 文件，大小不超過 10 MB。",
         "stale": "文件已被更新，已重新載入目前版本，請再確認後上載。",
         "recovery_conflict": "所選文件與待上載版本不一致，未上載任何內容；請重新選擇原文件或放棄待上載版本。",
         "conflict": "文件狀態已變更或操作已逾期，請重新確認。",
