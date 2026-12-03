@@ -2152,5 +2152,12 @@
       "denied": "This case portal is not available right now.",
       "unavailable": "The case portal is unavailable. Please try again later."
     }
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "detail": "This page cannot be shown right now. Please try again. If it keeps happening, give the reference below to the administrator.",
+    "retry": "Try again",
+    "home": "Back to home",
+    "reference": "Reference: {{digest}}"
   }
 }

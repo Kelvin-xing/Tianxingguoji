@@ -19,6 +19,7 @@ import {
   pageTitleKeyForPath,
   type WorkspaceAuthDto,
 } from '@/components/layout/workspace-navigation'
+import { rememberReturnPath, takeReturnPath } from '@/components/layout/return-path'
 
 type AuthState =
   | { readonly status: 'checking' }
@@ -61,11 +62,15 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
         setAuthState({ status: 'authenticated', auth })
         // The server root page owns the authenticated landing redirect.
         // Do not race a second client redirect while its RSC tree is resolving.
+        // After signing in again, go back to the page where the session expired.
+        const back = takeReturnPath()
+        if (back && back !== `${pathname}${window.location.search}`) router.replace(back)
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         if (error instanceof ApiClientError && (error.status === 401 || error.code === 'UNAUTHENTICATED')) {
           setAuthState({ status: 'unauthenticated' })
+          rememberReturnPath(`${pathname}${window.location.search}`)
           router.replace('/login')
           return
         }

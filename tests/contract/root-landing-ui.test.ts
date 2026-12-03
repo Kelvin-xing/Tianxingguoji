@@ -23,7 +23,8 @@ test("public 404 and denied portal have bounded translated presentation without 
   const portal = await readFile("app/(erp)/cases/[caseId]/access/page.tsx", "utf8");
   const frame = await readFile("components/layout/AppFrame.tsx", "utf8");
   assert.match(notFound, /StatePage/);
-  assert.match(notFound, /href="\/today"/);
+  // "/" sends each role to its own landing page (Today or Tasks), so L3 and contractors are not sent to a page they cannot open.
+  assert.match(notFound, /href="\/"/);
   assert.match(portal, /canManage = state === 'empty' \|\| state === 'ready'/);
   assert.match(portal, /canManage && <Card>/);
   assert.match(portal, /state !== 'denied' && rawSecretOnce && <Card/);
