@@ -37,23 +37,32 @@ export default function StudentsPage() {
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [requestId, setRequestId] = useState<string | null>(null)
 
-  const load = useCallback(() => {
-    setLoadState('loading')
-    setRequestId(null)
-    void listStudents({ q: search, status: status || undefined })
-      .then((items) => {
-        setStudents(items)
-        setLoadState(items.length === 0 ? 'empty' : 'ready')
-      })
-      .catch((error: unknown) => {
-        setRequestId(error instanceof ApiClientError ? error.requestId : null)
-        if (error instanceof ApiClientError && error.code === 'FORBIDDEN') setLoadState('denied')
-        else if (error instanceof ApiClientError && error.code === 'SERVICE_UNAVAILABLE') setLoadState('unavailable')
-        else setLoadState('error')
-      })
-  }, [search, status])
+  const [reloadToken, setReloadToken] = useState(0)
+  const load = useCallback(() => setReloadToken((value) => value + 1), [])
 
-  useEffect(() => { queueMicrotask(load) }, [load])
+  // Typing waits briefly before searching, and a newer search cancels the
+  // older request so a slow early answer cannot overwrite the latest list.
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      setLoadState('loading')
+      setRequestId(null)
+      listStudents({ q: search, status: status || undefined }, controller.signal)
+        .then((items) => {
+          setStudents(items)
+          setLoadState(items.length === 0 ? 'empty' : 'ready')
+        })
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return
+          setRequestId(error instanceof ApiClientError ? error.requestId : null)
+          if (error instanceof ApiClientError && error.code === 'FORBIDDEN') setLoadState('denied')
+          else if (error instanceof ApiClientError && error.code === 'SERVICE_UNAVAILABLE') setLoadState('unavailable')
+          else setLoadState('error')
+        })
+    }, search.trim() ? 300 : 0)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [search, status, reloadToken])
+  const filtering = search.trim() !== '' || status === 'pending_delete'
 
   return <Page>
     <PageHeader title={i18n.t("studentUi.list.title")} description={i18n.t("studentUi.list.description")} action={canCreate || canReviewDeletion || canReadReferralSources ? <div className="ui-actions">{canReadReferralSources ? <Link href="/referral-sources" className="ui-button ui-secondary"><Icon name="briefcase" size={16} />{i18n.t("referralUi.title")}</Link> : null}{canReviewDeletion ? <Link href="/students/deletion-requests" className="ui-button ui-secondary"><Icon name="shield" size={16} />{i18n.t("studentUi.list.deletionReview")}</Link> : null}{canCreate ? <Link href="/students/new" className="ui-button ui-primary"><Icon name="plus" size={16} />{i18n.t("studentUi.create")}</Link> : null}</div> : undefined} />
@@ -63,7 +72,9 @@ export default function StudentsPage() {
         <Select label={i18n.t("studentUi.list.statusFilter")} value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="active">{i18n.t("studentUi.status.active")}</option><option value="pending_delete">{i18n.t("studentUi.status.pending_delete")}</option><option value="">{i18n.t("studentUi.list.all")}</option></Select>
       </div>
       {loadState === 'loading' && <Empty title={i18n.t("studentUi.list.loading")} detail={i18n.t("studentUi.wait")} />}
-      {loadState === 'empty' && <Empty title={i18n.t("studentUi.list.empty")} detail={i18n.t("studentUi.list.emptyDetail")} />}
+      {loadState === 'empty' && (filtering
+        ? <Empty title={i18n.t("studentUi.list.empty")} detail={i18n.t("studentUi.list.emptyDetail")} action={<Button onClick={() => { setSearch(''); setStatus('active') }}>{i18n.t("ui.clearFilters")}</Button>} />
+        : <Empty title={i18n.t("studentUi.list.none")} detail={canCreate ? i18n.t("studentUi.list.noneDetail") : i18n.t("studentUi.list.noneReadOnly")} action={canCreate ? <Link href="/students/new" className="ui-button ui-primary"><Icon name="plus" size={16} />{i18n.t("studentUi.create")}</Link> : undefined} />)}
       {loadState === 'denied' && <Empty title={i18n.t("studentUi.list.denied")} detail={i18n.t("studentUi.list.deniedDetail")} />}
       {(loadState === 'unavailable' || loadState === 'error') && <Empty title={loadState === 'unavailable' ? i18n.t("studentUi.list.unavailable") : i18n.t("studentUi.list.loadFailed")} detail={i18n.t("studentUi.list.retryDetail")} action={<Button onClick={load}>{i18n.t("studentUi.reload")}</Button>} />}
       {loadState === 'ready' && <Table headings={[i18n.t("studentUi.student"), i18n.t("studentUi.list.status"), i18n.t("studentUi.list.updatedAt"), '']}>

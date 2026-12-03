@@ -192,13 +192,13 @@ export function decodeReferralSource(value: unknown): ReferralSourceDto {
   };
 }
 
-export function listStudents(query: { readonly q?: string; readonly status?: StudentStatus; readonly cursor?: string } = {}) {
+export function listStudents(query: { readonly q?: string; readonly status?: StudentStatus; readonly cursor?: string } = {}, signal?: AbortSignal) {
   const params = new URLSearchParams();
   if (query.q?.trim()) params.set("q", query.q.trim());
   if (query.status) params.set("status", query.status);
   if (query.cursor) params.set("cursor", query.cursor);
   params.set("limit", "25");
-  return requestApi({ path: `/api/v1/students?${params.toString()}` as `/${string}` }, decodeStudentList);
+  return requestApi({ path: `/api/v1/students?${params.toString()}` as `/${string}`, signal }, decodeStudentList);
 }
 
 export function getStudent(studentId: string) {

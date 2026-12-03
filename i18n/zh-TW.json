@@ -240,7 +240,8 @@
     "future": "未開始",
     "todayGreetingNamed": "{{name}}，今天一起把事情做好。",
     "reload": "重新載入",
-    "referencePrefix": "參考編號："
+    "referencePrefix": "參考編號：",
+    "clearFilters": "清除篩選"
   },
   "caseUi": {
     "edit": "編輯資料",
@@ -310,7 +311,10 @@
       "empty": "找不到符合條件的案件。",
       "unnamed": "未命名學生",
       "count": "共 {{count}} 宗案件，使用篩選查看需要的資料。",
-      "showing": "顯示 {{shown}} / {{total}} 案件"
+      "showing": "顯示 {{shown}} / {{total}} 案件",
+      "none": "還沒有案件",
+      "noneDetail": "建立第一個案件後，會在這裡列出。",
+      "emptyDetail": "可清除搜尋或改選其他狀態與階段。"
     },
     "status": {
       "active": "進行中",
@@ -495,7 +499,7 @@
       "all": "全部",
       "loading": "正在載入學生資料",
       "empty": "沒有符合條件的學生",
-      "emptyDetail": "可清除搜尋或建立新的學生資料。",
+      "emptyDetail": "可清除搜尋或改選其他狀態。",
       "denied": "無法查看學生資料",
       "deniedDetail": "目前帳號沒有查看學生資料的權限。",
       "unavailable": "學生服務暫時不可用",
@@ -504,7 +508,10 @@
       "status": "狀態",
       "updatedAt": "更新時間",
       "view": "查看學生",
-      "deletionReview": "查看待刪除審查"
+      "deletionReview": "查看待刪除審查",
+      "none": "還沒有學生資料",
+      "noneDetail": "建立第一位學生後，會在這裡列出。",
+      "noneReadOnly": "有學生資料後，會在這裡列出。"
     },
     "create": "建立學生",
     "status": {

@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { useTranslation } from 'react-i18next'
 import { Page, PageHeader, Card, Input, Select, Table, Tag, Notice, Empty, Button } from '@/components/ui/standard'
 import type { CaseStage } from '@/types'
-import { ApiClientError } from '@/lib/api/client'
 import { listCases } from '@/components/crm/f2-contract'
 
 interface CaseListItem {
@@ -64,7 +63,7 @@ export default function CasesPage() {
         })))
         setLoadState('ready')
       })
-      .catch((error: unknown) => setLoadState(error instanceof ApiClientError && error.code === 'SERVICE_UNAVAILABLE' ? 'error' : 'error'))
+      .catch(() => setLoadState('error'))
   }
 
   useEffect(() => {
@@ -98,7 +97,9 @@ export default function CasesPage() {
       {loadState === 'ready' && <>
         {filtered.length ? <Table headings={[i18n.t("caseUi.list.studentColumn"), i18n.t("caseUi.list.title"), i18n.t("caseUi.list.stageColumn"), i18n.t("caseUi.list.updatedColumn")]}>
           {filtered.map(item => <CaseRow key={item.id} item={item} />)}
-        </Table> : <Empty title={i18n.t("caseUi.list.empty")} />}
+        </Table> : caseRecords.length === 0
+          ? <Empty title={i18n.t("caseUi.list.none")} detail={i18n.t("caseUi.list.noneDetail")} action={<Link href="/cases/new" className="ui-button ui-primary">{i18n.t("caseUi.list.create")}</Link>} />
+          : <Empty title={i18n.t("caseUi.list.empty")} detail={i18n.t("caseUi.list.emptyDetail")} action={<Button onClick={() => { setSearch(''); setStatus('all'); setStage('all') }}>{i18n.t("ui.clearFilters")}</Button>} />}
         <footer className="ui-pagination">{i18n.t('caseUi.list.showing', { shown: filtered.length, total: caseRecords.length })}</footer>
       </>}
     </Card>
