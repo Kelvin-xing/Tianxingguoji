@@ -209,12 +209,12 @@ export class InternalEmailService {
     if (!operation.started) return publicInvite(operation)
     let receipt: InternalInviteDeliveryReceipt
     try {
-      receipt = await this.email.sendInvitation({ inviteId, organizationId: input.actor.organizationId, actorUserId: input.actor.userId, recipientEmail: email, activationCredential, expiresAtMs })
+      receipt = await this.email.sendInvitation({ inviteId, organizationId: input.actor.organizationId, actorUserId: input.actor.userId, recipientEmail: email, activationCredential, expiresAtMs: operation.expiresAtMs })
       await this.repository.recordInviteDelivery({ operationId: operation.operationId, inviteId, organizationId: input.actor.organizationId, receipt })
     } catch {
       throw new InternalEmailServiceError('INVITE_DELIVERY_FAILED')
     }
-    return Object.freeze({ inviteId, targetUserId, expiresAtMs, deliveryReceipt: receipt })
+    return Object.freeze({ inviteId, targetUserId, expiresAtMs: operation.expiresAtMs, deliveryReceipt: receipt })
   }
 
   async activateInvite(input: Readonly<{ activationCredential: string; password: string; displayName: string }>): Promise<CreatedInternalSession> {
@@ -257,9 +257,9 @@ export class InternalEmailService {
     if (!target.started) return publicInvite(target)
     const activationCredential = buildActivationCredential(input.actor.organizationId, input.inviteId, target.targetUserId, activationSecret)
     try {
-      const deliveryReceipt = await this.email.sendInvitation({ inviteId: input.inviteId, organizationId: input.actor.organizationId, actorUserId: input.actor.userId, recipientEmail: target.normalizedEmail!, activationCredential, expiresAtMs })
+      const deliveryReceipt = await this.email.sendInvitation({ inviteId: input.inviteId, organizationId: input.actor.organizationId, actorUserId: input.actor.userId, recipientEmail: target.normalizedEmail!, activationCredential, expiresAtMs: target.expiresAtMs })
       await this.repository.recordInviteDelivery({ operationId: target.operationId, inviteId: input.inviteId, organizationId: input.actor.organizationId, receipt: deliveryReceipt })
-      return Object.freeze({ inviteId: input.inviteId, targetUserId: target.targetUserId, expiresAtMs, deliveryReceipt })
+      return Object.freeze({ inviteId: input.inviteId, targetUserId: target.targetUserId, expiresAtMs: target.expiresAtMs, deliveryReceipt })
     } catch {
       throw new InternalEmailServiceError('INVITE_DELIVERY_FAILED')
     }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { INVITE_POLICY } from '../domain/contract.ts'
 import {hashRequestPayload} from '../../shared/public.ts'
 import {readInviteOperation,recordInviteOperation} from './postgresql-invite-operations.ts'
 import { randomUUID } from 'node:crypto'
@@ -74,7 +75,7 @@ export class PostgresqlInternalEmailRepository implements InternalEmailRepositor
       if(replay)return replay
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`internal-email-invite:${input.normalizedEmail}`])
       try {
-        await client.query(`SELECT identity_internal_email_create_invite($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, [input.inviteId, input.userId, input.membershipId, input.roleBindingId, input.organizationId, input.invitedByUserId, input.normalizedEmail, input.role, input.employmentType, input.displayName, hashBuffer(input.secretHash), new Date(input.expiresAtMs), input.trialCategories ?? null])
+        await client.query(`SELECT identity_internal_email_create_invite($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,transaction_timestamp() + $12 * interval '1 millisecond',$13)`, [input.inviteId, input.userId, input.membershipId, input.roleBindingId, input.organizationId, input.invitedByUserId, input.normalizedEmail, input.role, input.employmentType, input.displayName, hashBuffer(input.secretHash), INVITE_POLICY.expiresInMs, input.trialCategories ?? null])
         return await recordInviteOperation(client,{...operation,inviteId:input.inviteId})
       } catch (error) {
         if (isUniqueViolation(error) && (error as Error & { constraint?: string }).constraint === 'identity_users_normalized_email_key') throw new InternalEmailRepositoryError('INVITE_ALREADY_EXISTS')
@@ -110,15 +111,15 @@ export class PostgresqlInternalEmailRepository implements InternalEmailRepositor
         requestHash:hashRequestPayload({invite_id:input.inviteId})}
       const replay=await readInviteOperation(client,operation)
       if(replay)return replay
-      const result = await client.query<{ target_user_id: string; normalized_email: string; status: InviteRow['status']; expires_at: Date | string }>(`SELECT i.target_user_id, u.normalized_email, i.status, i.expires_at FROM identity_invites i JOIN identity_users u ON u.id = i.target_user_id WHERE i.id = $1 AND i.organization_id = $2 FOR UPDATE`, [input.inviteId, input.organizationId])
+      const result = await client.query<{ target_user_id: string; normalized_email: string; status: InviteRow['status']; expired: boolean }>(`SELECT i.target_user_id, u.normalized_email, i.status, i.expires_at <= transaction_timestamp() AS expired FROM identity_invites i JOIN identity_users u ON u.id = i.target_user_id WHERE i.id = $1 AND i.organization_id = $2 FOR UPDATE`, [input.inviteId, input.organizationId])
       const row = result.rows[0]
       if (!row) throw new InternalEmailRepositoryError('INVITE_NOT_FOUND')
       if (row.status !== 'created') throw new InternalEmailRepositoryError('INVITE_NOT_REDEEMABLE')
-      if (toMillis(row.expires_at) <= input.nowMs) {
+      if (row.expired) {
         await client.query(`UPDATE identity_invites SET status = 'expired', expired_at = transaction_timestamp(), record_version = record_version + 1, updated_at = transaction_timestamp() WHERE id = $1`, [input.inviteId])
         throw new InternalEmailRepositoryError('INVITE_EXPIRED')
       }
-      await client.query(`UPDATE identity_invites SET secret_hash = $3, expires_at = $4, record_version = record_version + 1, updated_at = transaction_timestamp() WHERE id = $1 AND organization_id = $2 AND status = 'created'`, [input.inviteId, input.organizationId, hashBuffer(input.secretHash), new Date(input.expiresAtMs)])
+      await client.query(`UPDATE identity_invites SET secret_hash = $3, expires_at = transaction_timestamp() + $4 * interval '1 millisecond', record_version = record_version + 1, updated_at = transaction_timestamp() WHERE id = $1 AND organization_id = $2 AND status = 'created'`, [input.inviteId, input.organizationId, hashBuffer(input.secretHash), INVITE_POLICY.expiresInMs])
       return { ...await recordInviteOperation(client,{...operation,inviteId:input.inviteId}), normalizedEmail: row.normalized_email }
     })
   }

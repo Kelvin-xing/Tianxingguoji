@@ -73,3 +73,22 @@ test('explicit trial Founder invites actual grades without legacy employment res
   await assert.rejects(service.createFounderInvite({...base,actor:{userId,organizationId,roles:['founder']}}),rejected('INVITE_INVALID'));
   assert.equal(repository.created,4);
 });
+
+test('invitation email and receipt use the expiration recorded by storage', async () => {
+  const repository = new FakeRepository()
+  const storedExpiry = 1_800_000_000_000
+  const create = repository.createInvitedIdentity.bind(repository)
+  repository.createInvitedIdentity = async input => ({ ...await create(input), expiresAtMs: storedExpiry })
+  const service = new InternalEmailService({
+    repository,
+    email: { async sendInvitation(input) {
+      assert.equal(input.expiresAtMs, storedExpiry)
+      return { channelPolicyId: 'hk_dpa_reviewed_transactional', receiptReference: 'fake-clock', deliveredAtMs: Date.now() }
+    } },
+  })
+  const receipt = await service.createFounderInvite({
+    actor: { userId: '10000000-0000-4000-8000-000000000002', organizationId: '10000000-0000-4000-8000-000000000003', roles: ['founder'] },
+    normalizedEmail: 'clock@example.test.invalid', role: 'advisor', idempotencyKey: 'invite-clock',
+  })
+  assert.equal(receipt.expiresAtMs, storedExpiry)
+})
