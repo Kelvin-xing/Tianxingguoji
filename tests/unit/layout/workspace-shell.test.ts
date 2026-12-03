@@ -118,4 +118,7 @@ test("browser tab title names the current section in the chosen language", async
   const frame = await readFile(new URL("../../../components/layout/AppFrame.tsx", import.meta.url), "utf8");
   assert.match(frame, /document\.title = key \? `\$\{t\(key\)\} · \$\{brand\}` : brand/);
   assert.match(frame, /\[pathname, t, i18n\.language\]/);
+  const layout = await readFile(new URL("../../../app/layout.tsx", import.meta.url), "utf8");
+  const metadata = layout.slice(layout.indexOf("export const metadata"), layout.indexOf("}", layout.indexOf("export const metadata")));
+  assert.doesNotMatch(metadata, /\btitle:/, "a static metadata title would override the per-section title after load");
 });
