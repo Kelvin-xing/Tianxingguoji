@@ -8,7 +8,7 @@ import { AppFrame } from '@/components/layout/AppFrame'
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 
 export const metadata: Metadata = {
-  title: '天星顧問 ERP',
+  title: '天星教育',
   description: '香港教育仲介內部管理系統',
 }
 

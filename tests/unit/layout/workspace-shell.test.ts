@@ -104,3 +104,17 @@ test("AppFrame shows the checking state only before the first auth result", asyn
   assert.match(effect, /setAuthState\(\{ status: 'unauthenticated' \}\)/);
   assert.match(effect, /current\.status === 'authenticated' \? current :/);
 });
+
+test("browser tab title names the current section in the chosen language", async () => {
+  const { pageTitleKeyForPath } = await import("../../../components/layout/workspace-navigation.ts");
+  assert.equal(pageTitleKeyForPath("/students"), "nav.studentsAndGuardians");
+  assert.equal(pageTitleKeyForPath("/students/deletion-requests"), "nav.studentsAndGuardians");
+  assert.equal(pageTitleKeyForPath("/cases/123/documents"), "nav.cases");
+  assert.equal(pageTitleKeyForPath("/admin/email/templates"), "nav.emailTemplates");
+  assert.equal(pageTitleKeyForPath("/referral-sources/abc"), "referralUi.title");
+  assert.equal(pageTitleKeyForPath("/portal/workspace"), "portalUi.progress");
+  assert.equal(pageTitleKeyForPath("/somewhere-else"), null);
+  const frame = await readFile(new URL("../../../components/layout/AppFrame.tsx", import.meta.url), "utf8");
+  assert.match(frame, /document\.title = key \? `\$\{t\(key\)\} · \$\{brand\}` : brand/);
+  assert.match(frame, /\[pathname, t, i18n\.language\]/);
+});

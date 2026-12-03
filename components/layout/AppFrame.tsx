@@ -16,6 +16,7 @@ import {
   decodeWorkspaceAuth,
   hasWorkspaceCapability,
   isReleaseOneInternalRole,
+  pageTitleKeyForPath,
   type WorkspaceAuthDto,
 } from '@/components/layout/workspace-navigation'
 
@@ -28,7 +29,7 @@ type AuthState =
 const EXCLUDED_INTERNAL_PREFIXES = ['/platform/billing']
 
 export function AppFrame({ children }: { readonly children: ReactNode }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const pathname = usePathname()
   const router = useRouter()
   // Next 16 resolves unmatched URLs to this synthetic segment, independently
@@ -42,6 +43,14 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
   // run in the background so the top bar and page are not torn down per click;
   // they still sign out on 401 and refresh capabilities.
   const [authState, setAuthState] = useState<AuthState>({ status: 'checking' })
+
+  // The tab title follows the section and the chosen language,
+  // e.g. "Students and guardians · Tianxing Education".
+  useEffect(() => {
+    const key = pageTitleKeyForPath(pathname)
+    const brand = t('ui.brand')
+    document.title = key ? `${t(key)} · ${brand}` : brand
+  }, [pathname, t, i18n.language])
 
   useEffect(() => {
     if (bypassAuth) return
