@@ -2,7 +2,8 @@
 import i18n from "i18next";
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { Page, PageHeader, Card, Button, Tag, FilledData, Empty, RouteTabs, SystemData, DataList } from '@/components/ui/standard';
+import { Page, PageHeader, Card, Button, Tag, FilledData, Empty, RouteTabs, SystemData, DataList, CopyText } from '@/components/ui/standard';
+import { copy, type Copy } from '@/components/ui/copy';
 import { useEffect, useRef, useState } from 'react';
 import { PendingDeletionRequestControl } from '@/components/crm/PendingDeletionRequestControl';
 import { GuardianProfileEditor, StudentProfileEditor } from '@/components/crm/ProfileEditPanel';
@@ -35,7 +36,7 @@ export function StudentDetailView({ studentId }: {
     const [state, setState] = useState<DetailState>({ kind: 'loading' });
     const [reloadToken, setReloadToken] = useState(0);
     const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
-    const [successMessage, setSuccessMessage] = useState<string | null>(null);
+    const [successMessage, setSuccessMessage] = useState<Copy | null>(null);
     const lastEditTrigger = useRef<HTMLButtonElement | null>(null);
     const successNotice = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
@@ -81,7 +82,7 @@ export function StudentDetailView({ studentId }: {
         setState({ kind: 'loading' });
         setReloadToken((value) => value + 1);
     }
-    function saved(message: string) {
+    function saved(message: Copy) {
         setSuccessMessage(message);
         reloadAuthoritative();
     }
@@ -119,11 +120,11 @@ export function StudentDetailView({ studentId }: {
       {!active ? <div className="ui-notice" role="status"><Icon name="lock" size={15}/><span>{i18n.t("studentUi.detail.pendingDeleteNotice")}</span></div> : null}
 
       <Card title={i18n.t("studentUi.form.studentSection")} editing={active && editTarget?.kind === 'student'} action={<div className="ui-actions">
-        {active && canRequestDeletion && <PendingDeletionRequestControl entityType="student" entityId={student.id} status={student.status} recordVersion={student.recordVersion} onRequested={() => saved(i18n.t("studentUi.detail.deletionRequested"))} onReload={reloadAuthoritative}/>}
+        {active && canRequestDeletion && <PendingDeletionRequestControl entityType="student" entityId={student.id} status={student.status} recordVersion={student.recordVersion} onRequested={() => saved(copy("studentUi.detail.deletionRequested"))} onReload={reloadAuthoritative}/>}
         {active && canManageProfiles && <Button type="button" variant="text" onClick={event => beginEdit({ kind: 'student' }, event.currentTarget)} disabled={editTarget?.kind === 'student'}>{i18n.t("studentUi.detail.editStudent")}</Button>}
       </div>}>
         {active && editTarget?.kind === 'student'
-            ? <StudentProfileEditor student={student} onCancel={cancelEdit} onSaved={() => saved(i18n.t("studentUi.detail.studentSaved"))} onReload={reloadAuthoritative}/>
+            ? <StudentProfileEditor student={student} onCancel={cancelEdit} onSaved={() => saved(copy("studentUi.detail.studentSaved"))} onReload={reloadAuthoritative}/>
             : <FilledData missingLabel={count => t('caseUi.missing', { count })} items={[
                     { label: i18n.t("studentUi.form.dateOfBirth"), value: student.dateOfBirth, filled: Boolean(student.dateOfBirth) },
                     { label: i18n.t("studentUi.detail.email"), value: student.contactEmail, filled: Boolean(student.contactEmail) },
@@ -132,7 +133,7 @@ export function StudentDetailView({ studentId }: {
                 ]}/>}
       </Card>
 
-      {successMessage ? <div ref={successNotice} className="ui-notice" role="status" tabIndex={-1}><Icon name="check-circle" size={15}/><span>{successMessage}</span></div> : null}
+      {successMessage ? <div ref={successNotice} className="ui-notice" role="status" tabIndex={-1}><Icon name="check-circle" size={15}/><span><CopyText value={successMessage} /></span></div> : null}
 
       <Card aria-labelledby="student-guardian-heading">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
@@ -144,7 +145,7 @@ export function StudentDetailView({ studentId }: {
         </div>
         {student.guardians.length === 0
             ? <div className="ui-empty">{i18n.t("studentUi.detail.noGuardians")}</div>
-            : <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">{student.guardians.map((guardian) => <GuardianSummary key={guardian.id} relationship={relationshipsByGuardianId.get(guardian.id)} guardian={guardian} studentActive={active} canManageProfiles={canManageProfiles} canRequestDeletion={canRequestDeletion} editing={editTarget?.kind === 'guardian' && editTarget.guardianId === guardian.id} onEdit={(trigger) => beginEdit({ kind: 'guardian', guardianId: guardian.id }, trigger)} onCancel={cancelEdit} onSaved={() => saved(i18n.t("studentUi.detail.guardianSaved"))} onDeletionRequested={() => saved(i18n.t("studentUi.detail.guardianDeletionRequested"))} onReload={reloadAuthoritative}/>)}</div>}
+            : <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">{student.guardians.map((guardian) => <GuardianSummary key={guardian.id} relationship={relationshipsByGuardianId.get(guardian.id)} guardian={guardian} studentActive={active} canManageProfiles={canManageProfiles} canRequestDeletion={canRequestDeletion} editing={editTarget?.kind === 'guardian' && editTarget.guardianId === guardian.id} onEdit={(trigger) => beginEdit({ kind: 'guardian', guardianId: guardian.id }, trigger)} onCancel={cancelEdit} onSaved={() => saved(copy("studentUi.detail.guardianSaved"))} onDeletionRequested={() => saved(copy("studentUi.detail.guardianDeletionRequested"))} onReload={reloadAuthoritative}/>)}</div>}
       </Card>
       <SystemData><DataList items={[{ label: t('studentUi.studentId'), value: student.id }, { label: t('studentUi.version'), value: student.recordVersion }]}/>
         {student.guardians.map(guardian => <DataList key={guardian.id} items={[{ label: guardian.displayName, value: guardian.id }, { label: t('studentUi.version'), value: guardian.recordVersion }]}/>)}
