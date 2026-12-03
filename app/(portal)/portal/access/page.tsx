@@ -5,11 +5,13 @@ import { useTranslation } from "react-i18next";
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { redeemPortalAccess } from '@/components/portal/f5-client'
+import { useLangToggle } from '@/lib/i18n-provider'
 
 type AccessState = 'empty' | 'loading' | 'denied' | 'expired' | 'unavailable'
 
 export default function PortalAccessPage() {
   useTranslation();
+  const toggleLanguage = useLangToggle()
   const router = useRouter()
   const [accessKey, setAccessKey] = useState('')
   const [state, setState] = useState<AccessState>('empty')
@@ -27,6 +29,7 @@ export default function PortalAccessPage() {
   return (
     <main className="portal-shell">
       <section className="portal-panel" aria-labelledby="portal-access-title">
+        <div className="portal-language"><button type="button" className="portal-secondary" onClick={toggleLanguage}>{i18n.t("common.lang_toggle")}</button></div>
         <p className="portal-mark">{i18n.t("portalUi.access.mark")}</p>
         <h1 id="portal-access-title">{i18n.t("portalUi.access.title")}</h1>
         <p className="portal-muted">{i18n.t("portalUi.access.description")}</p>
