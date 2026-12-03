@@ -1,11 +1,16 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { normalizeInternalEmail, passwordBytes, deriveInternalEmailVerifier } from "../application/internal-email.ts";
 import { withAuthTransaction, type DatabaseClient } from "./postgresql-client.ts";
 import { establishOrganizationContext } from "./postgresql-internal-email-repository.ts";
 import { sendPasswordEmail } from "../../email/server.ts";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
+function rateLimitDigest(value: string) {
+  const key = process.env.PASSWORD_RESET_HMAC_KEY;
+  if (!key || Buffer.byteLength(key) < 32) throw new Error("RESET_CONFIGURATION_UNAVAILABLE");
+  return createHmac("sha256", key).update(value).digest();
+}
 type Subject = {user_id: string; normalized_email: string};
 async function audit(client: DatabaseClient, kind: string) {
   await client.query("INSERT INTO identity_password_reset_events(kind) VALUES ($1)", [kind]);
@@ -17,8 +22,8 @@ export async function requestPasswordReset(emailInput: string, ip: string, deliv
   const subject = await withAuthTransaction(async client => {
     const org = await establishOrganizationContext(client);
     if (!org) throw new Error("RESET_UNAVAILABLE");
-    const mailHash = digest("mail:" + (email ?? "invalid"));
-    const ipHash = digest("ip:" + ip);
+    const mailHash = rateLimitDigest("mail:" + (email ?? "invalid"));
+    const ipHash = rateLimitDigest("ip:" + ip);
     // Use the same lock order for all requests, including unknown accounts.
     for (const hash of [mailHash, ipHash]) {
       await client.query("SELECT pg_advisory_xact_lock($1::bigint)", [hash.readBigInt64BE().toString()]);

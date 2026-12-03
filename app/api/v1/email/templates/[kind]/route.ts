@@ -1,3 +1,4 @@
+import { passwordTemplateKind } from "./path-kind.ts";
 import { requireApiRequestAccessContext } from '@/app/api/v1/request-access'
 import {
   EmailTemplateRequestError,
@@ -15,9 +16,10 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 type Context = { params: Promise<{kind:string}> };
-function templateKind(kind:string) {
-  if (kind==="password_reset" || kind==="password_changed") return kind;
-  throw createApiError("NOT_FOUND");
+function templateKind(slug:string) {
+  const kind = passwordTemplateKind(slug);
+  if (!kind) throw createApiError("NOT_FOUND");
+  return kind;
 }
 export async function GET(request: Request, ctx: Context): Promise<Response> {
   return handleApiRequest(request, async () => {

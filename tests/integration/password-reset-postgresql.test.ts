@@ -61,7 +61,7 @@ test('password reset expiry, rotation, replay, quotas and session invalidation o
     assert.equal((await seedNeonTestRelease1(target, 'apply')).status, 'pass')
 
 
-    Object.assign(process.env,{APP_ENV:'development',NODE_ENV:'development',APP_RUNTIME_MODE:'local-synthetic',AUTH_MODE:'internal-email',LOCAL_SYNTHETIC_DEPENDENCY_TIMEOUT_MS:'5000',LOCAL_SYNTHETIC_DATABASE_URL:target.connectionString});
+    Object.assign(process.env,{PASSWORD_RESET_HMAC_KEY:randomBytes(32).toString('hex'),APP_ENV:'development',NODE_ENV:'development',APP_RUNTIME_MODE:'local-synthetic',AUTH_MODE:'internal-email',LOCAL_SYNTHETIC_DEPENDENCY_TIMEOUT_MS:'5000',LOCAL_SYNTHETIC_DATABASE_URL:target.connectionString});
     const who=NEON_TEST_PRINCIPALS.find(p=>p.role==='admin')!;
     const admin=new Client({host:'127.0.0.1',port,user:'postgres',database:'tianxing',password:bootstrapPassword});
     await admin.connect()
