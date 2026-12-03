@@ -1,11 +1,11 @@
-import {getApplicationTenantRunner} from '../../modules/shared/server.ts';
+import {createTenantTransactionRunner, type DatabasePool} from '../../modules/shared/server.ts';
 import {PostgresqlUserDirectoryRepository} from '../../modules/identity/infrastructure/postgresql-user-directory-repository.ts';
 import {assertInviteOperations} from './trial-invite-operation-assertions.ts';
 import type {Browser} from 'playwright-core';
 import {assertTrialInviteBrowser} from './trial-employee-invite-browser-assertions.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { Client } from 'pg';
+import { Client, Pool } from 'pg';
 import type { OneRoleBaselineTarget } from '../../scripts/db/run-one-role-baseline.ts';
 import { createOneRoleBaselineClientConfig } from '../../scripts/db/run-one-role-baseline.ts';
 import { NEON_TEST_ORGANIZATION, NEON_TEST_PRINCIPALS } from '../../scripts/db/neon-test-synthetic-fixture.ts';
@@ -17,6 +17,7 @@ export async function assertTrialEmployeeInvites(input: {
   baseUrl: string; founderCookie: string; founderPassword: string; adminCookie:string; browser:Browser;
 }): Promise<void> {
   const client = new Client(createOneRoleBaselineClientConfig(input.target));
+  const directoryPool = new Pool(createOneRoleBaselineClientConfig(input.target));
   const founder = NEON_TEST_PRINCIPALS.find(person => person.role === 'founder')!;
   const org = NEON_TEST_ORGANIZATION.id;
   const actor: InternalEmailInviteActor = { userId: founder.userId, organizationId: org, roles: ['founder'],
@@ -121,7 +122,9 @@ export async function assertTrialEmployeeInvites(input: {
     const pendingCredential = credential();
     await client.query(`UPDATE access_trial_members SET status='disabled',record_version=record_version+1,updated_by_user_id=$2 WHERE user_id=$1`,[pending.targetUserId,founder.userId]);
     await assert.rejects(input.service.activateInvite({activationCredential:pendingCredential,password:'Synthetic9!TrialInvite',displayName:'No access'}),errorCode('INVITE_NOT_REDEEMABLE'));
-    const directoryRepository=new PostgresqlUserDirectoryRepository(getApplicationTenantRunner());
+    const directoryRepository=new PostgresqlUserDirectoryRepository(createTenantTransactionRunner(
+      directoryPool as unknown as DatabasePool, { expectedLoginUser: input.target.user },
+    ));
     await assert.rejects(directoryRepository.listUsers({organizationId:org,actorUserId:people.get('l1')!}),
       (error:unknown)=>(error as {code?:string}).code==='FORBIDDEN');
     // Stale/fabricated request-time Founder facts cannot bypass the current role during a resend.
@@ -158,5 +161,7 @@ export async function assertTrialEmployeeInvites(input: {
     await assert.rejects(client.query("UPDATE identity_invites SET trial_categories='{}',record_version=record_version+1 WHERE id=$1",[receipt.data.invite_id]),(e:unknown)=>(e as {code?:string}).code==='23514');
     await assertInviteOperations({service:input.service,actor,client,transport:input.transport,baseUrl:input.baseUrl,cookie:founderCookie});
     process.stdout.write(JSON.stringify({trial_employee_invites:'pass',grades:4,pending_login:'denied',resend:'old_link_invalid',activation:'actual_grade',l3_landing:'tasks',stale_founder:'denied',audit:'atomic_history'})+'\n');
-  } finally { await client.end(); }
+  } finally {
+    await Promise.all([directoryPool.end(), client.end()]);
+  }
 }

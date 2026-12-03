@@ -16,8 +16,8 @@
       "expectedState": "needs_human",
       "actualState": "needs_human",
       "evidence": {
-        "deferred": 50,
-        "executed": 58,
+        "deferred": 49,
+        "executed": 59,
         "represented": 108,
         "supplemental_checks": 3,
         "total": 108,
@@ -32,8 +32,8 @@
   "artifacts": [
     {
       "path": "coverage/matrix.json",
-      "sha256": "d7a7138a801663eff72b5334cb50912c13b92e22bb3096c1444a9ae58000aec6",
-      "bytes": 33449
+      "sha256": "5b54bcc9e22d67a0651d0f2eea593a4e11c187422c4c430e1a07ee7ed48298c4",
+      "bytes": 33406
     }
   ],
   "approvals": [],
@@ -51,11 +51,11 @@
       "AC-24"
     ],
     "matrixArtifactPath": "coverage/matrix.json",
-    "matrixArtifactSha256": "d7a7138a801663eff72b5334cb50912c13b92e22bb3096c1444a9ae58000aec6",
+    "matrixArtifactSha256": "5b54bcc9e22d67a0651d0f2eea593a4e11c187422c4c430e1a07ee7ed48298c4",
     "total": 108,
     "represented": 108,
-    "executed": 58,
-    "deferred": 50,
+    "executed": 59,
+    "deferred": 49,
     "unrepresented": 0,
     "coverageStatus": "represented_with_deferred"
   },
@@ -64,5 +64,5 @@
     "rawPiiDetected": false,
     "secretDetected": false
   },
-  "manifestSha256": "98ccbdf99edaeb6c768ffe220cdedccdfa9c3bb1993322c447f1d93c1f345cad"
+  "manifestSha256": "8603a78095230d63c11812f9e1c34284373cae4d0002737a437dc128b571a644"
 }

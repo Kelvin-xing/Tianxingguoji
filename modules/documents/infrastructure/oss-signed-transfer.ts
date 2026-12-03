@@ -34,10 +34,37 @@ export async function signOssTransfer(client: OssBucketClient, bucket: string, k
 }
 
 let cached: OssBucketClient | undefined;
-let currentPolicy: Promise<void> | undefined;
+let startupPolicy: Promise<void> | undefined;
+
+export function monitorBucketPolicy(client: OssBucketClient, bucket: string) {
+  let current: Promise<void>;
+  let markReady!: () => void;
+  const ready = new Promise<void>((resolve) => { markReady = resolve; });
+
+  function schedule(delay: number) {
+    setTimeout(check, delay).unref();
+  }
+
+  function check() {
+    current = verifyBucket(client, bucket);
+    void current.then(() => {
+      markReady();
+      schedule(3_600_000);
+    }, () => schedule(60_000));
+  }
+
+  check();
+  const guardedClient: OssBucketClient = Object.create(client);
+  guardedClient.signatureUrlV4 = async (...args) => {
+    await current;
+    return client.signatureUrlV4(...args);
+  };
+  return { ready, guardedClient };
+}
+
 export async function initializeOssBucketPolicy() {
   createOssTransferClient();
-  await currentPolicy;
+  await startupPolicy;
 }
 
 export function createOssTransferClient(environment = process.env): OssBucketClient {
@@ -51,19 +78,8 @@ export function createOssTransferClient(environment = process.env): OssBucketCli
     region: "oss-cn-hongkong", bucket: config.bucket, secure: true, authorizationV4: true,
     accessKeyId: environment.OSS_ACCESS_KEY_ID, accessKeySecret: environment.OSS_ACCESS_KEY_SECRET,
   });
-  currentPolicy = verifyBucket(client, config.bucket);
-  // Fail closed until the first successful check, and after a failed refresh.
-  void currentPolicy.catch(() => {});
-  const timer = setInterval(() => {
-    currentPolicy = verifyBucket(client, config.bucket);
-    void currentPolicy.catch(() => {});
-  }, 3600000);
-  timer.unref();
-  cached = Object.assign(Object.create(client) as OssBucketClient, {
-    async signatureUrlV4(...args: Parameters<OssBucketClient["signatureUrlV4"]>) {
-      await currentPolicy;
-      return client.signatureUrlV4(...args);
-    },
-  });
+  const monitor = monitorBucketPolicy(client, config.bucket);
+  startupPolicy = monitor.ready;
+  cached = monitor.guardedClient;
   return cached;
 }

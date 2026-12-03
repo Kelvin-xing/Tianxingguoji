@@ -94,6 +94,7 @@ test("publishes one closed, versioned synthetic scenario file set", async () => 
   });
   assert.deepEqual((await readdir(FIXTURE_ROOT)).sort(), [
     ...index.scenarioFiles,
+    "p3-16-failure-manifest.json",
     "scenario-manifest.v1.json",
   ].sort());
 });
@@ -229,26 +230,23 @@ test("maps the approved Task matrix and leaves non-command states without invent
   assertTypedVectors([...fixture.approvedTransitions, ...fixture.illegalTransitions]);
   assert.deepEqual(fixture.stateCoverage, [
     "accepted",
-    "approved",
     "assigned",
+    "awaiting_reassignment",
     "cancelled",
     "completed",
     "created",
     "overdue",
-    "reassigned",
-    "rejected",
   ]);
   assert.deepEqual(
     fixture.approvedTransitions.map(({ input }) => `${input.from}->${input.to}`),
     [
       "assigned->accepted",
-      "assigned->rejected",
+      "assigned->awaiting_reassignment",
       "accepted->completed",
-      "assigned->reassigned",
-      "accepted->reassigned",
+      "awaiting_reassignment->assigned",
+      "accepted->awaiting_reassignment",
       "assigned->cancelled",
       "accepted->cancelled",
-      "completed->approved",
     ],
   );
   assert.ok(fixture.approvedTransitions.every(({ expected }) => expected.decision === "allowed"));
@@ -256,9 +254,10 @@ test("maps the approved Task matrix and leaves non-command states without invent
   assert.deepEqual(
     fixture.illegalTransitions.map(({ id, expected }) => [id, expected.code]),
     [
-      ["task.self_approval", "TASK_APPROVAL_SEPARATION_REQUIRED"],
+      ["task.08", "TASK_TRANSITION_NOT_ALLOWED"],
+      ["task.self_approval", "TASK_TRANSITION_NOT_ALLOWED"],
       ["task.missing_reason", "TASK_REASON_REQUIRED"],
-      ["task.contractor_owner_action", "TASK_CONTRACTOR_ACTOR_NOT_ALLOWED"],
+      ["task.contractor_owner_action", "TASK_ACTOR_NOT_ALLOWED"],
       ["task.unapproved_transition", "TASK_TRANSITION_NOT_ALLOWED"],
     ],
   );
@@ -408,7 +407,7 @@ test("pins deterministic synthetic-only checksums while release eligibility and 
     ["edge-failures.v1.json", "421b38b054089b590cc7fd6e81ddedc5502fcf01b30d16156660d9ce2f60eb5d", 11803],
     ["roles.v1.json", "d4987a7fb9c1ba1061776d5e0e7a2ae3c5f091c09b232312310d2ef2ffd2b5d0", 5165],
     ["scenario-manifest.v1.json", "af502b81d27c6fcadc1eef3d01d095b8fb8f59620bb25ec9544a31e98dd190e3", 274],
-    ["task-transitions.v1.json", "5ea7c5e8ac1bfafcec8f02e80633ae944db6798ca12235463b137f97f5748952", 4638],
+    ["task-transitions.v1.json", "84fc2ba5dccbb2393d0efbb61509bcc9d93f084a5fd4920170ce83ecba34f25f", 4693],
   ] as const;
 
   assert.equal(evidence.evidenceVersion, "p3-01-v1");

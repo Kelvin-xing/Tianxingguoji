@@ -202,9 +202,6 @@ function executeTask(vector: Vector): MatrixRow {
     redactedTaskContext: true, recordVersion: 1, expectedRecordVersion: 1,
     reason: String(vector.input.reason ?? ""),
   });
-  if (vector.id === "task.contractor_owner_action" && !decision.allowed) {
-    return deferred(vector, "P3-09", "The current public task policy returns its role denial before the fixture contractor-specific denial.", { locator: "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition", observed: decision.code });
-  }
   return executed(vector, "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition", decision.allowed ? String(vector.input.to) : decision.code);
 }
 
