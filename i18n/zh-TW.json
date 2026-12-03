@@ -1989,7 +1989,10 @@
       "end": "結束",
       "start": "開始",
       "register": "登記",
-      "handoff": "移交"
+      "handoff": "移交",
+      "edit": "修改",
+      "pin": "置頂",
+      "unpin": "取消置頂"
     },
     "resourceType": {
       "student": "學生",
@@ -2010,7 +2013,8 @@
       "portal_session": "家長門戶登入",
       "portal_access": "家長門戶權限",
       "notification": "通知",
-      "assessment": "背景評估"
+      "assessment": "背景評估",
+      "school_note": "學校備註"
     }
   },
   "loginUi": {

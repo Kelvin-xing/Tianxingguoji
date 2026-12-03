@@ -1989,7 +1989,10 @@
       "end": "End",
       "start": "Start",
       "register": "Register",
-      "handoff": "Hand off"
+      "handoff": "Hand off",
+      "edit": "Edit",
+      "pin": "Pin",
+      "unpin": "Unpin"
     },
     "resourceType": {
       "student": "Student",
@@ -2010,7 +2013,8 @@
       "portal_session": "Parent portal sign-in",
       "portal_access": "Parent portal access",
       "notification": "Notification",
-      "assessment": "Assessment"
+      "assessment": "Assessment",
+      "school_note": "School note"
     }
   },
   "loginUi": {
