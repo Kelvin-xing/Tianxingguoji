@@ -63,7 +63,9 @@ export async function assertTrialInviteBrowser(input:{browser:Browser;baseUrl:st
       else await route.fulfill({response:result});
     });
     await row.getByRole('button',{name:'重發邀請',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'確認',exact:true}).click();
     await row.getByRole('button',{name:'確認重發結果',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'確認',exact:true}).click();
     await page.getByText('邀請郵件已重新發送；先前的確認連結已失效。',{exact:true}).waitFor();
     assert.equal(resendKeys.length,2);assert.equal(resendKeys[0],resendKeys[1]);
     assert.equal(Number((await input.client.query('SELECT record_version FROM identity_invites WHERE id=$1',[invite.id])).rows[0].record_version),Number(invite.record_version)+1);
