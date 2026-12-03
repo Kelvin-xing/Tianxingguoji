@@ -45,3 +45,6 @@ export async function requireDocumentActor() {
 
 export * from "./application/task-link-service.ts";
 export * from "./infrastructure/postgresql-task-link-repository.ts";
+export { acceptOssTransfer } from "./infrastructure/oss-transfer-runtime.ts";
+export { getOssWorkerRuntime } from "./infrastructure/oss-worker-runtime.ts";
+export { initializeOssBucketPolicy } from "./infrastructure/oss-signed-transfer.ts";

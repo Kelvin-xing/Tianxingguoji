@@ -8,7 +8,7 @@ import {
 
 const HK_REGION = "ap-east-1" as const;
 const FAKE_MODE = "deterministic-fake" as const;
-const S3_MODE = "production-s3" as const;
+const OSS_MODE = "production-oss" as const;
 const BUCKET = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -24,8 +24,8 @@ export type DocumentTransportConfig =
       workerContextId: string;
     }>
   | Readonly<{
-      mode: typeof S3_MODE;
-      region: typeof HK_REGION;
+      mode: typeof OSS_MODE;
+      region: "cn-hongkong";
       bucket: string;
     }>;
 
@@ -54,15 +54,18 @@ export function loadDocumentTransportConfig(
 
   const mode = required(environment, "DOCUMENT_TRANSPORT_MODE");
   if (runtime.appRuntimeMode === "production-aws") {
-    if (mode !== S3_MODE) invalid("DOCUMENT_TRANSPORT_MODE");
+    if (mode !== OSS_MODE) invalid("DOCUMENT_TRANSPORT_MODE");
     rejectPresent(environment, "DOCUMENT_FAKE_ORIGIN");
     rejectPresent(environment, "DOCUMENT_FAKE_SIGNING_SECRET");
     rejectPresent(environment, "DOCUMENT_FAKE_ORGANIZATION_ID");
     rejectPresent(environment, "DOCUMENT_FAKE_WORKER_CONTEXT_ID");
+    if (required(environment, "OSS_REGION") !== "cn-hongkong") invalid("OSS_REGION");
+    required(environment, "OSS_ACCESS_KEY_ID");
+    required(environment, "OSS_ACCESS_KEY_SECRET");
     return Object.freeze({
-      mode: S3_MODE,
-      region: region(environment, "DOCUMENT_S3_REGION"),
-      bucket: bucket(environment, "DOCUMENT_S3_BUCKET"),
+      mode: OSS_MODE,
+      region: "cn-hongkong",
+      bucket: bucket(environment, "OSS_BUCKET"),
     });
   }
 

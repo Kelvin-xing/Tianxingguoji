@@ -13,7 +13,7 @@ test("document scan runtime is explicitly fake-backed outside production", async
   assert.match(runtime, /deterministic-fake/);
   assert.match(runtime, /DeterministicFakeDocumentScanner/);
   assert.match(runtime, /DeterministicFakeDocumentScanQueue/);
-  assert.match(config, /production-s3/);
+  assert.match(config, /production-oss/);
   assert.match(config, /DOCUMENT_TRANSPORT_MODE/);
   assert.match(config, /DOCUMENT_FAKE_SIGNING_SECRET/);
   assert.doesNotMatch(runtime, /LOCAL_SYNTHETIC_LOCALSTACK|LOCAL_SYNTHETIC_CLAMAV/);

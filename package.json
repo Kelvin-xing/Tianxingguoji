@@ -102,10 +102,12 @@
     "local:down": "docker compose --env-file .env.local -f compose.local.yml down"
   },
   "dependencies": {
+    "@alicloud/sas20181203": "^12.0.1",
     "@aws-sdk/client-s3": "^3.1116.0",
     "@aws-sdk/client-sqs": "^3.1116.0",
     "@aws-sdk/s3-request-presigner": "^3.1116.0",
     "@neondatabase/serverless": "^1.0.2",
+    "ali-oss": "^6.23.0",
     "i18next": "^26.3.1",
     "next": "16.2.7",
     "pg": "8.20.0",

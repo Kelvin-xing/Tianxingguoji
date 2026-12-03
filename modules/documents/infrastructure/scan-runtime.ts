@@ -11,9 +11,10 @@ import type { DocumentObjectCleaner, DocumentObjectReader } from "./object-trans
 import { PostgresqlDocumentScanRepository } from "./postgresql-scan-repository.ts";
 
 export interface DocumentScanner {
-  readonly scannerVersion?: "clamav-release1" | "deterministic-fake-release1";
+  readonly scannerVersion?: "clamav-release1" | "deterministic-fake-release1" | "aliyun-security-center";
   scan(input: {
     readonly requestId: string;
+    readonly bucket?: string;
     readonly objectKey: string;
     readonly objectVersionId: string;
   }): Promise<{
@@ -26,6 +27,7 @@ export interface DocumentScanner {
 }
 
 export interface DocumentScanRuntime {
+  readonly claimNextScan?: () => ReturnType<PostgresqlDocumentScanRepository["claimNextScan"]>;
   readonly receiptService: DocumentObjectReceiptService;
   readonly service: DocumentScanService;
   readonly scanner: DocumentScanner;
@@ -131,13 +133,15 @@ export function getDocumentScanRuntime(): DocumentScanRuntime {
       organizationId: config.organizationId,
       workerContextId: config.workerContextId,
     });
+    const service = new DocumentScanService({ repository });
     const base = Object.freeze({
+      claimNextScan: () => repository.claimNextScan(event => service.prepareClaim(event)),
       objectStore,
       receiptService: new DocumentObjectReceiptService({
         repository,
         organizationId: config.organizationId,
       }),
-      service: new DocumentScanService({ repository }),
+      service,
       scanner: new DeterministicFakeDocumentScanner({ reader: objectStore, bucket: config.bucket }),
     });
     const runtime = Object.freeze({ ...base, queue: new DeterministicFakeDocumentScanQueue(base) });

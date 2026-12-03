@@ -57,6 +57,7 @@ interface CleanupEffectRow extends Record<string, unknown> {
 export interface PostgresqlDocumentScanRepositoryOptions {
   readonly organizationId: string;
   readonly workerContextId: string;
+  readonly oss?: boolean;
   readonly hooks?: Readonly<{
     readonly failBeforeCommit?: (operation: string) => void;
   }>;
@@ -66,6 +67,7 @@ export class PostgresqlDocumentScanRepository
 implements DocumentObjectReceiptRepository, DocumentScanRepository {
   private readonly runner: TenantTransactionRunner;
   private readonly organizationId: string;
+  private readonly oss: boolean;
   private readonly workerContextId: string;
   private readonly hooks: NonNullable<PostgresqlDocumentScanRepositoryOptions["hooks"]>;
 
@@ -77,6 +79,7 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
     this.runner = runner;
     this.organizationId = options.organizationId;
     this.workerContextId = options.workerContextId;
+    this.oss = options.oss ?? false;
     this.hooks = options.hooks ?? {};
   }
 
@@ -237,78 +240,114 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
   }
 
   claimScanWork(input: Parameters<DocumentScanRepository["claimScanWork"]>[0]) {
-    return this.runScan(async (transaction) => {
-      if (!await lockParentDocument(transaction, input.event, this.organizationId)) scanTransition();
-      const row = await selectScanWork(transaction, input.event, this.organizationId);
-      if (!row) scanTransition();
-      if (row.scan_policy_version !== DOCUMENT_SCAN_POLICY_VERSION ||
-          row.object_version_id !== input.event.versionId) {
-        scanTransition();
-      }
+    return this.runScan(transaction => this.claimInTransaction(transaction, input));
+  }
 
-      const attemptCount = integer(row.attempt_count);
-      if (row.scan_state === "running" || row.scan_state === "clean" ||
-          row.scan_state === "rejected" || attemptCount >= input.event.deliveryAttempt) {
-        return Object.freeze({
-          status: "duplicate" as const,
-          workId: row.scan_id,
-          terminalState: scanTerminalState(row.scan_state),
-          attemptCount,
-        });
-      }
-
-      const first = row.version_state === "quarantined" && row.scan_state === "queued" &&
-        attemptCount === 0;
-      const retry = row.version_state === "scan_failed" && row.scan_state === "failed" &&
-        input.event.deliveryAttempt > attemptCount && attemptCount < 3 &&
-        !await newerGenerationExists(transaction, row, this.organizationId);
-      if (!first && !retry) {
-        return Object.freeze({
-          status: "duplicate" as const,
-          workId: row.scan_id,
-          terminalState: scanTerminalState(row.scan_state),
-          attemptCount,
-        });
-      }
-
-      const nextAttempt = attemptCount + 1;
-
-      const scanUpdated = await transaction.query({
-        text: `UPDATE documents_scan_results
-          SET state='running',engine=NULL,signature=NULL,attempt_count=$4,
-              started_at=transaction_timestamp(),completed_at=NULL,
-              record_version=record_version+1,updated_at=transaction_timestamp()
-         WHERE id=$1 AND organization_id=$2 AND document_version_id=$3
-           AND scan_policy_version=$5`,
-        values: [
-          row.scan_id,
-          this.organizationId,
-          row.version_id,
-          nextAttempt,
-          DOCUMENT_SCAN_POLICY_VERSION,
-        ],
+  claimNextScan(build: (event: DocumentScanEvent) => Parameters<DocumentScanRepository["claimScanWork"]>[0]) {
+    return this.runScan(async transaction => {
+      // Other scan operations lock the parent document first. Skip a busy parent
+      // rather than holding a scan-row lock while waiting for that parent.
+      const result = await transaction.query<{
+        id: string; object_bucket: string; object_key: string; object_version_id: string; attempt_count: number;
+      }>({
+        text: `SELECT s.id,s.object_bucket,s.object_key,s.object_version_id,s.attempt_count
+          FROM documents_scan_results s
+          JOIN documents_document_versions v ON v.id=s.document_version_id AND v.organization_id=s.organization_id
+          JOIN documents_documents d ON d.id=v.document_id AND d.organization_id=v.organization_id
+          WHERE s.organization_id=$1 AND s.scan_policy_version=$2
+            AND ((s.state='queued' AND v.state='quarantined' AND s.attempt_count=0)
+              OR (s.state='failed' AND v.state='scan_failed' AND s.attempt_count BETWEEN 1 AND 2
+                AND s.completed_at <= clock_timestamp() - CASE s.attempt_count WHEN 1 THEN interval '1 minute' ELSE interval '5 minutes' END))
+            AND NOT EXISTS (SELECT 1 FROM documents_document_versions newer
+              WHERE newer.organization_id=v.organization_id AND newer.document_id=v.document_id
+                AND newer.upload_generation>v.upload_generation)
+          ORDER BY s.updated_at,s.id LIMIT 1 FOR UPDATE OF d SKIP LOCKED`,
+        values: [this.organizationId, DOCUMENT_SCAN_POLICY_VERSION],
       });
-      if (scanUpdated.rowCount !== 1) scanTransition();
-      const versionUpdated = await transaction.query({
-        text: `UPDATE documents_document_versions
-          SET state='scanning',record_version=record_version+1,updated_at=transaction_timestamp()
-         WHERE id=$1 AND organization_id=$2 AND state=$3`,
-        values: [row.version_id, this.organizationId, row.version_state],
-      });
-      if (versionUpdated.rowCount !== 1) scanTransition();
+      const row = result.rows[0];
+      if (!row) return null;
+      const event = {
+        eventId: row.id, requestId: `scan-${row.id}`, bucket: row.object_bucket, key: row.object_key,
+        versionId: row.object_version_id, scanPolicyVersion: DOCUMENT_SCAN_POLICY_VERSION,
+        deliveryAttempt: integer(row.attempt_count) + 1,
+      };
+      const claim = await this.claimInTransaction(transaction, build(event));
+      return { event, claim };
+    });
+  }
 
-      await appendEffects(
-        transaction,
-        input.createEffects({
-          organizationId: this.organizationId,
-          documentVersionId: row.version_id,
-        }),
-      );
-      this.hooks.failBeforeCommit?.("claim");
+  private async claimInTransaction(transaction: TenantTransaction,
+    input: Parameters<DocumentScanRepository["claimScanWork"]>[0]) {
+    if (!await lockParentDocument(transaction, input.event, this.organizationId)) scanTransition();
+    const row = await selectScanWork(transaction, input.event, this.organizationId);
+    if (!row) scanTransition();
+    if (row.scan_policy_version !== DOCUMENT_SCAN_POLICY_VERSION ||
+        row.object_version_id !== input.event.versionId) {
+      scanTransition();
+    }
+
+    const attemptCount = integer(row.attempt_count);
+    if (row.scan_state === "running" || row.scan_state === "clean" ||
+        row.scan_state === "rejected" || attemptCount >= input.event.deliveryAttempt) {
       return Object.freeze({
-        status: "claimed" as const,
-        work: scanWork(row, nextAttempt, this.organizationId),
+        status: "duplicate" as const,
+        workId: row.scan_id,
+        terminalState: scanTerminalState(row.scan_state),
+        attemptCount,
       });
+    }
+
+    const first = row.version_state === "quarantined" && row.scan_state === "queued" &&
+      attemptCount === 0;
+    const retry = row.version_state === "scan_failed" && row.scan_state === "failed" &&
+      input.event.deliveryAttempt > attemptCount && attemptCount < 3 &&
+      !await newerGenerationExists(transaction, row, this.organizationId);
+    if (!first && !retry) {
+      return Object.freeze({
+        status: "duplicate" as const,
+        workId: row.scan_id,
+        terminalState: scanTerminalState(row.scan_state),
+        attemptCount,
+      });
+    }
+
+    const nextAttempt = attemptCount + 1;
+
+    const scanUpdated = await transaction.query({
+      text: `UPDATE documents_scan_results
+        SET state='running',engine=NULL,signature=NULL,attempt_count=$4,
+            started_at=transaction_timestamp(),completed_at=NULL,
+            record_version=record_version+1,updated_at=transaction_timestamp()
+       WHERE id=$1 AND organization_id=$2 AND document_version_id=$3
+         AND scan_policy_version=$5`,
+      values: [
+        row.scan_id,
+        this.organizationId,
+        row.version_id,
+        nextAttempt,
+        DOCUMENT_SCAN_POLICY_VERSION,
+      ],
+    });
+    if (scanUpdated.rowCount !== 1) scanTransition();
+    const versionUpdated = await transaction.query({
+      text: `UPDATE documents_document_versions
+        SET state='scanning',record_version=record_version+1,updated_at=transaction_timestamp()
+       WHERE id=$1 AND organization_id=$2 AND state=$3`,
+      values: [row.version_id, this.organizationId, row.version_state],
+    });
+    if (versionUpdated.rowCount !== 1) scanTransition();
+
+    await appendEffects(
+      transaction,
+      input.createEffects({
+        organizationId: this.organizationId,
+        documentVersionId: row.version_id,
+      }),
+    );
+    this.hooks.failBeforeCommit?.("claim");
+    return Object.freeze({
+      status: "claimed" as const,
+      work: scanWork(row, nextAttempt, this.organizationId),
     });
   }
 
@@ -433,10 +472,10 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
          WHERE version.organization_id=$1
            AND scan.scan_policy_version=$2
            AND (
-             (version.state='quarantined' AND scan.state='queued'
+             ($6::boolean AND version.state='quarantined' AND scan.state='queued'
                AND scan.updated_at < to_timestamp($3 / 1000.0) - ($4::bigint * interval '1 millisecond'))
              OR (version.state='scanning' AND scan.state='running'
-               AND scan.updated_at < to_timestamp($3 / 1000.0) - ($4::bigint * interval '1 millisecond'))
+               AND scan.started_at < to_timestamp($3 / 1000.0) - ($4::bigint * interval '1 millisecond'))
            )
          ORDER BY scan.updated_at,scan.id
          LIMIT $5`,
@@ -446,6 +485,7 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
           input.nowMs,
           input.staleAfterMs,
           input.limit,
+          !this.oss,
         ],
       });
       return Object.freeze(rowsToCandidates(result.rows, this.organizationId));
@@ -495,11 +535,11 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
         const attempt = integer(row.attempt_count);
         const failedScan = await transaction.query({
           text: `UPDATE documents_scan_results
-            SET state='failed',engine='clamav-release1',signature=NULL,
+            SET state='failed',engine=$3,signature=NULL,
                 completed_at=transaction_timestamp(),record_version=record_version+1,
                 updated_at=transaction_timestamp()
            WHERE id=$1 AND organization_id=$2 AND state='running'`,
-          values: [row.scan_id, this.organizationId],
+          values: [row.scan_id, this.organizationId, this.oss ? "aliyun-security-center" : "clamav-release1"],
         });
         if (failedScan.rowCount !== 1) scanTransition();
         const failedVersion = await transaction.query({

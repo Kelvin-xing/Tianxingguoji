@@ -36,7 +36,7 @@ export interface EmailSenderResolver {
   }>): Promise<EmailSenderConfiguration>
 }
 
-export type EmailTemplateKind = 'internal_user_invitation'
+export type EmailTemplateKind = 'internal_user_invitation' | 'password_reset' | 'password_changed'
 
 export interface EmailTemplateContent {
   readonly kind: EmailTemplateKind

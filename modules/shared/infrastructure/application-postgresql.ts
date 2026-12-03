@@ -25,6 +25,16 @@ export function getApplicationTenantRunner() {
   if (runtime.appRuntimeMode === "local-synthetic") {
     return getLocalApplicationTenantRunner();
   }
+  if (runtime.appRuntimeMode === "production-aws" && runtime.authMode === "internal-email") {
+    const url=new URL(process.env.DATABASE_URL ?? "");
+    if (url.protocol !== "postgresql:" || url.username !== "tianxing_app" || !url.password ||
+        !["localhost","127.0.0.1","[::1]","postgres"].includes(url.hostname) || url.search || url.hash)
+      throw new ApplicationTenantRuntimeUnavailable();
+    globalForApplicationPostgresql.__txTestApplicationPool ??= new Pool({connectionString:url.href,max:8,
+      connectionTimeoutMillis:5000,statement_timeout:30000});
+    return createTenantTransactionRunner(globalForApplicationPostgresql.__txTestApplicationPool as unknown as DatabasePool,
+      {expectedLoginUser:"tianxing_app"});
+  }
   if (runtime.appRuntimeMode !== "test-database") {
     throw new ApplicationTenantRuntimeUnavailable();
   }

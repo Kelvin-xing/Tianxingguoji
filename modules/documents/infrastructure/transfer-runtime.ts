@@ -2,6 +2,8 @@ import "server-only";
 
 import { loadDocumentTransportConfig } from "../../../lib/runtime/document-transport-config.ts";
 import { getApplicationTenantRunner } from "../../shared/server.ts";
+import { OssTransferProxy } from "./oss-transfer-runtime.ts";
+import { createOssTransferClient } from "./oss-signed-transfer.ts";
 import type { IdentitySessionActor } from "../../identity/public.ts";
 import { DocumentTransferError } from "../application/transfer-service.ts";
 import { DocumentTransferService } from "../application/transfer-service.ts";
@@ -14,7 +16,7 @@ import { PostgresqlDocumentTransferRepository } from "./postgresql-transfer-repo
 export interface DocumentTransferRuntime {
   readonly service: DocumentTransferService;
   readonly resolveTaskCase:(actor:IdentitySessionActor,taskId:string,documentId:string)=>Promise<string>;
-  readonly objectStore: DeterministicFakeDocumentTransport;
+  readonly objectStore: DeterministicFakeDocumentTransport | OssTransferProxy;
 }
 
 export class DocumentTransferRuntimeUnavailable extends Error {
@@ -37,11 +39,13 @@ const globalForDocumentTransfer = globalThis as typeof globalThis & {
 export function getDocumentTransferRuntime(): DocumentTransferRuntime {
   try {
     const config = loadDocumentTransportConfig();
-    if (config.mode !== "deterministic-fake") throw new DocumentTransferRuntimeUnavailable();
+
     if (globalForDocumentTransfer.__txDocumentTransferRuntime) {
       return globalForDocumentTransfer.__txDocumentTransferRuntime;
     }
-    const objectStore = getDeterministicFakeDocumentTransport();
+    const production = config.mode === "production-oss";
+    const objectStore = production ? new OssTransferProxy(createOssTransferClient(),config.bucket,
+      process.env.APP_BASE_URL ?? "",process.env.SESSION_ENCRYPTION_KEY ?? "") : getDeterministicFakeDocumentTransport();
     const runtime = Object.freeze({
       objectStore,
       resolveTaskCase:async(actor:IdentitySessionActor,taskId:string,documentId:string)=>{
@@ -56,10 +60,10 @@ export function getDocumentTransferRuntime(): DocumentTransferRuntime {
         });
       },
       service: new DocumentTransferService({
-        repository: new PostgresqlDocumentTransferRepository(getApplicationTenantRunner()),
+        repository: new PostgresqlDocumentTransferRepository(getApplicationTenantRunner(),{},production?"cn-hongkong":"local-fake"),
         signer: objectStore,
         bucket: config.bucket,
-        allowedHttpOrigin: config.origin,
+        allowedHttpOrigin: production ? undefined : config.origin,
       }),
     });
     globalForDocumentTransfer.__txDocumentTransferRuntime = runtime;

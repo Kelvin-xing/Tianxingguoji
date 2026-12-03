@@ -12,7 +12,7 @@ import {
   type TenantTransactionRunner,
 } from '../../shared/server.ts'
 import {
-  DEFAULT_INTERNAL_INVITATION_TEMPLATE,
+  DEFAULT_INTERNAL_INVITATION_TEMPLATE, passwordTemplates,
   EmailTemplateError,
   type EmailTemplateMutationReceipt,
   type EmailTemplateRepository,
@@ -48,7 +48,7 @@ export class PostgresqlEmailTemplateRepository implements EmailTemplateRepositor
         async (transaction) => {
           if (!await hasCurrentEmailAccess(transaction, input.organizationId, input.actorUserId, purpose)) throw new EmailTemplateError('FORBIDDEN')
           const row = await readTemplateRow(transaction, input.organizationId, input.kind)
-          return row === null ? defaultStatus() : statusFromRow(row)
+          return row === null ? defaultStatus(input.kind) : statusFromRow(row)
         },
       )
     } catch (error) {
@@ -148,7 +148,11 @@ async function appendEffects(transaction: TenantTransaction, effects: MutationEf
   await appendAtomicMutationEffects(adapter, effects)
 }
 
-function defaultStatus(): EmailTemplateStatus {
+function defaultStatus(kind: EmailTemplateKind): EmailTemplateStatus {
+  if (kind !== 'internal_user_invitation') {
+    const template=passwordTemplates[kind];
+    return {kind,subject:template.subject_template,bodyText:template.body_text_template,customized:false,recordVersion:null,updatedAt:null};
+  }
   return Object.freeze({ ...DEFAULT_INTERNAL_INVITATION_TEMPLATE, customized: false, recordVersion: null, updatedAt: null })
 }
 

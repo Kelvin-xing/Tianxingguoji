@@ -27,3 +27,5 @@ export * from "./infrastructure/postgresql-user-directory-repository.ts";
 export * from "./infrastructure/user-directory-runtime.ts";
 export * from "./infrastructure/session-crypto.ts";
 export * from "./infrastructure/internal-email-runtime.ts";
+
+export { requestPasswordReset, completePasswordReset } from './infrastructure/password-reset.ts'
