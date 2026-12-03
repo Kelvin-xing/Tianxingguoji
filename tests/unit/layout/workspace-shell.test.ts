@@ -66,14 +66,14 @@ test("Data Reviewer remains outside Release 1 entrypoints", () => {
 
 test("ERP shell keeps Portal independent and excludes Release 1 billing/crawler entrypoints", async () => {
   const appFrame = await readFile(new URL("../../../components/layout/AppFrame.tsx", import.meta.url), "utf8");
-  const sidebar = await readFile(new URL("../../../components/layout/Sidebar.tsx", import.meta.url), "utf8");
+  const navigation = await readFile(new URL("../../../components/layout/TopBar.tsx", import.meta.url), "utf8");
   assert.match(appFrame, /isExternalPortal/);
   assert.match(appFrame, /EXCLUDED_INTERNAL_PREFIXES/);
   assert.match(appFrame, /requiredCapability/);
-  assert.match(sidebar, /visibleWorkspaceNavigation/);
-  assert.doesNotMatch(sidebar, /RELEASE_ONE_NAVIGATION_PLACEHOLDERS/);
-  assert.doesNotMatch(sidebar, /href=.*platform\/billing/);
-  assert.doesNotMatch(sidebar, /href=.*admin\/crawler/);
+  assert.match(navigation, /visibleWorkspaceNavigation/);
+  assert.doesNotMatch(navigation, /RELEASE_ONE_NAVIGATION_PLACEHOLDERS/);
+  assert.doesNotMatch(navigation, /href=.*platform\/billing/);
+  assert.doesNotMatch(navigation, /href=.*admin\/crawler/);
 });
 
 test("Today consumes the typed v1 client rather than preview case data", async () => {
@@ -85,12 +85,9 @@ test("Today consumes the typed v1 client rather than preview case data", async (
   assert.doesNotMatch(today, /previewCaseWorkspaceAdapter/);
 });
 
-test("sidebar shows the nickname and today metrics filter before panel navigation", async () => {
-  const sidebar = await readFile(new URL("../../../components/layout/Sidebar.tsx", import.meta.url), "utf8");
+test("Today shows the metrics filter before panel navigation", async () => {
   const today = withZhCopy(await readFile(new URL("../../../app/(erp)/today/page.tsx", import.meta.url), "utf8"));
 
-  assert.match(sidebar, /effectiveAuth\.nickname\?\.trim\(\) \|\| '未设置昵称'/);
-  assert.doesNotMatch(sidebar, /roleLabel\(effectiveAuth\.role\)/);
   assert.match(today, /<Chips\s+label="工作摘要"/);
   assert.match(today, /onChange=\{v => onFocus\(v as TodayFocus\)\}/);
   assert.match(today, /focus === 'tasks'/);

@@ -9,7 +9,7 @@ test('ReferralSource routes and entry are capability-only', async () => {
   const [directory, detail, students, listPage, detailPage] = await Promise.all([
     source('components/crm/ReferralSourcesDirectory.tsx'),
     source('components/crm/ReferralSourceDetail.tsx'),
-    source('components/crm/StudentsDirectory.tsx'),
+    source('app/(erp)/students/page.tsx'),
     source('app/(erp)/referral-sources/page.tsx'),
     source('app/(erp)/referral-sources/[sourceId]/page.tsx'),
   ])

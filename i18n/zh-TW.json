@@ -126,7 +126,8 @@
     "search_placeholder": "搜尋學生、案件或學校",
     "search_label": "全域搜尋",
     "notifications_unavailable": "通知服務暫時無法使用",
-    "notifications": "通知"
+    "notifications": "通知",
+    "logout": "登出"
   },
   "admin": {
     "crawler": "學校資料治理"
@@ -502,7 +503,8 @@
       "retryDetail": "請保留搜尋條件後重試。",
       "status": "狀態",
       "updatedAt": "更新時間",
-      "view": "查看學生"
+      "view": "查看學生",
+      "deletionReview": "查看待刪除審查"
     },
     "create": "建立學生",
     "status": {

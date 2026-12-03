@@ -42,14 +42,12 @@ test("notification and account controls expose bounded real actions", async () =
 
 test("language toggle updates the translated shell and document language", async () => {
   const provider = await source("lib/i18n-provider.tsx");
-  const sidebar = await source("components/layout/Sidebar.tsx");
   const topBar = await source("components/layout/TopBar.tsx");
   const zh = JSON.parse(await source("i18n/zh-TW.json")) as Record<string, unknown>;
   const en = JSON.parse(await source("i18n/en.json")) as Record<string, unknown>;
 
   assert.match(provider, /document\.documentElement\.lang/);
   assert.match(provider, /catch \{[\s\S]*Language switching remains available/);
-  assert.match(sidebar, /t\(item\.labelKey\)/);
   assert.match(topBar, /t\('ui\.brand'\)/);
   assert.match(topBar, /t\(item\.labelKey\)/);
   assert.match(topBar, /useLangToggle\(\)/);
@@ -67,3 +65,10 @@ function requiredRecord(value: unknown): Record<string, unknown> {
   assert.equal(Array.isArray(value), false);
   return value as Record<string, unknown>;
 }
+
+test("every workspace page offers sign-out from the top bar", async () => {
+  const topBar = await source("components/layout/TopBar.tsx");
+  assert.match(topBar, /<a href="\/api\/v1\/auth\/logout" className="ui-button ui-weak">\{t\('layout\.logout'\)\}<\/a>/);
+  const zh = JSON.parse(await source("i18n/zh-TW.json")) as { layout: { logout: string } };
+  assert.equal(zh.layout.logout, "登出");
+});

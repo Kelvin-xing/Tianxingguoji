@@ -3,14 +3,15 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 test('FE-02 CRM intake uses frozen transport and never auto-associates duplicates', async () => {
-  const intake = await readFile(new URL('../../../components/crm/StudentIntake.tsx', import.meta.url), 'utf8')
+  const form = await readFile(new URL('../../../components/crm/StudentCreateForm.tsx', import.meta.url), 'utf8')
+  const zh = JSON.parse(await readFile(new URL('../../../i18n/zh-TW.json', import.meta.url), 'utf8')).studentUi.form
   const contract = await readFile(new URL('../../../components/crm/f2-contract.ts', import.meta.url), 'utf8')
   assert.match(contract, /\/api\/v1\/crm\/potential-duplicates/)
   assert.match(contract, /\/api\/v1\/students/)
-  assert.match(intake, /warning_token/)
-  assert.match(intake, /不會自動關聯/)
-  assert.match(intake, /確認建立獨立資料/)
-  assert.doesNotMatch(intake, /automaticMerge|mergeCandidates/i)
+  assert.match(form, /i18n\.t\("studentUi\.form\.possibleMatchesHint"\)/)
+  assert.match(zh.possibleMatchesHint, /系統不會依姓名或聯絡方式自動關聯/)
+  assert.match(form, /i18n\.t\("studentUi\.form\.createAnyway"\)/)
+  assert.doesNotMatch(form, /automaticMerge|mergeCandidates/i)
 })
 
 test('FE-02 case intake carries Advisor, referral source and signed_at, not a client manifest', async () => {

@@ -72,7 +72,7 @@ test("resolves files to the module owning their longest source root", () => {
   assert.equal(getModuleForPath("@/modules/audit/query.ts")?.id, "audit");
   assert.equal(getModuleForPath("app/api/v1/cases/route.ts")?.id, "adapters");
   assert.equal(getModuleForPath("workers/deliver-in-app.ts")?.id, "adapters");
-  assert.equal(getModuleForPath("components/layout/Sidebar.tsx")?.id, "adapters");
+  assert.equal(getModuleForPath("components/layout/TopBar.tsx")?.id, "adapters");
   assert.equal(getModuleForPath("modules/external-portal/infrastructure/runtime.ts")?.id, "external_portal");
   assert.equal(getModuleForPath("modules/platform-billing/infrastructure/runtime.ts")?.id, "platform_billing");
 });
