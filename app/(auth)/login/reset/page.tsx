@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Card, Notice, StatePage, TranslatedText } from "@/components/ui/standard";
 
+import { ForgetResetToken } from "./ForgetResetToken";
 import { PasswordResetForm } from "./PasswordResetForm";
 
 const errorMessages: Readonly<Record<string, string>> = {
@@ -28,7 +29,7 @@ export default async function PasswordResetPage({
         <h1><TranslatedText translationKey="loginUi.reset.title" /></h1>
         {errorMessage ? <Notice warning><TranslatedText translationKey={errorMessage} /></Notice> : null}
         {linkDead ? null : <p className="ui-muted"><TranslatedText translationKey="loginUi.reset.description" /></p>}
-        {linkDead ? null : <PasswordResetForm />}
+        {linkDead ? <ForgetResetToken /> : <PasswordResetForm />}
         <Link className="ui-link" href="/login/forgot"><TranslatedText translationKey="loginUi.reset.requestAgain" /></Link>
         <Link className="ui-link" href="/login"><TranslatedText translationKey="loginUi.reset.back" /></Link>
       </Card>

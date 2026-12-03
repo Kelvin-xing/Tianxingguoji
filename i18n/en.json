@@ -1831,8 +1831,8 @@
       "saved": "Email template saved.",
       "stale": "The template changed. Reload and check again.",
       "unknown": "The save is not confirmed yet. Retry the same template.",
-      "title": "User registration invitation",
-      "description": "Manage the subject and body text of the invitation email.",
+      "title": "Email templates",
+      "description": "Manage the subject and body of emails the system sends.",
       "loading": "Loading email template",
       "denied": "Cannot view email templates",
       "deniedDetail": "You do not have permission to manage email templates.",
@@ -1840,7 +1840,6 @@
       "loadFailed": "Email template could not be loaded",
       "content": "Template content",
       "default": "System default",
-      "autoHint": "The confirmation link, expiry and button are added automatically.",
       "subject": "Email subject",
       "body": "Body text",
       "subjectLimit": "Up to 160 characters.",
@@ -1853,7 +1852,32 @@
       "previewHint": "Recipients also see the fixed security information below.",
       "noSubject": "No subject yet",
       "subjectLabel": "Subject",
-      "noBody": "No body text yet"
+      "noBody": "No body text yet",
+      "choose": "Choose an email template",
+      "notReady": "This template is not available yet",
+      "notReadyDetail": "You can edit it here once the system starts sending this email.",
+      "kinds": {
+        "invitation": {
+          "label": "Invitation",
+          "purpose": "Sent when inviting a new colleague to create an account.",
+          "autoHint": "The confirmation link, expiry and button are added by the system.",
+          "fixedLine": "Please finish setting up your account before the invitation expires.",
+          "button": "Confirm and set up account"
+        },
+        "passwordReset": {
+          "label": "Password reset",
+          "purpose": "Sent when a colleague clicks \"Forgot password?\" on the sign-in page.",
+          "autoHint": "The reset link, 30-minute expiry and button are added by the system.",
+          "fixedLine": "The link is valid for 30 minutes and can be used once. If you did not ask for this, you can ignore this email.",
+          "button": "Set a new password"
+        },
+        "passwordChanged": {
+          "label": "Password changed",
+          "purpose": "Sent after a password reset succeeds, so the account owner is alerted.",
+          "autoHint": "The time of the change and a safety notice are added by the system.",
+          "fixedLine": "If you did not do this, contact the administrator immediately."
+        }
+      }
     }
   },
   "profileUi": {
@@ -2128,5 +2152,12 @@
       "denied": "This case portal is not available right now.",
       "unavailable": "The case portal is unavailable. Please try again later."
     }
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "detail": "This page cannot be shown right now. Please try again. If it keeps happening, give the reference below to the administrator.",
+    "retry": "Try again",
+    "home": "Back to home",
+    "reference": "Reference: {{digest}}"
   }
 }

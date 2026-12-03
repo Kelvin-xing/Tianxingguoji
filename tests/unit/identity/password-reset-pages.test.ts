@@ -41,3 +41,16 @@ test('reset pages have their own tab titles and copy in both languages', async (
     assert.ok(copy.forgotLink && copy.resetDone && copy.forgot.sent && copy.reset.error.invalid_link, lang)
   }
 })
+
+test('after a password or service error the form can be retried without reopening the email', async () => {
+  const form = await read('app/(auth)/login/reset/PasswordResetForm.tsx')
+  const page = await read('app/(auth)/login/reset/page.tsx')
+  const login = await read('app/(auth)/login/page.tsx')
+  // A fresh link token is kept for this tab; a later visit without a fragment falls back to it.
+  assert.match(form, /if \(fresh\) keepToken\(fresh\);\s*const token = fresh \?\? keptToken\(\);/)
+  assert.match(form, /window\.sessionStorage\.setItem\(TOKEN_KEY/)
+  assert.match(form, /Date\.now\(\) - value\.at > TOKEN_MAX_AGE_MS/)
+  // A dead link and a finished reset drop it.
+  assert.match(page, /\{linkDead \? <ForgetResetToken \/> : <PasswordResetForm \/>\}/)
+  assert.match(login, /\{query\.reset === '1' && <ForgetResetToken \/>\}/)
+})

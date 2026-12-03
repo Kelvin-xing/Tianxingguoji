@@ -409,7 +409,7 @@ async function assertEmailAdministrationBrowserFlow(baseUrl: string, adminCookie
     assert.equal(await page.getByLabel(/^Resend API 密鑰/).inputValue(), '')
 
     await page.goto('/admin/email/templates', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('heading', { name: '使用者註冊邀請', exact: true }).waitFor({ state: 'visible' })
+    await page.getByRole('heading', { name: '郵件範本', exact: true }).waitFor({ state: 'visible' })
     await page.getByRole('button', { name: '編輯資料', exact: true }).click()
     const subject = page.locator('input[maxlength="160"]')
     const body = page.locator('textarea[maxlength="4000"]')

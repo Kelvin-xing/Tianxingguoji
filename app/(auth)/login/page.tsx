@@ -4,6 +4,7 @@ import { loadAuthMode, type AuthMode } from '@/modules/identity/server'
 
 import { DatabaseTestLoginForm } from './DatabaseTestLoginForm'
 import { InternalEmailLoginForm } from './InternalEmailLoginForm'
+import { ForgetResetToken } from './reset/ForgetResetToken'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,6 +66,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <Card><div><h2><TranslatedText translationKey="loginUi.title" /></h2><p className="ui-muted"><TranslatedText translationKey={presentation.description} /></p></div>
           {visibleError && <div className="ui-notice warning" role="alert"><TranslatedText translationKey={visibleError} /></div>}
           {!visibleError && query.reset === '1' && <div className="ui-notice" role="status"><TranslatedText translationKey="loginUi.resetDone" /></div>}
+          {query.reset === '1' && <ForgetResetToken />}
           <LoginEntry authMode={authMode} />
           <p className="ui-muted"><TranslatedText translationKey={presentation.securityNotice} /></p>
         </Card>
