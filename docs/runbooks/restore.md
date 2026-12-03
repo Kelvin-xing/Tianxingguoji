@@ -1,6 +1,6 @@
 # Release 1 Restore Runbook
 
-> 2026-12-03 更新：生产文件内容改存 Cloudflare R2 亚太区（APAC，`object_storage_region = apac`），只覆盖文件内容；文件 metadata、版本、权限和 Audit 仍在香港。依据 txgj-doc 安全控制第 10 节「文件对象存储例外」。本文中凡要求文件对象、导出或扫描位于香港 / `ap-east-1` 的句子，均以此为准。
+> 2026-12-03 更新：生产文件内容改存阿里云 OSS 中国香港（`object_storage_region = cn-hongkong`），病毒扫描改用阿里云云安全中心 OSS 文件检测，均在香港。依据 txgj-doc 安全控制第 10 节「文件存储与扫描」。本文中写 S3、SQS、GuardDuty 或 `ap-east-1` 文件存储的地方，以此为准。
 
 Status: P3-18 procedure template. No restore, migration, target cleanup, endpoint switch or production data operation is authorized by this document.
 
