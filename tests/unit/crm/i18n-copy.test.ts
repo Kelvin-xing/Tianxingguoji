@@ -45,8 +45,8 @@ const files = [
   "app/(portal)/portal/access/page.tsx",
 ];
 // Business data that must stay Chinese whatever the UI language: the default sender name
-// saved into email settings, and the fixed text of the real invitation email shown in the preview.
-const allowedChinese = ["天星顧問", "請在邀請有效期前完成帳戶設定。", "確認並設定帳戶"];
+// saved into email settings. The email preview's fixed lines now come from zh-TW.json.
+const allowedChinese = ["天星顧問"];
 
 test("student and case intake screens take every label from both language files", async () => {
   const [zh, en] = await Promise.all(["zh-TW", "en"].map(async (language) =>

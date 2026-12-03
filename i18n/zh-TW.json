@@ -1831,8 +1831,8 @@
       "saved": "郵件範本已儲存。",
       "stale": "範本已變更，請重新載入後再核對。",
       "unknown": "儲存結果尚未確認，請重試原範本。",
-      "title": "使用者註冊邀請",
-      "description": "管理邀請郵件的主旨和正文說明。",
+      "title": "郵件範本",
+      "description": "管理系統寄出的郵件主旨和正文說明。",
       "loading": "正在載入郵件範本",
       "denied": "無法查看郵件範本",
       "deniedDetail": "你目前沒有管理郵件範本的權限。",
@@ -1840,7 +1840,6 @@
       "loadFailed": "郵件範本讀取失敗",
       "content": "範本內容",
       "default": "系統預設",
-      "autoHint": "確認連結、有效期和按鈕由系統自動加入。",
       "subject": "郵件主旨",
       "body": "正文說明",
       "subjectLimit": "最多 160 個字元。",
@@ -1853,7 +1852,32 @@
       "previewHint": "收件人看到的內容會包含以下固定安全資訊。",
       "noSubject": "尚未填寫郵件主旨",
       "subjectLabel": "主旨",
-      "noBody": "尚未填寫正文說明"
+      "noBody": "尚未填寫正文說明",
+      "choose": "選擇郵件範本",
+      "notReady": "這個範本尚未開放",
+      "notReadyDetail": "系統完成這類郵件後，就可以在這裡修改。",
+      "kinds": {
+        "invitation": {
+          "label": "註冊邀請",
+          "purpose": "邀請新同事建立帳戶時寄出。",
+          "autoHint": "確認連結、有效期和按鈕由系統自動加入。",
+          "fixedLine": "請在邀請有效期前完成帳戶設定。",
+          "button": "確認並設定帳戶"
+        },
+        "passwordReset": {
+          "label": "重設密碼",
+          "purpose": "同事在登入頁按「忘記密碼？」後寄出。",
+          "autoHint": "重設連結、30 分鐘有效期和按鈕由系統自動加入。",
+          "fixedLine": "連結 30 分鐘內有效，只能使用一次。如果不是你本人申請，可以忽略這封郵件。",
+          "button": "設定新密碼"
+        },
+        "passwordChanged": {
+          "label": "密碼已更改",
+          "purpose": "密碼重設成功後寄出，提醒本人留意。",
+          "autoHint": "更改時間和安全提示由系統自動加入。",
+          "fixedLine": "如果不是你本人操作，請立即聯絡系統管理員。"
+        }
+      }
     }
   },
   "profileUi": {
