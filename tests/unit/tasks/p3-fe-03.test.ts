@@ -35,3 +35,14 @@ test('P3 FE case sections keep applications/interviews/close separate and contra
   // The retired contractor page posted placeholder completion text; it is removed, not redacted.
   assert.equal(contractor, null)
 })
+
+test('Founder case close blocks a second request and stays off after closing', async () => {
+  const source = await readFile(new URL('../../../components/cases/F3CaseSection.tsx', import.meta.url), 'utf8')
+  const panel = source.slice(source.indexOf('function ClosePanel'))
+  assert.match(panel, /if \(phase !== 'idle'\) return;/)
+  assert.match(panel, /setPhase\('busy'\)/)
+  assert.match(panel, /disabled=\{phase !== 'idle'\}/)
+  // A failed close must let the Founder try again and must read as a warning.
+  assert.match(panel, /\.catch\(\(\) => \{ setPhase\('idle'\); setNotice\(\{ text: copy\("caseUi\.f3\.closeFailed"\), failed: true \}\)/)
+  assert.match(panel, /<Notice warning=\{notice\.failed\}>/)
+})
