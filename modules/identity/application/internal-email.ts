@@ -313,7 +313,7 @@ export function deriveInternalEmailVerifier(password: Uint8Array, salt: Uint8Arr
   return new Promise((resolve, reject) => scrypt(password, salt, INTERNAL_EMAIL_PASSWORD_POLICY.keyLength, { N: INTERNAL_EMAIL_PASSWORD_POLICY.N, r: INTERNAL_EMAIL_PASSWORD_POLICY.r, p: INTERNAL_EMAIL_PASSWORD_POLICY.p, maxmem: INTERNAL_EMAIL_PASSWORD_POLICY.maxmem }, (error, key) => error ? reject(error) : resolve(key)))
 }
 
-function passwordBytes(value: unknown): Buffer | null {
+export function passwordBytes(value: unknown): Buffer | null {
   if (typeof value !== 'string') return null
   const bytes = Buffer.from(value, 'utf8')
   if (bytes.byteLength < INTERNAL_EMAIL_PASSWORD_POLICY.passwordMinBytes || bytes.byteLength > INTERNAL_EMAIL_PASSWORD_POLICY.passwordMaxBytes) { bytes.fill(0); return null }

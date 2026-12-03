@@ -12,3 +12,5 @@ export * from './infrastructure/postgresql-template-repository.ts'
 export * from './application/service.ts'
 export * from './application/settings.ts'
 export * from './application/templates.ts'
+
+export { sendPasswordEmail } from './infrastructure/password-mail.ts'
