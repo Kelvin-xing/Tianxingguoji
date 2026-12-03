@@ -80,17 +80,20 @@ export async function assertPortalGuardianLabels(config: ClientConfig): Promise<
         const grantId = grants[0]!.id;
         const digest = createHmac('sha256', 'synthetic-only-label-test-pepper-32-chars')
             .update(`session:${grantId}:${secret}`).digest();
-        await client.query(`INSERT INTO portal_sessions
+        const seededSession = await client.query<{ first_read_ms: string }>(`INSERT INTO portal_sessions
           (id,organization_id,service_case_id,grant_id,session_slot,keyed_session_hash,status,
            grant_expires_at,last_seen_at,idle_expires_at,absolute_expires_at)
           SELECT $1,organization_id,service_case_id,id,1,$2,'active',expires_at,
             transaction_timestamp(),transaction_timestamp()+interval '15 minutes',
-            transaction_timestamp()+interval '8 hours' FROM portal_access_grants WHERE id=$3`,
+            transaction_timestamp()+interval '8 hours' FROM portal_access_grants WHERE id=$3
+          RETURNING ceil(extract(epoch FROM created_at) * 1000)::bigint AS first_read_ms`,
             [sessionId, digest, grantId]);
         const read = { sessionSecret: `p1.${org}.${caseId}.${sessionId}.${secret}`,
-            requestId: 'synthetic-portal-refresh', nowMs: Date.now() };
+            requestId: 'synthetic-portal-refresh', nowMs: Number(seededSession.rows[0].first_read_ms) };
         const first = await repository.readSession(read);
         const refreshed = await repository.readSession({ ...read, nowMs: read.nowMs + 1 });
+        assert.equal(first.session.lastSeenAtMs, read.nowMs);
+        assert.equal(refreshed.session.lastSeenAtMs, read.nowMs + 1);
         assert.deepEqual(refreshed.workspace, first.workspace);
         const events = await client.query(`SELECT count(DISTINCT audit_event_id)::int AS audits,
           count(DISTINCT idempotency_key)::int AS deliveries FROM audit_outbox
