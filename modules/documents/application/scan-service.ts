@@ -22,6 +22,7 @@ export const MAX_DOCUMENT_SCAN_ATTEMPTS = 3;
 export const DOCUMENT_SCANNER_ENGINES = Object.freeze([
   "clamav-release1",
   "deterministic-fake-release1",
+  "aliyun-security-center",
 ] as const);
 export type DocumentScannerEngine = (typeof DOCUMENT_SCANNER_ENGINES)[number];
 
@@ -189,10 +190,14 @@ export class DocumentScanService {
   }
 
   async claimScanWork(event: DocumentScanEvent): Promise<DocumentScanClaim> {
+    return this.repository.claimScanWork(this.prepareClaim(event));
+  }
+
+  prepareClaim(event: DocumentScanEvent): Parameters<DocumentScanRepository["claimScanWork"]>[0] {
     assertEvent(event);
     const startedAtMs = this.now();
     const workId = this.id();
-    return this.repository.claimScanWork({
+    return {
       event,
       workId,
       startedAtMs,
@@ -207,7 +212,7 @@ export class DocumentScanService {
           status: "scanning",
           effectType: "document_scan_claimed",
         }),
-    });
+    };
   }
 
   async completeScanWork(input: {

@@ -16,6 +16,7 @@ const APPROVED_RUNTIMES = Object.freeze([
   "modules/crm/infrastructure/guardian-confirmation-options-runtime.ts", // BR-022: existing guardian relationships
   "modules/crm/infrastructure/legacy-duplicate-runtime.ts", // historical isolation only; six commands must deny all roles
   "modules/crm/infrastructure/runtime.ts", // student reads and authorized intake
+  "modules/documents/infrastructure/oss-worker-runtime.ts", // tenant-scoped delivery
   "modules/documents/infrastructure/scan-runtime.ts", // file scan lifecycle
   "modules/documents/infrastructure/transfer-runtime.ts", // authorized upload/download
   "modules/documents/infrastructure/version-runtime.ts", // immutable document versions

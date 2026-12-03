@@ -15,9 +15,10 @@ test("Next suppresses only exact Document version transfer request logs", () => 
     nextConfig.logging,
     { incomingRequests: { ignore: [...DOCUMENT_TRANSFER_PRIVATE_REQUEST_PATTERNS] } },
   );
-  assert.equal(DOCUMENT_TRANSFER_PRIVATE_REQUEST_PATTERNS.length, 2);
+  assert.equal(DOCUMENT_TRANSFER_PRIVATE_REQUEST_PATTERNS.length, 3);
 
   for (const sensitivePath of [
+    "/api/v1/documents/transfer/" + "a".repeat(48),
     `${VERSION_PATH}/upload-intents`,
     `${VERSION_PATH}/upload-intents?fixed=1`,
     `${VERSION_PATH}/abandonments`,
@@ -27,6 +28,7 @@ test("Next suppresses only exact Document version transfer request logs", () => 
   }
 
   for (const retainedPath of [
+    "/api/v1/documents/transfer/invalid/extra",
     `${VERSION_PATH}/download-intents`,
     `${VERSION_PATH}/upload-intents/extra`,
     `${VERSION_PATH}/abandonments/extra`,

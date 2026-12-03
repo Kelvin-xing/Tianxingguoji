@@ -171,6 +171,14 @@ export async function processDocumentScanEvent(
     getDocumentScanRuntime(),
 ): Promise<DocumentScanWorkerResult> {
   const claim = await dependencies.service.claimScanWork(event);
+  return processClaimedDocumentScan(event, claim, dependencies);
+}
+
+export async function processClaimedDocumentScan(
+  event: DocumentScanEvent,
+  claim: Awaited<ReturnType<DocumentScanService["claimScanWork"]>>,
+  dependencies: { readonly service: DocumentScanService; readonly scanner: DocumentScanner },
+): Promise<DocumentScanWorkerResult> {
   if (claim.status === "duplicate") {
     if (claim.terminalState === "running") throw new DocumentScanRetryableWorkerError();
     if (claim.terminalState === "failed") {
@@ -186,11 +194,12 @@ export async function processDocumentScanEvent(
   try {
     scan = await dependencies.scanner.scan({
       requestId: event.requestId,
+      bucket: event.bucket,
       objectKey: event.key,
       objectVersionId: event.versionId,
     });
   } catch {
-    return handleFailure(event, claim.work, dependencies.service);
+    return handleFailure(event, claim.work, dependencies.service, dependencies.scanner.scannerVersion);
   }
 
   if (
@@ -200,7 +209,7 @@ export async function processDocumentScanEvent(
     !(DOCUMENT_SCANNER_ENGINES as readonly string[]).includes(scan.scannerVersion) ||
     (scan.verdict !== "clean" && scan.verdict !== "malicious" && scan.verdict !== "failed")
   ) {
-    return handleFailure(event, claim.work, dependencies.service);
+    return handleFailure(event, claim.work, dependencies.service, dependencies.scanner.scannerVersion);
   }
   if (scan.verdict === "failed") {
     return handleFailure(
