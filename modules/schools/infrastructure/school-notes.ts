@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { insertAudit } from "../../audit/server.ts";
 import { loadTrialPrincipal } from "../../access/server.ts";
-import { createApiError, hashRequestPayload, type JsonValue } from "../../shared/public.ts";
+import { createApiError, hashRequestPayload } from "../../shared/public.ts";
 import { runIdempotentTransaction, type TenantTransaction, type TenantTransactionRunner } from "../../shared/server.ts";
 
 type Actor = { organizationId: string; actorUserId: string };
@@ -112,16 +112,24 @@ export class SchoolNotesRepository {
           metadata:{school_id:school}
         });
         const value: Reply = command.kind === "delete" ? {id,deleted:true} : (await items(tx,school,actor,founder,id))[0]!;
-        await tx.query({text:"INSERT INTO schools_directory_note_receipts VALUES($1,$2,$3,$4)",values:[receipt.id,actor.organizationId,user,JSON.stringify(value)]});
+        await tx.query({
+          text: "INSERT INTO schools_directory_note_receipts(id,organization_id,actor_user_id,note_id,operation) VALUES($1,$2,$3,$4,$5)",
+          values: [receipt.id, actor.organizationId, user, id, action],
+        });
         return {state:"completed",resultReference:receipt.id,responseHash:hashRequestPayload(value),updatedAt:stamp,value};
       }
     });
     if (result.status === "executed") return result.value;
     return this.runner.run(actor, async tx => {
-      await authorize(tx,actor);
-      const row = await tx.query<{response: JsonValue}>({text:"SELECT response FROM schools_directory_note_receipts WHERE id=$1",values:[result.resultReference]});
-      if (!row.rows[0]) throw createApiError("SERVICE_UNAVAILABLE");
-      return row.rows[0].response;
+      const isFounder = await authorize(tx, actor);
+      const receipt = await tx.query<{note_id: string}>({
+        text: "SELECT note_id FROM schools_directory_note_receipts WHERE id=$1",
+        values: [result.resultReference],
+      });
+      const id = receipt.rows[0]?.note_id;
+      if (!id) throw createApiError("SERVICE_UNAVAILABLE");
+      const [current] = await items(tx, school, actor, isFounder, id);
+      return current ?? { id, deleted: true } as const;
     });
   }
 }

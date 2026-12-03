@@ -60,6 +60,7 @@ test("school note HTTP contract on an isolated seeded local directory", {
   assert.equal(raced.find(r=>r.status===409)?.error,"NOTE_PIN_LIMIT");
   const deleted=await call("DELETE",path,actor,{expected_record_version:3});
   assert.deepEqual(deleted.data,{id:first.data.id,deleted:true});
+  assert.deepEqual((await create()).data,deleted.data);
   const list=await call("GET",notes,actor);
   assert.equal(list.status,200);
   assert.ok(list.data.can_create);

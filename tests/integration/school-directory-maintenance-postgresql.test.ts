@@ -114,7 +114,7 @@ test('manual directory runtime permissions and mutations on PostgreSQL 17', { ti
       const edited = await write(author,first.id,edit);
       assert.equal(edited.body,edit.body);
       assert.equal(edited.record_version,2);
-      assert.deepEqual(await write(author,null,add,key),first);
+      assert.deepEqual(await write(author,null,add,key),edited);
       assert.equal((await notes.list(other,id)).items.length,1);
       await assert.rejects(write(author,first.id,edit),denied('STALE_VERSION'));
       await assert.rejects(write(author,randomUUID(),edit),denied('NOT_FOUND'));
@@ -132,6 +132,13 @@ test('manual directory runtime permissions and mutations on PostgreSQL 17', { ti
       await write(founder,first.id,{kind:'pin',pinned:false,version:3});
       await write(founder,first.id,{kind:'delete',version:4});
       assert.ok(!(await notes.list(author,id)).items.some(n => n.id===first.id));
+      assert.deepEqual(await write(author,null,add,key),{id:first.id,deleted:true});
+      const receipts = await admin!.query("SELECT to_jsonb(r) AS data FROM schools_directory_note_receipts r WHERE note_id=$1",[first.id]);
+      assert.equal(receipts.rows.length,5);
+      for (const {data} of receipts.rows) {
+        assert.deepEqual(Object.keys(data).sort(),["actor_user_id","id","note_id","operation","organization_id"]);
+        assert.ok(!JSON.stringify(data).includes(add.body) && !JSON.stringify(data).includes(edit.body));
+      }
       const audit = await admin!.query('SELECT action,metadata FROM audit_events WHERE resource_id=$1 ORDER BY occurred_at',[first.id]);
       assert.deepEqual(audit.rows.map(r=>r.action),['create','edit','pin','unpin','delete']);
       assert.ok(audit.rows.every(r=>JSON.stringify(r.metadata)===JSON.stringify({school_id:id})));
