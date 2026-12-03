@@ -6,7 +6,7 @@ const isProduction = process.env.NODE_ENV === "production";
 const UUID_PATH = "[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 
 export const DOCUMENT_TRANSFER_PRIVATE_REQUEST_PATTERNS = Object.freeze([
-  /^\/api\/v1\/documents\/transfer\//,
+  /^\/api\/v1\/documents\/transfer\/[A-Za-z0-9_-]{40,4096}(?:\?.*)?$/,
   new RegExp(
     `^/api/v1/cases/${UUID_PATH}/documents/${UUID_PATH}/versions/${UUID_PATH}/upload-intents(?:\\?.*)?$`,
     "i",
