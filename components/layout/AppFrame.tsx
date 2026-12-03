@@ -37,8 +37,7 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
   const isRootLanding = pathname === '/'
   const isPublic = pathname === '/login' || pathname.startsWith('/login/') || pathname.startsWith('/auth')
   const isExternalPortal = pathname === '/portal' || pathname.startsWith('/portal/')
-  const isVisualFixture = pathname === '/cases/__fixtures/workspace' && process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_CASE_WORKSPACE_VISUAL_FIXTURE === 'true'
-  const bypassAuth = isRootLanding || isNotFound || isPublic || isExternalPortal || isVisualFixture
+  const bypassAuth = isRootLanding || isNotFound || isPublic || isExternalPortal
   const [authState, setAuthState] = useState<AuthState>(() => bypassAuth
     ? { status: 'authenticated', auth: null as unknown as WorkspaceAuthDto }
     : { status: 'checking' })
@@ -72,7 +71,7 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
 
   if (isRootLanding || isNotFound || isPublic || isExternalPortal) return <main className="min-h-screen">{children}</main>
 
-  if (authState.status === 'checking' || (authState.status === 'authenticated' && !authState.auth && !isVisualFixture)) {
+  if (authState.status === 'checking' || (authState.status === 'authenticated' && !authState.auth)) {
     return <StatePage><ShellState title={t('shellState.checking')} detail={t('shellState.checkingDetail')} /></StatePage>
   }
   if (authState.status === 'unauthenticated') {
@@ -83,15 +82,15 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
   }
 
   const auth = authState.auth
-  if (!isVisualFixture && !isReleaseOneInternalRole(auth.role)) {
+  if (!isReleaseOneInternalRole(auth.role)) {
     return <StatePage><ShellState warning title={t('shellState.noWorkspace')} detail={t('shellState.noWorkspaceDetail')} action={<Link className="ui-button ui-primary" href="/login">{t('shellState.login')}</Link>} /></StatePage>
   }
-  if (!isVisualFixture && EXCLUDED_INTERNAL_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  if (EXCLUDED_INTERNAL_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     return <StatePage><ShellState warning title={t('shellState.excluded')} detail={t('shellState.excludedDetail')} action={<Link className="ui-button ui-primary" href={defaultWorkspacePath(auth.capabilities)}>{t('shellState.back')}</Link>} /></StatePage>
   }
 
   const requiredCapability = capabilityForPath(pathname)
-  if (!isVisualFixture && requiredCapability && !hasWorkspaceCapability(auth.capabilities, requiredCapability)) {
+  if (requiredCapability && !hasWorkspaceCapability(auth.capabilities, requiredCapability)) {
     return <StatePage><ShellState warning title={t('shellState.denied')} detail={t('shellState.deniedDetail')} action={<Link className="ui-button ui-secondary" href={defaultWorkspacePath(auth.capabilities)}>{t('shellState.back')}</Link>} /></StatePage>
   }
 

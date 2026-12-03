@@ -206,7 +206,7 @@ export function ReferralSourceDetail({ sourceId }: {
 
         {editing ? (<form onSubmit={submit} className="space-y-4">
             <label className="ui-field">{i18n.t("referralUi.displayName")}<FieldInput ref={nameInput} value={displayName} maxLength={200} required disabled={saving} onChange={(event) => { setDisplayName(event.target.value); setNotice(null); }}/></label>
-            <div><div className="ui-field">{i18n.t("referralUi.sourceType")}</div><div className="locked-field mt-2">{sourceTypeLabel(source.source_type)}</div></div>
+            <label className="ui-field"><span>{i18n.t("referralUi.sourceType")}</span><FieldInput value={sourceTypeLabel(source.source_type)} disabled readOnly /></label>
             {source.source_type === 'other' ? <label className="ui-field">{i18n.t("referralUi.otherDescription")}<FieldInput value={description} maxLength={500} required disabled={saving} onChange={(event) => { setDescription(event.target.value); setNotice(null); }}/></label> : null}
             {source.status === 'active' ? (<label className="ui-notice warning">
                 <FieldInput type="checkbox" aria-label={i18n.t("referralUi.detail.deactivate")} checked={inactivate} disabled={saving} onChange={(event) => { setInactivate(event.target.checked); setNotice(null); }}/>

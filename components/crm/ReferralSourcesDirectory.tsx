@@ -175,8 +175,7 @@ export function ReferralSourcesDirectory() {
         </Card>) : null}
 
       <Card className="" aria-busy={state === 'loading'} aria-labelledby="referral-source-list-title">
-        <label className="select-field self-start md:self-auto">
-          <Icon name="filter" size={15}/>
+        <label className="ui-field">
           <span className="sr-only">{i18n.t("referralUi.statusFilter")}</span>
           <FieldSelect aria-label={i18n.t("referralUi.statusFilter")} value={filter} disabled={state === 'loading'} onChange={(event) => {
             setNotice(null);

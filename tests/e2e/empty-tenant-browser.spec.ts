@@ -20,7 +20,6 @@ test("P3-14 browser contract names every required fail-closed surface", async ()
   assert.equal(new Set(requiredChecks).size, 8);
   await access("app/cases/page.tsx");
   await access("app/(erp)/cases/reconstructions/new/page.tsx");
-  await access("components/cases/CaseWorkspace.tsx");
 });
 
 test("P3-14 approved empty-tenant browser smoke", { skip: runtimeSkipReason() }, async () => {

@@ -5,12 +5,14 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getPortalWorkspace, logoutPortal, type PortalWorkspaceDto } from '@/components/portal/f5-client'
+import { useLangToggle } from '@/lib/i18n-provider'
 
 type ViewState = 'loading' | 'empty' | 'denied' | 'expired' | 'unavailable' | 'ready'
 type Workspace = PortalWorkspaceDto
 
 export default function PortalWorkspacePage() {
   useTranslation();
+  const toggleLanguage = useLangToggle()
   const router = useRouter()
   const [state, setState] = useState<ViewState>('loading')
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
@@ -29,7 +31,7 @@ export default function PortalWorkspacePage() {
   if (!workspace) return <PortalState state="unavailable" />
   return (
     <main className="portal-shell portal-workspace">
-      <header className="portal-workspace-header"><div><p className="portal-mark">{i18n.t("portalUi.progress")}</p><h1>{stageLabel(workspace.stage)}</h1><p className="portal-muted">{i18n.t("portalUi.updatedAt")}{formatDate(workspace.updated_at)}</p></div><button className="portal-secondary" onClick={signOut}>{i18n.t("portalUi.signOut")}</button></header>
+      <header className="portal-workspace-header"><div><p className="portal-mark">{i18n.t("portalUi.progress")}</p><h1>{stageLabel(workspace.stage)}</h1><p className="portal-muted">{i18n.t("portalUi.updatedAt")}{formatDate(workspace.updated_at)}</p></div><div className="portal-actions"><button type="button" className="portal-secondary" onClick={toggleLanguage}>{i18n.t("common.lang_toggle")}</button><button className="portal-secondary" onClick={signOut}>{i18n.t("portalUi.signOut")}</button></div></header>
       {state === 'empty' && <section className="portal-panel"><h2>{i18n.t("portalUi.noUpdates")}</h2><p className="portal-muted">{i18n.t("portalUi.noUpdatesDetail")}</p></section>}
       <section className="portal-grid">
         <PortalList title={i18n.t("portalUi.schools")} items={workspace.schools.map((item) => `${item.name} · ${statusLabel(item.status)}`)} />
