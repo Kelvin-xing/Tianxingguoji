@@ -194,11 +194,12 @@ export async function processClaimedDocumentScan(
   try {
     scan = await dependencies.scanner.scan({
       requestId: event.requestId,
+      bucket: event.bucket,
       objectKey: event.key,
       objectVersionId: event.versionId,
     });
   } catch {
-    return handleFailure(event, claim.work, dependencies.service);
+    return handleFailure(event, claim.work, dependencies.service, dependencies.scanner.scannerVersion);
   }
 
   if (
@@ -208,7 +209,7 @@ export async function processClaimedDocumentScan(
     !(DOCUMENT_SCANNER_ENGINES as readonly string[]).includes(scan.scannerVersion) ||
     (scan.verdict !== "clean" && scan.verdict !== "malicious" && scan.verdict !== "failed")
   ) {
-    return handleFailure(event, claim.work, dependencies.service);
+    return handleFailure(event, claim.work, dependencies.service, dependencies.scanner.scannerVersion);
   }
   if (scan.verdict === "failed") {
     return handleFailure(

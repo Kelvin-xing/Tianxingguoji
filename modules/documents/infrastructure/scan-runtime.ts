@@ -11,9 +11,10 @@ import type { DocumentObjectCleaner, DocumentObjectReader } from "./object-trans
 import { PostgresqlDocumentScanRepository } from "./postgresql-scan-repository.ts";
 
 export interface DocumentScanner {
-  readonly scannerVersion?: "clamav-release1" | "deterministic-fake-release1";
+  readonly scannerVersion?: "clamav-release1" | "deterministic-fake-release1" | "aliyun-security-center";
   scan(input: {
     readonly requestId: string;
+    readonly bucket?: string;
     readonly objectKey: string;
     readonly objectVersionId: string;
   }): Promise<{

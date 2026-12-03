@@ -263,7 +263,7 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
       const row = result.rows[0];
       if (!row) return null;
       const event = {
-        eventId: row.id, requestId: row.id, bucket: row.object_bucket, key: row.object_key,
+        eventId: row.id, requestId: `scan-${row.id}`, bucket: row.object_bucket, key: row.object_key,
         versionId: row.object_version_id, scanPolicyVersion: DOCUMENT_SCAN_POLICY_VERSION,
         deliveryAttempt: integer(row.attempt_count) + 1,
       };

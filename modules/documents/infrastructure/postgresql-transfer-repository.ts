@@ -271,7 +271,7 @@ export class PostgresqlDocumentTransferRepository implements DocumentTransferRep
           !isDocumentUploadContentType(versionRow.detected_content_type)) {
         conflict();
       }
-      const result = await input.issue({...pendingAuthority(versionRow),...(input.trialPrincipal?{requiresIdentityRecheck:true}:{})});
+      const result = await input.issue({...pendingAuthority(versionRow),...((input.trialPrincipal || this.storageRegion==="cn-hongkong")?{requiresIdentityRecheck:true}:{})});
       await appendEffects(transaction, input.effects);
       this.hooks.failBeforeCommit?.("upload_intent");
       return result;
@@ -302,7 +302,7 @@ export class PostgresqlDocumentTransferRepository implements DocumentTransferRep
         conflict();
       }
       const authority: DocumentDownloadAuthority = Object.freeze({
-        ...(input.trialPrincipal?{requiresIdentityRecheck:true}:{}),
+        ...((input.trialPrincipal || this.storageRegion==="cn-hongkong")?{requiresIdentityRecheck:true}:{}),
         documentId: input.documentId,
         documentRecordVersion: version(document.record_version),
         versionId: row.id,

@@ -22,6 +22,7 @@ export const MAX_DOCUMENT_SCAN_ATTEMPTS = 3;
 export const DOCUMENT_SCANNER_ENGINES = Object.freeze([
   "clamav-release1",
   "deterministic-fake-release1",
+  "aliyun-security-center",
 ] as const);
 export type DocumentScannerEngine = (typeof DOCUMENT_SCANNER_ENGINES)[number];
 

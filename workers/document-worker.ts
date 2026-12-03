@@ -1,5 +1,5 @@
 import type { Message } from "@aws-sdk/client-sqs";
-import { getDocumentScanRuntime } from "../modules/documents/server.ts";
+import { getOssWorkerRuntime } from "../modules/documents/server.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -52,7 +52,7 @@ export async function runDocumentWorker(
 ): Promise<void> {
   // A standalone process cannot see the web process's in-memory synthetic files.
   if (process.env.APP_RUNTIME_MODE !== "production-aws") throw new DocumentWorkerUnavailable();
-  const runtime = getDocumentScanRuntime();
+  const runtime = getOssWorkerRuntime();
   if (!runtime.claimNextScan) throw new DocumentWorkerUnavailable();
   while (!signal.stopped()) {
     const next = await runtime.claimNextScan();
