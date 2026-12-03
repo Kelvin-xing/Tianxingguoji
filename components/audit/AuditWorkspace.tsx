@@ -6,6 +6,7 @@ import { Page, PageHeader, Button, Tabs, Table, Tag, Notice, Empty, SystemData }
 import { useTranslation } from 'react-i18next';
 import { ApiClientError, requestApi } from '@/lib/api/client';
 import { listAuditEvents, type AuditEventDto, type AuditScope } from './f7-client';
+import { formatHkDateTime } from "@/components/ui/format-date";
 type ViewState = 'loading' | 'ready' | 'empty' | 'denied' | 'unavailable' | 'error';
 const PAGE_SIZE = 50;
 export function AuditWorkspace() {
@@ -104,8 +105,7 @@ export function AuditWorkspace() {
   </Page>;
 }
 function formatDate(value: string): string {
-    const timestamp = Date.parse(value);
-    return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK') : value;
+    return formatHkDateTime(value);
 }
 function formatMetadata(value: Readonly<Record<string, string | number | boolean | null>>): string {
     const entries = Object.entries(value);

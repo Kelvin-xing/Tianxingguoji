@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/workspace/Icon";
 import { CandidateListIdempotencyAttempt, classifyCandidateListFailure, createCandidateList, getGuardianConfirmationOptions, listCandidateLists, listCandidateSchoolOptions, recordGuardianCandidateListDecision, reviewCandidateList, type CandidateListFailure, type CandidateListGuardianReceipt, type CandidateListReceipt, type CandidateListVersion, type CandidateSchoolOption, type FounderDecision, type GuardianChannel, type GuardianConfirmationOption, type GuardianDecision, } from "./candidate-list-client";
+import { formatHkDateTime } from "@/components/ui/format-date";
 type ReadState = "loading" | "ready" | "empty" | "denied" | "unavailable";
 type SupportingState = "idle" | "loading" | "ready" | "denied" | "unavailable";
 type CommandFeedback = Readonly<{
@@ -589,7 +590,7 @@ function guardianRelationshipTypeLabel(value: string): string {
     return i18n.exists(key) ? i18n.t(key) : i18n.t("portalAccessUi.relationshipFallback");
 }
 function formatDateTime(value: string): string {
-    return new Intl.DateTimeFormat(i18n.language === "en" ? "en-GB" : "zh-HK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Hong_Kong" }).format(new Date(value));
+    return formatHkDateTime(value);
 }
 function toLocalDateTime(value: Date): string {
     const offset = value.getTimezoneOffset() * 60000;

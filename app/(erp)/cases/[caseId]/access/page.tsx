@@ -7,9 +7,10 @@ import { useTranslation } from 'react-i18next'
 import { Page, PageHeader, Card, Button, ConfirmButton, Select, Notice, Tag, DataList, SystemData } from '@/components/ui/standard'
 import { useParams } from 'next/navigation'
 import { getGuardianConfirmationOptions, type GuardianConfirmationOption } from '@/components/cases/candidate-list-client'
+import { formatHkDateTime } from "@/components/ui/format-date";
 
 export default function CasePortalAccessPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { caseId } = useParams<{ caseId: string }>()
   const controller = useMemo(() => new PortalAccessController<GuardianConfirmationOption>(
     caseId, (...args) => fetch(...args), () => getGuardianConfirmationOptions(caseId), () => crypto.randomUUID(),
@@ -56,7 +57,7 @@ export default function CasePortalAccessPage() {
             : <span className="ui-muted">{t('portalAccessUi.guardianUnavailable')}</span>}
           <Tag tone={grant.status === 'active' ? 'primary' : 'neutral'}>{statusLabel(grant.status)}</Tag>
         </div>
-        <DataList items={[{ label: t('portalAccessUi.expires'), value: new Date(grant.expires_at).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK') }]} />
+        <DataList items={[{ label: t('portalAccessUi.expires'), value: formatHkDateTime(grant.expires_at) }]} />
         <div className="ui-actions">
           <ConfirmButton variant="secondary" disabled={busy || grant.status !== 'active'} confirmation={t('portalAccessUi.rotateConfirm')} confirmationDetail={<p>{grant.display_name ? `${grant.display_name} · ` : ''}{t('portalAccessUi.rotateConfirmDetail')}</p>} onClick={() => controller.rotate(grant)}>{t('portalAccessUi.rotate')}</ConfirmButton>
           <ConfirmButton disabled={busy || grant.status !== 'active'} confirmation={t('portalAccessUi.revokeConfirm')} confirmationDetail={<p>{grant.display_name ? `${grant.display_name} · ` : ''}{t('portalAccessUi.revokeConfirmDetail')}</p>} onClick={() => controller.revoke(grant)}>{t('portalAccessUi.revoke')}</ConfirmButton>

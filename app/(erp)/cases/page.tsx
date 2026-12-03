@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Page, PageHeader, Card, Input, Select, Table, Tag, Notice, Empty, Button } from '@/components/ui/standard'
 import type { CaseStage } from '@/types'
 import { listCases } from '@/components/crm/f2-contract'
+import { formatHkDate } from "@/components/ui/format-date";
 
 interface CaseListItem {
   id: string
@@ -120,6 +121,5 @@ function CaseRow({ item }: { item: CaseListItem }) {
 }
 
 function formatDate(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'zh-HK')
+  return formatHkDate(value)
 }

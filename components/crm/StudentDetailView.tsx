@@ -10,6 +10,7 @@ import { GuardianProfileEditor, StudentProfileEditor } from '@/components/crm/Pr
 import { Icon } from '@/components/workspace/Icon';
 import { getWorkspaceAccessSnapshot } from '@/modules/access/client';
 import { classifyStudentRequestFailure, getGuardianRelationships, getStudent, type CurrentGuardianRelationship, type StudentDetail, type StudentGuardianItem, } from '@/modules/crm/client';
+import { formatHkDate } from "@/components/ui/format-date";
 type EditTarget = {
     readonly kind: 'student';
 } | {
@@ -208,8 +209,7 @@ function relationshipLabel(value: string): string {
     return i18n.t("studentUi.detail.guardianFallback");
 }
 function formatDate(value: string): string {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? i18n.t("studentUi.detail.notProvided") : date.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'zh-HK');
+    return formatHkDate(value, i18n.t("studentUi.detail.notProvided"));
 }
 function hasCapability(capabilities: readonly unknown[], expected: string): boolean {
     return capabilities.some((capability) => String(capability) === expected);

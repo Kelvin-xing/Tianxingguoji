@@ -10,6 +10,7 @@ import { Icon } from '@/components/workspace/Icon'
 import { decodeWorkspaceAuth } from '@/components/layout/workspace-navigation'
 import { ApiClientError, requestApi } from '@/lib/api/client'
 import { listStudents, type StudentListItemDto } from '@/components/crm/f2-contract'
+import { formatHkDate } from "@/components/ui/format-date";
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'error' | 'unavailable' | 'denied'
 
@@ -92,6 +93,5 @@ export default function StudentsPage() {
 }
 
 function formatDate(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'zh-HK')
+  return formatHkDate(value)
 }

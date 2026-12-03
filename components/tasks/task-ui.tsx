@@ -10,6 +10,7 @@ import type {
   TaskKind,
 } from "@/modules/tasks/client";
 import type { TaskState } from "@/modules/tasks/public";
+import { formatHkDateTime } from "@/components/ui/format-date";
 
 export type TaskViewItem = CaseWorkspaceTask | AssignedTask;
 
@@ -85,11 +86,7 @@ export function taskKindLabel(kind: TaskKind | string): string {
 }
 
 export function formatTaskDate(value: string): string {
-  return new Intl.DateTimeFormat(i18n.language === "en" ? "en-GB" : "zh-HK", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Hong_Kong",
-  }).format(new Date(value));
+  return formatHkDateTime(value);
 }
 
 export function taskAssigneeRoleLabel(role: string): string {

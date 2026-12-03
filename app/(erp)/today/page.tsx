@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Page, PageHeader, Card, Hero, Button, Tag, Chips, Empty, Notice } from '@/components/ui/standard'
 import { ApiClientError, expectRecord, expectString, requestApi } from '@/lib/api/client'
+import { formatHkDateTime } from "@/components/ui/format-date";
 interface DashboardCase {
   readonly case_id: string
   readonly summary?: {
@@ -257,5 +258,5 @@ function decodeCount(value: unknown, field: 'open_count' | 'unread_count'): numb
   return record[field]
 }
 function formatDate(value: number): string {
-  return new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Hong_Kong' }).format(value)
+  return formatHkDateTime(value)
 }
