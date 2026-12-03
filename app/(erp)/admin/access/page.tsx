@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/workspace/Icon';
 import { ApiClientError, requestApi } from '@/lib/api/client';
+import { formatHkDate } from "@/components/ui/format-date";
 type InvitationModel = 'trial' | 'legacy';
 type Category = 'international_school' | 'local_school';
 type Role = 'founder' | 'admin' | 'advisor' | 'contractor' | 'l1' | 'l2' | 'l3';
@@ -317,7 +318,7 @@ function roleLabel(role: Role): string {
 }
 function employmentLabel(value: EmploymentType | null): string { return value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : value === 'PART_TIME' ? i18n.t("accessUi.employment.PART_TIME") : i18n.t("accessUi.employment.unset"); }
 function inferredEmploymentType(roles: readonly Role[]): EmploymentType { return roles.includes('contractor') ? 'PART_TIME' : 'FULL_TIME'; }
-function formatDate(value: string): string { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'zh-HK'); }
+function formatDate(value: string): string { return formatHkDate(value); }
 function validateMemberSelection(displayName: string, employmentType: EmploymentType, roles: readonly Role[]): Copy | null {
     if (displayName.trim().length < 1)
         return copy("accessUi.users.nicknameRequired");

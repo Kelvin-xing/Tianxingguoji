@@ -7,6 +7,7 @@ import {
   type DirectoryCommand, type DirectoryDetail, type DirectoryListResult, type DirectoryValue,
 } from '@/modules/schools/client';
 import { Page, PageHeader, Card, Button, Tag, DataList, MissingCount, FilledData, Input, Select, Search, Chips, Table, Pagination, Notice, Empty, Confirm } from '@/components/ui/standard';
+import { formatHkDateTime } from "@/components/ui/format-date";
 const TECHNICAL_FIELDS = ['source_school_key', 'profile_url'];
 const isFilled = (value: DirectoryValue | undefined) => value !== null && value !== undefined && value !== '';
 type Change = { field: string; value: DirectoryValue; campusId?: string };
@@ -262,7 +263,7 @@ export default function SchoolDirectoryPage() {
           return <article key={h.id}>
             <strong>{label(h.field_key)} {h.campus_id ? campus ? campusTitle(campus, text('campusFallback')) : text('deletedCampus') : ''}</strong>
             <p>{display(h.old_value)} → {display(h.new_value)}</p>
-            <p>{h.actor} · {new Date(h.occurred_at).toLocaleString()} · {text('version')} {h.record_version}</p>
+            <p>{h.actor} · {formatHkDateTime(h.occurred_at)} · {text('version')} {h.record_version}</p>
             <Button
               disabled={busy || !!editing || (!!h.campus_id && !campus)}
               onClick={() => setConfirm({ title: text('restore'), description: `${label(h.field_key)}: ${display(h.old_value)}`, command: { ...base, action: 'restore', historyId: h.id } })}>

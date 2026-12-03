@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@/components/workspace/Icon';
 import { getWorkspaceAccessSnapshot } from '@/modules/access/client';
 import { classifyPendingDeletionFailure, listPendingDeletionRequests, type DeletionEntityType, type PendingDeletionSummary, } from '@/modules/crm/client';
+import { formatHkDateTime } from "@/components/ui/format-date";
 type QueueFilter = 'all' | DeletionEntityType;
 type QueueState = {
     readonly kind: 'loading';
@@ -123,6 +124,5 @@ function hasCapability(capabilities: readonly unknown[], expected: string): bool
     return capabilities.some((capability) => String(capability) === expected);
 }
 function formatDateTime(value: string): string {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? i18n.t("deletionUi.unavailableValue") : date.toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK');
+    return formatHkDateTime(value, i18n.t("deletionUi.unavailableValue"));
 }

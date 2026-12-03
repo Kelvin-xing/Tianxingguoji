@@ -6,6 +6,7 @@ import { listNotifications, markRead, resolveTarget, type NotificationDto } from
 import { Card, Table, Tag, Button, Notice, Empty, CopyText } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@/lib/api/client';
+import { formatHkDateTime } from "@/components/ui/format-date";
 type State = 'loading' | 'ready' | 'empty' | 'denied' | 'unavailable' | 'error' | 'stale';
 export function NotificationsWorkspace() {
     const { t } = useTranslation();
@@ -98,7 +99,7 @@ export function NotificationsWorkspace() {
     <Table headings={[t('workUi.notification'), t('workUi.date'), t('workUi.status'), t('workUi.actions')]}>
       {items.map(item => <tr key={item.id}>
         <td><strong>{i18n.t("notificationUi.actionNeeded")}</strong></td>
-        <td><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { timeZone: 'Asia/Hong_Kong' })}</time></td>
+        <td><time dateTime={item.created_at}>{formatHkDateTime(item.created_at)}</time></td>
         <td><Tag tone={item.status === 'unread' ? 'warning' : 'neutral'}>{item.status === 'read' ? i18n.t("notificationUi.read") : i18n.t("notificationUi.unread")}</Tag></td>
         <td><div className="ui-actions">
           {item.allowed_actions.includes('resolve_target') && <Button variant="secondary" disabled={busy || retry} onClick={() => void open(item)}>{i18n.t("notificationUi.open")}</Button>}

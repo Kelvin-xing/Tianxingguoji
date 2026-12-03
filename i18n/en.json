@@ -1106,7 +1106,8 @@
         "scanPending": "File uploaded; checks are still running. Refresh later.",
         "abandoned": "The unfinished upload was discarded.",
         "downloaded": "File downloaded.",
-        "failed": "The action could not be completed. Refresh to check access and upload status, then try again."
+        "failed": "The action could not be completed. Refresh to check access and upload status, then try again.",
+        "invalid": "Only PDF, JPG or PNG files up to 10 MB can be uploaded. Please choose another file."
       }
     }
   },
@@ -1248,6 +1249,7 @@
     "transfer": {
       "reselect": "Choose the original upload file again",
       "select": "Choose file to upload",
+      "hint": "PDF, JPG or PNG, up to 10 MB.",
       "resume": "Continue upload and scan",
       "upload": "Upload and scan",
       "selected": "Selected: {{name}}",
@@ -1270,7 +1272,7 @@
         "downloaded": "Safe version downloaded; the document status was re-checked.",
         "abandoning": "Discarding the pending version.",
         "abandoned": "Pending version discarded; the document status was reloaded and a new version can be created.",
-        "validation": "Choose one PDF, JPEG or PNG file between 1 byte and 10 MiB.",
+        "validation": "Choose a PDF, JPG or PNG file up to 10 MB.",
         "stale": "The document was updated and the current version reloaded. Check it again before uploading.",
         "recovery_conflict": "The chosen file does not match the pending version, so nothing was uploaded. Choose the original file again or discard the pending version.",
         "conflict": "The document status changed or the action expired. Please check again.",
@@ -1929,6 +1931,62 @@
       "succeeded": "Succeeded",
       "denied": "Denied",
       "failed": "Failed"
+    },
+    "module": {
+      "access": "Access",
+      "assessment": "Assessment",
+      "audit": "Audit",
+      "cases": "Cases",
+      "crm": "Students and parents",
+      "documents": "Documents",
+      "email": "Email",
+      "identity": "Sign-in",
+      "notifications": "Notifications",
+      "portal": "Parent portal",
+      "referral": "Referral sources",
+      "referral_sources": "Referral sources",
+      "schools": "Schools",
+      "students": "Students",
+      "tasks": "Tasks"
+    },
+    "verb": {
+      "create": "Create",
+      "update": "Update",
+      "delete": "Delete",
+      "transition": "Change status",
+      "correct": "Correct",
+      "disable": "Disable",
+      "activate": "Activate",
+      "restore": "Restore",
+      "revoke": "Revoke",
+      "read": "Read",
+      "assign": "Assign",
+      "merge": "Merge",
+      "end": "End",
+      "start": "Start",
+      "register": "Register",
+      "handoff": "Hand off"
+    },
+    "resourceType": {
+      "student": "Student",
+      "guardian": "Parent",
+      "case": "Case",
+      "service_case": "Case",
+      "task": "Task",
+      "document": "Document",
+      "document_version": "Document version",
+      "school": "School",
+      "school_target": "Target school",
+      "referral_source": "Referral source",
+      "user": "User",
+      "organization_member": "Member",
+      "employee_profile": "Staff profile",
+      "email_template": "Email template",
+      "email_settings": "Email settings",
+      "portal_session": "Parent portal sign-in",
+      "portal_access": "Parent portal access",
+      "notification": "Notification",
+      "assessment": "Assessment"
     }
   },
   "loginUi": {
@@ -1989,6 +2047,35 @@
       "title": "Activate company account",
       "description": "Enter the activation details from your invitation to finish setting up your account.",
       "back": "Back to sign-in"
+    },
+    "forgotLink": "Forgot password?",
+    "resetDone": "Your password has been reset. Sign in with the new password.",
+    "forgot": {
+      "title": "Forgot password",
+      "description": "Enter your account email and we will send a link to reset your password.",
+      "submit": "Send reset link",
+      "sending": "Sending…",
+      "sent": "If this email has an active account, a reset link has been sent. It is valid for 30 minutes. Check your inbox and spam folder.",
+      "unavailable": "The current sign-in method does not support resetting your own password. Please contact the administrator.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Set a new password",
+      "description": "After you set a new password, you will be signed out on every device.",
+      "reading": "Reading the reset link.",
+      "badLink": "The reset link is incomplete. Use the full link from the email, or request a new one.",
+      "password": "New password",
+      "confirmPassword": "Confirm new password",
+      "hint": "At least 8 characters.",
+      "submit": "Save new password",
+      "saving": "Saving…",
+      "requestAgain": "Request a new reset link",
+      "back": "Back to sign in",
+      "error": {
+        "invalid_link": "The reset link is invalid, used or expired. Please request a new one.",
+        "password": "Use at least 8 characters and enter the same password twice.",
+        "service_unavailable": "The reset service is unavailable. Try again later or contact the administrator."
+      }
     }
   },
   "portalUi": {

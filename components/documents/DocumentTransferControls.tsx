@@ -392,6 +392,7 @@ export function DocumentTransferControls({
             <Icon name={uploadPending ? "clock" : "upload"} size={15} />
             {i18n.t(uploadPending ? "docUi.processing" : canRecover ? "docUi.transfer.resume" : "docUi.transfer.upload")}
           </Button>
+          <p className="sm:col-span-2 ui-muted">{i18n.t("docUi.transfer.hint")}</p>
           {selectedFile ? <p className="sm:col-span-2 ui-muted break-all">{i18n.t("docUi.transfer.selected", { name: selectedFile.name })}</p> : null}
         </form>
       ) : null}

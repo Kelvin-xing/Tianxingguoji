@@ -6,6 +6,7 @@ import { Page, PageHeader, Button, Tabs, Table, Tag, Notice, Empty, SystemData }
 import { useTranslation } from 'react-i18next';
 import { ApiClientError, requestApi } from '@/lib/api/client';
 import { listAuditEvents, type AuditEventDto, type AuditScope } from './f7-client';
+import { formatHkDateTime } from "@/components/ui/format-date";
 type ViewState = 'loading' | 'ready' | 'empty' | 'denied' | 'unavailable' | 'error';
 const PAGE_SIZE = 50;
 export function AuditWorkspace() {
@@ -88,8 +89,8 @@ export function AuditWorkspace() {
     {state === 'ready' && <>
       <section className="ui-history ui-stack" aria-label={i18n.t("auditUi.list")}>
         <Table headings={[i18n.t("auditUi.occurredAt"), i18n.t("auditUi.event"), i18n.t("auditUi.action"), i18n.t("auditUi.resource"), i18n.t("auditUi.outcome")]}>{items.map(item => <tr key={item.id}>
-          <td>{formatDate(item.occurred_at)}</td><td><strong>{item.event_type}</strong></td>
-          <td>{item.action}</td><td>{item.resource_type}</td>
+          <td>{formatDate(item.occurred_at)}</td><td><strong>{auditLabel('module', item.event_type.split('.')[0])}</strong><div className="ui-muted">{item.event_type}</div></td>
+          <td>{auditLabel('verb', item.action)}</td><td>{auditLabel('resourceType', item.resource_type)}</td>
           <td><Tag tone={item.outcome === 'succeeded' ? 'primary' : 'warning'}>{outcomeLabel(item.outcome)}</Tag></td>
         </tr>)}</Table>
         <p className="ui-muted">{t('adminUi.recordCount', { count: items.length })}</p>
@@ -104,12 +105,17 @@ export function AuditWorkspace() {
   </Page>;
 }
 function formatDate(value: string): string {
-    const timestamp = Date.parse(value);
-    return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK') : value;
+    return formatHkDateTime(value);
 }
 function formatMetadata(value: Readonly<Record<string, string | number | boolean | null>>): string {
     const entries = Object.entries(value);
     return entries.length === 0 ? '—' : entries.map(([key, item]) => `${key}: ${item === null ? '—' : String(item)}`).join(' · ');
+}
+/** Known codes get a readable name; an unknown code is shown as is rather than hidden. The raw event code stays visible for support. */
+function auditLabel(group: 'module' | 'verb' | 'resourceType', code: string): string {
+    // Compound actions such as "update_member_access" fall back to their leading verb.
+    const lead = group === 'verb' ? code.split(/[_.]/)[0] : code;
+    return i18n.t(`auditUi.${group}.${code}`, { defaultValue: i18n.t(`auditUi.${group}.${lead}`, { defaultValue: code }) });
 }
 function outcomeLabel(value: AuditEventDto['outcome']): string {
     if (value === 'succeeded')

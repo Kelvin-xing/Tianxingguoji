@@ -1,10 +1,10 @@
 "use client";
 import { Button, FieldInput, Confirm, Notice } from "@/components/ui/standard";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { abandonTaskDocumentVersion, createTaskDocumentVersion, digestDocumentUploadFile, fetchDocumentBytes, getTaskFileLinks, issueTaskDocumentDownloadIntent, issueTaskDocumentUploadIntent, putDocumentBytes, type TaskFileLink } from "@/modules/documents/client";
+import { abandonTaskDocumentVersion, createTaskDocumentVersion, digestDocumentUploadFile, fetchDocumentBytes, getTaskFileLinks, issueTaskDocumentDownloadIntent, issueTaskDocumentUploadIntent, putDocumentBytes, validateDocumentUploadFile, DOCUMENT_UPLOAD_CONTENT_TYPES, type TaskFileLink } from "@/modules/documents/client";
 import { TaskIdempotencyAttempt } from "@/modules/tasks/client";
-type TransferNotice = 'uploaded' | 'rejected' | 'scanPending' | 'abandoned' | 'downloaded' | 'failed';
+type TransferNotice = 'uploaded' | 'rejected' | 'scanPending' | 'abandoned' | 'downloaded' | 'failed' | 'invalid';
 export function TaskDocumentTransferControls({ taskId, link, onRefresh }: {
     taskId: string;
     link: TaskFileLink;
@@ -96,10 +96,21 @@ export function TaskDocumentTransferControls({ taskId, link, onRefresh }: {
                 setPending(false);
         }
     }
+    // Check type and size on selection, so a wrong file is refused before any hashing or request.
+    function selectFile(event: ChangeEvent<HTMLInputElement>) {
+        attempt.current.rotate();
+        const next = event.target.files?.[0] ?? null;
+        if (next !== null) {
+            try { validateDocumentUploadFile(next); }
+            catch { event.target.value = ''; setFile(null); setNotice('invalid'); return; }
+        }
+        setFile(next);
+        setNotice(null);
+    }
     const canUpload = link.allowed_actions.includes('document.upload'), canDownload = link.allowed_actions.includes('document.download');
     return <div className="ui-stack" aria-busy={pending}>
     {canUpload ? <>
-      <label className="ui-field"><span>{t('taskUi.transfer.uploadLabel', { name: link.display_name })}</span><FieldInput type="file" accept="application/pdf,image/jpeg,image/png" disabled={pending} onChange={event => { setFile(event.target.files?.[0] ?? null); setNotice(null); attempt.current.rotate(); }}/></label>
+      <label className="ui-field"><span>{t('taskUi.transfer.uploadLabel', { name: link.display_name })}</span><FieldInput type="file" accept={DOCUMENT_UPLOAD_CONTENT_TYPES.join(",")} disabled={pending} onChange={selectFile}/></label>
       <p className="ui-muted">{t('taskUi.transfer.uploadHint')}</p>
     </> : null}
     {canUpload || canDownload ? <div className="ui-actions">
@@ -108,6 +119,6 @@ export function TaskDocumentTransferControls({ taskId, link, onRefresh }: {
       {canDownload ? <Button type="button" variant="secondary" disabled={pending} onClick={() => void act('download')}>{t('taskUi.transfer.download')}</Button> : null}
     </div> : null}
     {abandonConfirm && <Confirm title={t('taskUi.transfer.abandon')} onCancel={() => setAbandonConfirm(false)} onConfirm={() => { setAbandonConfirm(false); void act('abandon'); }}><p>{link.display_name}</p></Confirm>}
-    {notice ? <Notice warning={notice === 'rejected' || notice === 'failed'}>{t(`taskUi.transfer.notice.${notice}`)}</Notice> : null}
+    {notice ? <Notice warning={notice === 'rejected' || notice === 'failed' || notice === 'invalid'}>{t(`taskUi.transfer.notice.${notice}`)}</Notice> : null}
   </div>;
 }

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getPortalWorkspace, logoutPortal, type PortalWorkspaceDto } from '@/components/portal/f5-client'
 import { useLangToggle } from '@/lib/i18n-provider'
+import { formatHkDateTime } from "@/components/ui/format-date";
 
 type ViewState = 'loading' | 'empty' | 'denied' | 'expired' | 'unavailable' | 'ready'
 type Workspace = PortalWorkspaceDto
@@ -44,7 +45,7 @@ export default function PortalWorkspacePage() {
 
 function PortalState({ state }: { state: Exclude<ViewState, 'ready' | 'empty'> }) { const copy = { loading: i18n.t("portalUi.state.loading"), denied: i18n.t("portalUi.state.denied"), expired: i18n.t("portalUi.state.expired"), unavailable: i18n.t("portalUi.state.unavailable") }[state]; return <main className="portal-shell"><section className="portal-panel" aria-live="polite"><h1>{copy}</h1>{state === 'expired' && <a href="/portal/access">{i18n.t("portalUi.backToAccess")}</a>}</section></main> }
 function PortalList({ title, items }: { title: string; items: string[] }) { return <section className="portal-panel"><h2>{title}</h2>{items.length === 0 ? <p className="portal-muted">{i18n.t("portalUi.noItems")}</p> : <ul className="portal-list">{items.map((item) => <li key={item}>{item}</li>)}</ul>}</section> }
-function formatDate(value: string) { return new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Hong_Kong' }).format(new Date(value)) }
+function formatDate(value: string) { return formatHkDateTime(value) }
 
 function stageLabel(value: string): string {
   const labels: Readonly<Record<string, string>> = {

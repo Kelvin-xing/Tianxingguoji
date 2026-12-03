@@ -8,7 +8,7 @@ import { InternalEmailLoginForm } from './InternalEmailLoginForm'
 export const dynamic = 'force-dynamic'
 
 type LoginPageProps = {
-  searchParams: Promise<{ error?: string | string[] | undefined }>
+  searchParams: Promise<{ error?: string | string[] | undefined; reset?: string | string[] | undefined }>
 }
 
 type LoginPresentation = {
@@ -64,6 +64,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <section className="ui-login-main">
         <Card><div><h2><TranslatedText translationKey="loginUi.title" /></h2><p className="ui-muted"><TranslatedText translationKey={presentation.description} /></p></div>
           {visibleError && <div className="ui-notice warning" role="alert"><TranslatedText translationKey={visibleError} /></div>}
+          {!visibleError && query.reset === '1' && <div className="ui-notice" role="status"><TranslatedText translationKey="loginUi.resetDone" /></div>}
           <LoginEntry authMode={authMode} />
           <p className="ui-muted"><TranslatedText translationKey={presentation.securityNotice} /></p>
         </Card>
@@ -96,7 +97,14 @@ function LoginEntry({ authMode }: { authMode: AuthMode | null }) {
 
   if (authMode === 'database-test') return <DatabaseTestLoginForm />
 
-  if (authMode === 'internal-email') return <InternalEmailLoginForm />
+  if (authMode === 'internal-email') {
+    return (
+      <>
+        <InternalEmailLoginForm />
+        <a href="/login/forgot" className="ui-link"><TranslatedText translationKey="loginUi.forgotLink" /></a>
+      </>
+    )
+  }
 
   if (authMode === 'cognito') {
     return (

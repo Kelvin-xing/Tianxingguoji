@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StateNotice, Page, PageHeader, Card, Button, ConfirmButton, Input, Tag, FilledData, Notice, SystemData, CopyText } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError, requestApi } from '@/lib/api/client';
+import { formatHkDateTime } from "@/components/ui/format-date";
 interface EmailSettingsDto {
     readonly configured: boolean;
     readonly provider: 'resend' | null;
@@ -179,6 +180,5 @@ function decodeMutationReceipt(value: unknown): {
     return { settingsId: (value as Record<string, unknown>).settings_id as string };
 }
 function formatDateTime(value: string): string {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { timeZone: 'Asia/Hong_Kong' });
+    return formatHkDateTime(value);
 }

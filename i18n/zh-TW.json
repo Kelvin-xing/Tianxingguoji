@@ -1106,7 +1106,8 @@
         "scanPending": "文件已上傳，檢查仍在進行。請稍後重新整理。",
         "abandoned": "未完成的上傳已放棄。",
         "downloaded": "已下載文件。",
-        "failed": "未能完成操作。請重新整理確認授權及上傳狀態後重試。"
+        "failed": "未能完成操作。請重新整理確認授權及上傳狀態後重試。",
+        "invalid": "只能上傳 PDF、JPG 或 PNG 文件，大小不超過 10 MB。請重新選擇。"
       }
     }
   },
@@ -1248,6 +1249,7 @@
     "transfer": {
       "reselect": "重新選擇原上載文件",
       "select": "選擇上載文件",
+      "hint": "支援 PDF、JPG、PNG，最大 10 MB。",
       "resume": "繼續上載並掃描",
       "upload": "上載並掃描",
       "selected": "已選擇：{{name}}",
@@ -1270,7 +1272,7 @@
         "downloaded": "安全版本已下載，文件狀態已重新確認。",
         "abandoning": "正在放棄待上載版本。",
         "abandoned": "待上載版本已放棄，文件狀態已重新載入，可建立新版本。",
-        "validation": "請選擇一個 PDF、JPEG 或 PNG 文件；大小須為 1 byte 至 10 MiB。",
+        "validation": "請選擇 PDF、JPG 或 PNG 文件，大小不超過 10 MB。",
         "stale": "文件已被更新，已重新載入目前版本，請再確認後上載。",
         "recovery_conflict": "所選文件與待上載版本不一致，未上載任何內容；請重新選擇原文件或放棄待上載版本。",
         "conflict": "文件狀態已變更或操作已逾期，請重新確認。",
@@ -1929,6 +1931,62 @@
       "succeeded": "成功",
       "denied": "拒絕",
       "failed": "失敗"
+    },
+    "module": {
+      "access": "帳號與權限",
+      "assessment": "背景評估",
+      "audit": "審計",
+      "cases": "案件",
+      "crm": "學生與家長",
+      "documents": "文件",
+      "email": "電郵",
+      "identity": "登入身份",
+      "notifications": "通知",
+      "portal": "家長門戶",
+      "referral": "推薦來源",
+      "referral_sources": "推薦來源",
+      "schools": "學校",
+      "students": "學生",
+      "tasks": "任務"
+    },
+    "verb": {
+      "create": "建立",
+      "update": "修改",
+      "delete": "刪除",
+      "transition": "變更狀態",
+      "correct": "更正",
+      "disable": "停用",
+      "activate": "啟用",
+      "restore": "還原",
+      "revoke": "撤銷",
+      "read": "讀取",
+      "assign": "指派",
+      "merge": "合併",
+      "end": "結束",
+      "start": "開始",
+      "register": "登記",
+      "handoff": "移交"
+    },
+    "resourceType": {
+      "student": "學生",
+      "guardian": "家長",
+      "case": "案件",
+      "service_case": "案件",
+      "task": "任務",
+      "document": "文件",
+      "document_version": "文件版本",
+      "school": "學校",
+      "school_target": "目標學校",
+      "referral_source": "推薦來源",
+      "user": "使用者",
+      "organization_member": "成員",
+      "employee_profile": "員工資料",
+      "email_template": "電郵範本",
+      "email_settings": "電郵設定",
+      "portal_session": "家長門戶登入",
+      "portal_access": "家長門戶權限",
+      "notification": "通知",
+      "assessment": "背景評估"
     }
   },
   "loginUi": {
@@ -1989,6 +2047,35 @@
       "title": "啟用公司帳戶",
       "description": "輸入邀請通知提供的啟用資訊，完成帳戶設定。",
       "back": "返回登入"
+    },
+    "forgotLink": "忘記密碼？",
+    "resetDone": "密碼已重設，請使用新密碼登入。",
+    "forgot": {
+      "title": "忘記密碼",
+      "description": "輸入帳戶電郵，我們會寄出重設密碼的連結。",
+      "submit": "寄出重設連結",
+      "sending": "寄出中…",
+      "sent": "如果這個電郵有已啟用的帳戶，重設連結已經寄出，30 分鐘內有效。請查看收件箱，也看看垃圾郵件。",
+      "unavailable": "目前的登入方式不支援自行重設密碼，請聯絡系統管理員。",
+      "back": "返回登入"
+    },
+    "reset": {
+      "title": "設定新密碼",
+      "description": "設定新密碼後，所有裝置上的登入都會登出。",
+      "reading": "正在讀取重設連結。",
+      "badLink": "重設連結不完整，請使用郵件內的完整連結，或重新申請。",
+      "password": "新密碼",
+      "confirmPassword": "確認新密碼",
+      "hint": "至少 8 個字元。",
+      "submit": "儲存新密碼",
+      "saving": "儲存中…",
+      "requestAgain": "重新申請重設連結",
+      "back": "返回登入",
+      "error": {
+        "invalid_link": "重設連結無效、已使用或已過期，請重新申請。",
+        "password": "密碼至少 8 個字元，且兩次輸入要一致。",
+        "service_unavailable": "重設服務暫時不可用，請稍後再試或聯絡系統管理員。"
+      }
     }
   },
   "portalUi": {

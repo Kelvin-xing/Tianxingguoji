@@ -14,7 +14,7 @@ test('renders mutually exclusive entries from the server auth mode', async () =>
   assert.match(source, /authMode = loadAuthMode\(\)/)
   assert.match(source, /authMode === 'local-synthetic'[\s\S]*name="role"/)
   assert.match(source, /authMode === 'database-test'\) return <DatabaseTestLoginForm \/>/)
-  assert.match(source, /authMode === 'internal-email'\) return <InternalEmailLoginForm \/>/)
+  assert.match(source, /authMode === 'internal-email'\) \{\s*return \(\s*<>\s*<InternalEmailLoginForm \/>/)
   assert.match(source, /authMode === 'cognito'[\s\S]*href="\/login\/activate"/)
   assert.match(source, /return null\s*}/)
 })

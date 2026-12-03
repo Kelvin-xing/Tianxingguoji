@@ -226,5 +226,5 @@ test("automatic task and file transfer forms keep the labels the browser gates s
   for (const name of ["command_confirmed", "submitted_at", "confirmed_at", "checklist_complete", "no_reference_declared", "completed_at", "interview_method", "coaching_summary"]) {
     assert.match(automatic, new RegExp(`name="${name}"`));
   }
-  assert.match(transfer, /<Notice warning=\{notice === 'rejected' \|\| notice === 'failed'\}>/);
+  assert.match(transfer, /<Notice warning=\{notice === 'rejected' \|\| notice === 'failed' \|\| notice === 'invalid'\}>/);
 });

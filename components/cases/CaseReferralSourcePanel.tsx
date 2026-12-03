@@ -7,6 +7,7 @@ import { Icon } from '@/components/workspace/Icon';
 import { getWorkspaceAccessSnapshot } from '@/modules/access/client';
 import { CaseReferralSourceIdempotencyAttempt, assignCaseReferralSource, caseReferralSourceFingerprint, classifyCaseReferralSourceFailure, getCaseReferralSourceAssignments, type CaseReferralSourceAssignment, type CaseReferralSourceAssignments, } from '@/modules/cases/client';
 import { classifyReferralSourceFailure, listReferralSources, type ReferralSource, type ReferralSourceType, } from '@/modules/crm/client';
+import { formatHkDateTime } from "@/components/ui/format-date";
 type LoadState = 'loading' | 'ready' | 'unauthenticated' | 'denied' | 'unavailable';
 type Notice = 'success' | 'validation' | 'stale' | 'conflict' | 'denied' | 'unavailable' | null;
 export function CaseReferralSourcePanel({ caseId }: {
@@ -245,5 +246,5 @@ function sourceTypeLabel(type: ReferralSourceType): string {
     return labels[type];
 }
 function formatDate(value: string): string {
-    return new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Hong_Kong' }).format(new Date(value));
+    return formatHkDateTime(value);
 }

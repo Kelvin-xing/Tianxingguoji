@@ -9,6 +9,7 @@ import { createK12Case, listIntakeOptions, type IntakeOptionsDto } from '@/compo
 import { DeniedState, ErrorState, LoadingState, StaleState, SuccessState, UnavailableState } from '@/components/states/WorkspaceState'
 import { ApiClientError } from '@/lib/api/client'
 import { Button, Card, FieldInput, FieldSelect, Notice } from '@/components/ui/standard'
+import { formatHkDateTime } from "@/components/ui/format-date";
 
 export function CaseIntakeWorkspace() {
   useTranslation();
@@ -131,5 +132,5 @@ function formatHongKong(value: string) {
   if (!value) return i18n.t("caseIntakeUi.notFilled")
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return i18n.t("caseIntakeUi.invalidFormat")
-  return new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Hong_Kong' }).format(parsed)
+  return formatHkDateTime(parsed)
 }

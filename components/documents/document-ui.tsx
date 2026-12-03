@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import { formatHkDateTime } from "@/components/ui/format-date";
 
 import type {
   DocumentClassification,
@@ -19,11 +20,7 @@ export function versionStateLabel(value: DocumentVersionState | null): string {
 }
 
 export function formatDocumentDate(value: string): string {
-  return new Intl.DateTimeFormat(i18n.language === "en" ? "en-GB" : "zh-HK", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Hong_Kong",
-  }).format(new Date(value));
+  return formatHkDateTime(value);
 }
 
 export function documentVersionTone(state: DocumentVersionState | null): 'primary' | 'warning' | 'neutral' {
