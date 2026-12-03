@@ -126,7 +126,8 @@
     "search_placeholder": "搜尋學生、案件或學校",
     "search_label": "全域搜尋",
     "notifications_unavailable": "通知服務暫時無法使用",
-    "notifications": "通知"
+    "notifications": "通知",
+    "logout": "登出"
   },
   "admin": {
     "crawler": "學校資料治理"

@@ -65,3 +65,10 @@ function requiredRecord(value: unknown): Record<string, unknown> {
   assert.equal(Array.isArray(value), false);
   return value as Record<string, unknown>;
 }
+
+test("every workspace page offers sign-out from the top bar", async () => {
+  const topBar = await source("components/layout/TopBar.tsx");
+  assert.match(topBar, /<a href="\/api\/v1\/auth\/logout" className="ui-button ui-weak">\{t\('layout\.logout'\)\}<\/a>/);
+  const zh = JSON.parse(await source("i18n/zh-TW.json")) as { layout: { logout: string } };
+  assert.equal(zh.layout.logout, "登出");
+});

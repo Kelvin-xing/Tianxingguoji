@@ -126,7 +126,8 @@
     "search_placeholder": "Search students, cases or schools",
     "search_label": "Global search",
     "notifications_unavailable": "Notifications are not connected yet",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "logout": "Sign out"
   },
   "admin": {
     "crawler": "Crawler Admin"

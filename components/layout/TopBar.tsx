@@ -53,6 +53,7 @@ export function TopBar({ auth }: { readonly auth?: WorkspaceAuthDto | null }) {
         <a href="/notifications" className="ui-button ui-weak" title={t('layout.notifications')} aria-label={t('layout.notifications')}><Icon name="activity" size={17} />{notificationCount !== null && notificationCount > 0 ? notificationCount : null}</a>
         <Button onClick={toggleLang}>{t('common.lang_toggle')}</Button>
         <Link href="/profile" className="ui-avatar" title={t('layout.profile')} aria-label={t('layout.profile')}>{effectiveAuth ? nicknameInitial(effectiveAuth.nickname) : '…'}</Link>
+        <a href="/api/v1/auth/logout" className="ui-button ui-weak">{t('layout.logout')}</a>
       </div>
     </header>
   )
