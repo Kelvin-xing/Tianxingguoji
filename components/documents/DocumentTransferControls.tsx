@@ -410,7 +410,7 @@ export function DocumentTransferControls({
 
       {abandonAllowed ? (
         <div className="border-t pt-3 space-y-3">
-          <label className="checkbox-row">
+          <label className="flex items-center gap-3">
             <FieldInput
               type="checkbox"
               aria-label={i18n.t("docUi.transfer.abandonConfirmLabel")}

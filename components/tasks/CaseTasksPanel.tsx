@@ -193,10 +193,10 @@ export function CaseTasksPanel({ caseId }: {
       </div>
 
       {panelOpen ? <div id="case-task-content" className="space-y-5">
-        {state === "loading" ? <TaskPageState standard title={t("taskUi.case.loading")} detail={t("taskUi.pleaseWait")}/> : null}
-        {state === "unauthenticated" ? <TaskPageState standard title={t("taskUi.sessionExpired")} detail={t("taskUi.case.sessionExpiredDetail")} login/> : null}
-        {state === "denied" ? <TaskPageState standard title={t("taskUi.case.denied")} detail={t("taskUi.case.deniedDetail")}/> : null}
-        {state === "unavailable" ? <TaskPageState standard title={t("taskUi.unavailable")} detail={t("taskUi.retryLater")} onRetry={() => void load()}/> : null}
+        {state === "loading" ? <TaskPageState title={t("taskUi.case.loading")} detail={t("taskUi.pleaseWait")}/> : null}
+        {state === "unauthenticated" ? <TaskPageState title={t("taskUi.sessionExpired")} detail={t("taskUi.case.sessionExpiredDetail")} login/> : null}
+        {state === "denied" ? <TaskPageState title={t("taskUi.case.denied")} detail={t("taskUi.case.deniedDetail")}/> : null}
+        {state === "unavailable" ? <TaskPageState title={t("taskUi.unavailable")} detail={t("taskUi.retryLater")} onRetry={() => void load()}/> : null}
 
       {state === "ready" && canCreate && createOpen ? (<div id="case-task-create-form" className="border-y py-5 space-y-4">
           <div><h4 className="text-sm font-semibold">{t("taskUi.case.create")}</h4><p className="ui-muted">{t("taskUi.case.createHint")}</p></div>
@@ -213,8 +213,8 @@ export function CaseTasksPanel({ caseId }: {
 
       {state === "ready" && workflowStatus === "paused" ? (<div className="ui-notice" role="status"><Icon name="shield" size={15}/><span>{t("taskUi.case.paused")}</span></div>) : null}
 
-      {state === "ready" && tasks.length === 0 ? <TaskPageState standard title={t("taskUi.case.empty")} detail={t("taskUi.case.emptyDetail")}/> : null}
-      {state === "ready" && tasks.length > 0 ? <ul>{tasks.map((task) => <TaskListItem key={task.id} task={task} standard/>)}</ul> : null}
+      {state === "ready" && tasks.length === 0 ? <TaskPageState title={t("taskUi.case.empty")} detail={t("taskUi.case.emptyDetail")}/> : null}
+      {state === "ready" && tasks.length > 0 ? <ul>{tasks.map((task) => <TaskListItem key={task.id} task={task} />)}</ul> : null}
       </div> : null}
     </Card>);
 }

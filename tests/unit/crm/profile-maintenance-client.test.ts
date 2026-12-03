@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { zhOfAll } from "../helpers/zh-source.ts";
 
 import { ApiClientError } from "../../../lib/api/client.ts";
 import {
@@ -98,27 +99,27 @@ test("profile success decoders reject missing, extra, malformed and mismatched f
 test("profile validation enforces the frozen field constraints", () => {
   assert.deepEqual(validateStudentProfileDraft(studentDraft()), {});
   assert.deepEqual(validateGuardianProfileDraft(guardianDraft()), {});
-  assert.deepEqual(validateStudentProfileDraft({
+  assert.deepEqual(zhOfAll(validateStudentProfileDraft({
     display_name: " ",
     date_of_birth: "2026-02-31",
     gender: "",
     contact_email: "invalid",
     contact_phone: "x".repeat(65),
     expected_record_version: 1,
-  }), {
+  })), {
     displayName: "學生姓名必須為 1 至 512 個字元。",
     dateOfBirth: "請輸入有效的出生日期。",
     email: "請輸入有效的學生 Email。",
     phone: "學生電話不可超過 64 個字元。",
   });
-  assert.deepEqual(validateGuardianProfileDraft({
+  assert.deepEqual(zhOfAll(validateGuardianProfileDraft({
     display_name: " ",
     email: "",
     phone: "",
     date_of_birth: "",
     gender: "",
     expected_record_version: 1,
-  }), {
+  })), {
     displayName: "監護人姓名必須為 1 至 512 個字元。",
     contact: "監護人 Email 和電話至少填寫一項。",
   });

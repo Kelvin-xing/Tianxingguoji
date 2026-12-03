@@ -118,7 +118,13 @@ function TodayContent() {
       })
     return () => controller.abort()
   }, [])
-  useEffect(() => load(), [load])
+  useEffect(() => {
+    // Start after the effect returns; load() sets state synchronously for manual refreshes.
+    let active = true
+    let abort: (() => void) | undefined
+    queueMicrotask(() => { if (active) abort = load() })
+    return () => { active = false; abort?.() }
+  }, [load])
   if (state.status !== 'ready') {
     const views = {
       loading: [i18n.t("todayUi.state.loading"), i18n.t("todayUi.state.loadingDetail")],

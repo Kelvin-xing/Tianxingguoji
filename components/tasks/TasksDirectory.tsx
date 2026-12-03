@@ -83,11 +83,11 @@ export function TasksDirectory() {
           <option value="all">{t("taskUi.allStates")}</option>
           {TASK_STATES.map(taskState => <option value={taskState} key={taskState}>{taskStateLabel(taskState)}</option>)}
         </Select>
-        {state === "loading" ? <TaskPageState standard title={t("taskUi.loading")} detail={t("taskUi.pleaseWait")} /> : null}
-        {state === "unauthenticated" ? <TaskPageState standard title={t("taskUi.sessionExpired")} detail={t("taskUi.sessionExpiredDetail")} login /> : null}
-        {state === "denied" ? <TaskPageState standard title={t("taskUi.denied")} detail={t("taskUi.deniedListDetail")} /> : null}
-        {state === "unavailable" ? <TaskPageState standard title={t("taskUi.unavailable")} detail={t("taskUi.retryLater")} onRetry={() => void load()} /> : null}
-        {state === "ready" && tasks.length === 0 ? <TaskPageState standard title={t("taskUi.empty")} detail={t("taskUi.emptyDetail")} /> : null}
+        {state === "loading" ? <TaskPageState title={t("taskUi.loading")} detail={t("taskUi.pleaseWait")} /> : null}
+        {state === "unauthenticated" ? <TaskPageState title={t("taskUi.sessionExpired")} detail={t("taskUi.sessionExpiredDetail")} login /> : null}
+        {state === "denied" ? <TaskPageState title={t("taskUi.denied")} detail={t("taskUi.deniedListDetail")} /> : null}
+        {state === "unavailable" ? <TaskPageState title={t("taskUi.unavailable")} detail={t("taskUi.retryLater")} onRetry={() => void load()} /> : null}
+        {state === "ready" && tasks.length === 0 ? <TaskPageState title={t("taskUi.empty")} detail={t("taskUi.emptyDetail")} /> : null}
         {state === "ready" && tasks.length > 0 ? <Table headings={[t('workUi.task'), t('workUi.due'), t('workUi.status')]}>
           {tasks.map(task => <tr key={task.id}>
             <td><Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link><p className="ui-muted">{task.task_brief}</p><p className="ui-muted">{"assignee" in task ? (task as CaseWorkspaceTask).assignee.label : task.current_assignment?.assignee_label}</p></td>

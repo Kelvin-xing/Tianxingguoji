@@ -1,7 +1,8 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { StateNotice, Page, Card, PageHeader, Button, ConfirmButton, Confirm, FieldInput, FieldSelect, Table, Tag, SystemData } from '@/components/ui/standard';
+import { StateNotice, Page, Card, PageHeader, Button, ConfirmButton, Confirm, FieldInput, FieldSelect, Table, Tag, SystemData, CopyText, Notice, Empty } from '@/components/ui/standard';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/workspace/Icon';
@@ -43,7 +44,7 @@ export default function AccessPage() {
     const resendKeys = useRef(new Map<string, string>());
     const [uncertainResends, setUncertainResends] = useState<readonly string[]>([]);
     const [resendingInviteId, setResendingInviteId] = useState<string | null>(null);
-    const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+    const [inviteMessage, setInviteMessage] = useState<Copy | null>(null);
     const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'denied' | 'unavailable' | 'error'>('loading');
     const handleUsers = useCallback((result: {
         readonly invitation_model: InvitationModel;
@@ -89,7 +90,7 @@ export default function AccessPage() {
             const receipt = await requestApi({ path: `/api/v1/auth/invites/${inviteId}/resend`, method: 'POST', idempotencyKey: key }, decodeInviteReceipt);
             resendKeys.current.delete(inviteId);
             setUncertainResends(current => current.filter(id => id !== inviteId));
-            setInviteMessage(receipt.delivery_status === 'sent' ? i18n.t("accessUi.users.resent") : i18n.t("accessUi.users.resendUnconfirmed"));
+            setInviteMessage(receipt.delivery_status === 'sent' ? copy("accessUi.users.resent") : copy("accessUi.users.resendUnconfirmed"));
             loadUsers();
         }
         catch (error) {
@@ -98,10 +99,10 @@ export default function AccessPage() {
                 handleUsersError(error);
             }
             else if (error instanceof ApiClientError && error.code === 'CONFLICT')
-                setInviteMessage(i18n.t("accessUi.users.inviteGone"));
+                setInviteMessage(copy("accessUi.users.inviteGone"));
             else {
                 setUncertainResends(current => [...new Set([...current, inviteId])]);
-                setInviteMessage(i18n.t("accessUi.users.resendUnknown"));
+                setInviteMessage(copy("accessUi.users.resendUnknown"));
             }
         }
         finally {
@@ -124,12 +125,12 @@ export default function AccessPage() {
             <Button type="button" variant="secondary" onClick={loadUsers} disabled={state === 'loading'}><Icon name="rotate-ccw" size={15}/>{i18n.t("accessUi.reload")}</Button>
           </div>
         </div>
-        {inviteMessage && <div className="mb-4 form-help" role="status">{inviteMessage}</div>}
+        {inviteMessage && <Notice><CopyText value={inviteMessage} /></Notice>}
         {state === 'loading' && <StateNotice title={i18n.t("accessUi.users.loading")} detail={i18n.t("accessUi.users.wait")}/>}
         {state === 'denied' && <StateNotice warning title={i18n.t("accessUi.users.denied")} detail={i18n.t("accessUi.users.deniedDetail")}/>}
         {state === 'unavailable' && <StateNotice warning title={i18n.t("accessUi.users.unavailable")} detail={i18n.t("accessUi.users.retryLater")} onRetry={loadUsers}/>}
         {state === 'error' && <StateNotice warning title={i18n.t("accessUi.users.loadFailed")} detail={i18n.t("accessUi.users.retryDetail")} onRetry={loadUsers}/>}
-        {state === 'empty' && <div className="empty-state">{i18n.t("accessUi.users.empty")}</div>}
+        {state === 'empty' && <Empty title={i18n.t("accessUi.users.empty")} />}
         {state === 'ready' && <UserTable uncertainResends={uncertainResends} users={users} total={total} onEdit={setSelected} canInviteUsers={canInviteUsers} resendingInviteId={resendingInviteId} onResend={(inviteId) => void resendInvite(inviteId)}/>}
       </Card>
 
@@ -142,7 +143,7 @@ export default function AccessPage() {
       </Card>
 
       {selected && selected.trial_level === null && <MemberEditor user={selected} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); loadUsers(); }}/>}
-      {inviteOpen && <InviteUserEditor model={invitationModel} onClose={() => setInviteOpen(false)} onSaved={(status) => { setInviteOpen(false); setInviteMessage(status === 'sent' ? i18n.t("accessUi.users.invited") : i18n.t("accessUi.users.inviteUnconfirmed")); loadUsers(); }}/>}
+      {inviteOpen && <InviteUserEditor model={invitationModel} onClose={() => setInviteOpen(false)} onSaved={(status) => { setInviteOpen(false); setInviteMessage(status === 'sent' ? copy("accessUi.users.invited") : copy("accessUi.users.inviteUnconfirmed")); loadUsers(); }}/>}
     </Page>);
 }
 function InviteUserEditor({ model, onClose, onSaved }: {
@@ -163,13 +164,13 @@ function InviteUserEditor({ model, onClose, onSaved }: {
     const [uncertain, setUncertain] = useState(false);
     const [denied, setDenied] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<Copy | null>(null);
     const invalid = !/^\S+@\S+\.\S+$/.test(email.trim()) || (model === 'legacy' && ((employmentType === 'FULL_TIME' && role === 'contractor') || (employmentType === 'PART_TIME' && (role === 'founder' || role === 'advisor'))));
     async function save() {
         if (saving || denied)
             return;
         if (invalid && !operation.current) {
-            setMessage(i18n.t("accessUi.users.inviteValidation"));
+            setMessage(copy("accessUi.users.inviteValidation"));
             return;
         }
         setSaving(true);
@@ -192,16 +193,16 @@ function InviteUserEditor({ model, onClose, onSaved }: {
                 setEmail('');
                 setDisplayName('');
                 setCategories([]);
-                setMessage(i18n.t("accessUi.users.inviteDenied"));
+                setMessage(copy("accessUi.users.inviteDenied"));
             }
             else if (error instanceof ApiClientError && ['CONFLICT', 'VALIDATION_FAILED', 'INVALID_REQUEST'].includes(error.code)) {
                 operation.current = null;
                 setUncertain(false);
-                setMessage(error.code === 'CONFLICT' ? i18n.t("accessUi.users.inviteConflict") : i18n.t("accessUi.users.inviteCheck"));
+                setMessage(error.code === 'CONFLICT' ? copy("accessUi.users.inviteConflict") : copy("accessUi.users.inviteCheck"));
             }
             else {
                 setUncertain(true);
-                setMessage(i18n.t("accessUi.users.inviteUnknown"));
+                setMessage(copy("accessUi.users.inviteUnknown"));
             }
         }
         finally {
@@ -210,7 +211,7 @@ function InviteUserEditor({ model, onClose, onSaved }: {
     }
     return <Confirm title={i18n.t("accessUi.users.invite")} onCancel={onClose} onConfirm={() => void save()} cancelDisabled={saving} confirmDisabled={saving || denied || (!uncertain && invalid)} confirmLabel={saving ? i18n.t("accessUi.users.processing") : uncertain ? i18n.t("accessUi.users.checkInvite") : i18n.t("accessUi.users.sendInvite")}>
     <p>{i18n.t("accessUi.users.inviteHint")}</p>
-      <fieldset disabled={saving || uncertain || denied} className="mt-5 space-y-4"><label className="block"><span className="text-sm font-medium">{i18n.t("accessUi.users.email")}</span><FieldInput className="mt-2 w-full" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label className="block"><span className="text-sm font-medium">{i18n.t("accessUi.users.nicknameOptional")}</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => setDisplayName(event.target.value)}/></label><label className="block"><span className="text-sm font-medium">{model === 'trial' ? i18n.t("accessUi.users.level") : i18n.t("accessUi.users.role")}</span><FieldSelect aria-label={model === 'trial' ? i18n.t("accessUi.users.level") : i18n.t("accessUi.users.role")} className="mt-2 w-full" value={role} onChange={(event) => { setRole(event.target.value as Role); setCategories([]); }}>{(model === 'trial' ? ['founder', 'l1', 'l2', 'l3'] as const : EDITABLE_ROLES).map((item) => <option key={item} value={item}>{roleLabel(item)}</option>)}</FieldSelect></label>{model === 'trial' && role === 'l2' && <fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.categories")}</legend><div className="mt-2 grid gap-2">{(['international_school', 'local_school'] as const).map(category => <label key={category} className="ui-choice-card"><FieldInput type="checkbox" checked={categories.includes(category)} onChange={() => setCategories(current => current.includes(category) ? current.filter(item => item !== category) : [...current, category])}/><span>{category === 'international_school' ? i18n.t("accessUi.category.international_school") : i18n.t("accessUi.category.local_school")}</span></label>)}</div><p className="form-help mt-2">{i18n.t("accessUi.users.categoriesHint")}</p></fieldset>}<fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.employment")}</legend><div className="mt-2 grid grid-cols-2 gap-2">{(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="invite-employment-type" checked={employmentType === value} onChange={() => setEmploymentType(value)}/><span><strong>{value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : i18n.t("accessUi.employment.PART_TIME")}</strong></span></label>)}</div></fieldset>{message && <div className="form-error" role="alert"><Icon name="shield" size={15}/><span>{message}</span></div>}</fieldset>
+      <fieldset disabled={saving || uncertain || denied} className="mt-5 space-y-4"><label className="block"><span className="text-sm font-medium">{i18n.t("accessUi.users.email")}</span><FieldInput className="mt-2 w-full" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label className="block"><span className="text-sm font-medium">{i18n.t("accessUi.users.nicknameOptional")}</span><FieldInput className="mt-2 w-full" value={displayName} maxLength={100} onChange={(event) => setDisplayName(event.target.value)}/></label><label className="block"><span className="text-sm font-medium">{model === 'trial' ? i18n.t("accessUi.users.level") : i18n.t("accessUi.users.role")}</span><FieldSelect aria-label={model === 'trial' ? i18n.t("accessUi.users.level") : i18n.t("accessUi.users.role")} className="mt-2 w-full" value={role} onChange={(event) => { setRole(event.target.value as Role); setCategories([]); }}>{(model === 'trial' ? ['founder', 'l1', 'l2', 'l3'] as const : EDITABLE_ROLES).map((item) => <option key={item} value={item}>{roleLabel(item)}</option>)}</FieldSelect></label>{model === 'trial' && role === 'l2' && <fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.categories")}</legend><div className="mt-2 grid gap-2">{(['international_school', 'local_school'] as const).map(category => <label key={category} className="ui-choice-card"><FieldInput type="checkbox" checked={categories.includes(category)} onChange={() => setCategories(current => current.includes(category) ? current.filter(item => item !== category) : [...current, category])}/><span>{category === 'international_school' ? i18n.t("accessUi.category.international_school") : i18n.t("accessUi.category.local_school")}</span></label>)}</div><p className="ui-muted">{i18n.t("accessUi.users.categoriesHint")}</p></fieldset>}<fieldset><legend className="text-sm font-medium">{i18n.t("accessUi.users.employment")}</legend><div className="mt-2 grid grid-cols-2 gap-2">{(['FULL_TIME', 'PART_TIME'] as const).map((value) => <label key={value} className={`ui-choice-card ${employmentType === value ? 'selected' : ''}`}><FieldInput type="radio" name="invite-employment-type" checked={employmentType === value} onChange={() => setEmploymentType(value)}/><span><strong>{value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : i18n.t("accessUi.employment.PART_TIME")}</strong></span></label>)}</div></fieldset>{message && <Notice warning><CopyText value={message} /></Notice>}</fieldset>
   </Confirm>;
 }
 function UserTable({ uncertainResends, users, total, onEdit, canInviteUsers, resendingInviteId, onResend }: {
@@ -248,7 +249,7 @@ function MemberEditor({ user, onClose, onSaved }: {
     const [employmentType, setEmploymentType] = useState<EmploymentType>(() => user.employment_type ?? inferredEmploymentType(user.roles.map((item) => item.role)));
     const [roles, setRoles] = useState<readonly Role[]>(() => user.roles.map((item) => item.role));
     const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<Copy | null>(null);
     const validation = validateMemberSelection(displayName, employmentType, roles);
     function toggleRole(role: Role) {
         setMessage(null);
@@ -272,13 +273,13 @@ function MemberEditor({ user, onClose, onSaved }: {
         }
         catch (error) {
             if (error instanceof ApiClientError && error.code === 'STALE_VERSION')
-                setMessage(i18n.t("accessUi.users.editStale"));
+                setMessage(copy("accessUi.users.editStale"));
             else if (error instanceof ApiClientError && error.code === 'CONFLICT')
-                setMessage(i18n.t("accessUi.users.editConflict"));
+                setMessage(copy("accessUi.users.editConflict"));
             else if (error instanceof ApiClientError && error.code === 'FORBIDDEN')
-                setMessage(i18n.t("accessUi.users.editDenied"));
+                setMessage(copy("accessUi.users.editDenied"));
             else
-                setMessage(i18n.t("accessUi.users.editFailed"));
+                setMessage(copy("accessUi.users.editFailed"));
         }
         finally {
             setSaving(false);
@@ -297,7 +298,7 @@ function MemberEditor({ user, onClose, onSaved }: {
             {EDITABLE_ROLES.map((role) => <label key={role} className={`ui-choice-card min-w-0 ${roles.includes(role) ? 'selected' : ''}`}><FieldInput type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={roles.includes(role)} onChange={() => toggleRole(role)}/><span className="min-w-0"><strong className="break-words">{roleLabel(role)}</strong></span></label>)}
           </div></fieldset>
 
-          {(message || validation) && <div className="form-error" role="alert"><Icon name="shield" size={15}/><span>{message ?? validation}</span></div>}
+          {(message || validation) && <Notice warning><CopyText value={(message ?? validation)!} /></Notice>}
         </div>
 
     <SystemData><p>{user.user_id}</p><p>{user.access_version}</p></SystemData>
@@ -317,15 +318,15 @@ function roleLabel(role: Role): string {
 function employmentLabel(value: EmploymentType | null): string { return value === 'FULL_TIME' ? i18n.t("accessUi.employment.FULL_TIME") : value === 'PART_TIME' ? i18n.t("accessUi.employment.PART_TIME") : i18n.t("accessUi.employment.unset"); }
 function inferredEmploymentType(roles: readonly Role[]): EmploymentType { return roles.includes('contractor') ? 'PART_TIME' : 'FULL_TIME'; }
 function formatDate(value: string): string { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('zh-HK'); }
-function validateMemberSelection(displayName: string, employmentType: EmploymentType, roles: readonly Role[]): string | null {
+function validateMemberSelection(displayName: string, employmentType: EmploymentType, roles: readonly Role[]): Copy | null {
     if (displayName.trim().length < 1)
-        return i18n.t("accessUi.users.nicknameRequired");
+        return copy("accessUi.users.nicknameRequired");
     if (roles.includes('contractor') && roles.length > 1)
-        return i18n.t("accessUi.users.contractorAlone");
+        return copy("accessUi.users.contractorAlone");
     if (employmentType === 'FULL_TIME' && roles.includes('contractor'))
-        return i18n.t("accessUi.users.fullTimeNoContractor");
+        return copy("accessUi.users.fullTimeNoContractor");
     if (employmentType === 'PART_TIME' && (roles.includes('founder') || roles.includes('advisor')))
-        return i18n.t("accessUi.users.partTimeLimits");
+        return copy("accessUi.users.partTimeLimits");
     return null;
 }
 function decodeUserDirectory(value: unknown): {

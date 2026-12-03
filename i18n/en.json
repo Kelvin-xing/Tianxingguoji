@@ -709,6 +709,19 @@
       "duplicateOverride": "I have checked and still want to create a separate guardian.",
       "processing": "Processing…",
       "submit": "Create and link guardian"
+    },
+    "validation": {
+      "studentName": "Enter the student's name.",
+      "dateOfBirth": "Enter a valid date of birth.",
+      "studentEmail": "Enter a valid student email.",
+      "existingGuardian": "Choose a valid existing guardian again.",
+      "guardianName": "Enter the primary guardian's name.",
+      "guardianEmail": "Enter a valid guardian email.",
+      "guardianContact": "Enter at least the guardian's email or phone.",
+      "studentNameLength": "The student's name must be 1 to 512 characters.",
+      "studentPhoneLength": "The student's phone cannot exceed 64 characters.",
+      "guardianNameLength": "The guardian's name must be 1 to 512 characters.",
+      "guardianPhoneLength": "The guardian's phone cannot exceed 64 characters."
     }
   },
   "todayTrial": {
@@ -1345,7 +1358,6 @@
       "deniedDetail": "This account does not have permission to view this record.",
       "notFound": "Referral source not found",
       "notFoundDetail": "This record does not exist or is not visible right now.",
-      "crumb": "Source details",
       "section": "Source details",
       "sectionHint": "The source type cannot change after creation; a deactivated source cannot be reactivated.",
       "edit": "Edit source",

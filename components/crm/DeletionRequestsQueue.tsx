@@ -1,7 +1,8 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { PageHeader, Tag, FieldSelect, Button, Card } from '@/components/ui/standard';
+import { PageHeader, Tag, FieldSelect, Button, Card, CopyText } from '@/components/ui/standard';
 import Link from 'next/link';
 import { DeletionDecisionControl } from './DeletionDecisionControl';
 import { useEffect, useState } from 'react';
@@ -25,7 +26,7 @@ export function DeletionRequestsQueue() {
   useTranslation();
     const [busy, setBusy] = useState(false);
     const [reviewing, setReviewing] = useState<string | null>(null);
-    const [notice, setNotice] = useState('');
+    const [notice, setNotice] = useState<Copy | null>(null);
     const [filter, setFilter] = useState<QueueFilter>('all');
     const [state, setState] = useState<QueueState>({ kind: 'loading' });
     const [reloadToken, setReloadToken] = useState(0);
@@ -62,7 +63,7 @@ export function DeletionRequestsQueue() {
     return (<div className="ui-page ui-standard">
       <PageHeader title={i18n.t("deletionUi.title")} description={i18n.t("deletionUi.description")}/>
 
-      {notice ? <p role="status" className="ui-notice">{notice}</p> : null}
+      {notice ? <p role="status" className="ui-notice"><CopyText value={notice} /></p> : null}
       <Card className="" aria-labelledby="deletion-request-queue-heading">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5">
           <div>
@@ -81,7 +82,7 @@ export function DeletionRequestsQueue() {
 
         {state.items.length === 0
             ? <div className="ui-empty"><Icon name="check-circle" size={20}/><strong>{i18n.t("deletionUi.empty")}</strong><span>{i18n.t("deletionUi.emptyDetail")}</span></div>
-            : <div className="divide-y" style={{ borderColor: 'var(--border)' }}>{state.items.map((item) => <DeletionRequestRow key={`${item.entity_type}:${item.entity_id}`} item={item} busy={busy || (reviewing !== null && reviewing !== item.request_id)} onBusy={setBusy} onReviewing={value => setReviewing(value ? item.request_id : null)} onCompleted={() => { setReviewing(null); setNotice(i18n.t("deletionUi.saved")); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }} onDenied={unauthenticated => { setNotice(''); setState({ kind: unauthenticated ? 'unauthenticated' : 'denied' }); }} onReload={() => { setReviewing(null); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }}/>)}</div>}
+            : <div className="divide-y" style={{ borderColor: 'var(--border)' }}>{state.items.map((item) => <DeletionRequestRow key={`${item.entity_type}:${item.entity_id}`} item={item} busy={busy || (reviewing !== null && reviewing !== item.request_id)} onBusy={setBusy} onReviewing={value => setReviewing(value ? item.request_id : null)} onCompleted={() => { setReviewing(null); setNotice(copy("deletionUi.saved")); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }} onDenied={unauthenticated => { setNotice(null); setState({ kind: unauthenticated ? 'unauthenticated' : 'denied' }); }} onReload={() => { setReviewing(null); setState({ kind: 'loading' }); setReloadToken(value => value + 1); }}/>)}</div>}
         <div className="pt-4 text-xs" style={{ color: 'var(--text-muted)' }} aria-live="polite">{i18n.t("deletionUi.total", { count: state.items.length })}</div>
       </Card>
     </div>);

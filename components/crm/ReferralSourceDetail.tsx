@@ -190,9 +190,7 @@ export function ReferralSourceDetail({ sourceId }: {
         return <div className="ui-page ui-standard"><Card className="" aria-busy={state === 'loading'}><div className="ui-empty"><strong>{content[0]}</strong><div className="mt-1">{content[1]}</div>{state === 'unauthenticated' ? <Link href="/login" className="ui-button ui-primary mt-3">{i18n.t("referralUi.relogin")}</Link> : null}{state === 'unavailable' ? <Button type="button" variant="secondary" className="ui-fit mt-3" onClick={() => void load()}>{i18n.t("referralUi.reload")}</Button> : null}</div></Card></div>;
     }
     return (<div className="ui-page ui-standard">
-      <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-        <Link href="/referral-sources" className="quiet-link">{i18n.t("referralUi.title")}</Link><Icon name="chevron-right" size={14}/><span>{i18n.t("referralUi.detail.crumb")}</span>
-      </div>
+      <Link href="/referral-sources" className="ui-back">{i18n.t("referralUi.title")}</Link>
       <PageHeader title={source.display_name} description={sourceTypeLabel(source.source_type)}><Tag tone={source.status === 'active' ? 'primary' : 'neutral'}>{source.status === 'active' ? i18n.t("referralUi.status.active") : i18n.t("referralUi.status.inactive")}</Tag></PageHeader>
 
       {notice ? <NoticeView notice={notice}/> : null}

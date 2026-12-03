@@ -1,6 +1,11 @@
-import { TranslatedText } from '@/components/ui/standard'
+'use client'
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 
 import { CaseIntakeWorkspace } from '@/components/crm/CaseIntakeWorkspace'
+import { Page, PageHeader } from '@/components/ui/standard'
 
-export default function NewCasePage() { return <div className="max-w-5xl mx-auto space-y-6"><div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}><Link href="/cases" className="quiet-link"><TranslatedText translationKey="caseUi.list.title" /></Link><span>/</span><span><TranslatedText translationKey="caseUi.list.create" /></span></div><section><div className="eyebrow">CRM · <TranslatedText translationKey="caseUi.list.title" /></div><h2 className="page-title"><TranslatedText translationKey="caseUi.list.create" /></h2><p className="page-subtitle"><TranslatedText translationKey="caseUi.newCaseDescription" /></p></section><CaseIntakeWorkspace /></div> }
+export default function NewCasePage() {
+  const { t } = useTranslation()
+  return <Page><Link href="/cases" className="ui-back">{t('caseUi.list.title')}</Link><PageHeader title={t('caseUi.list.create')} description={t('caseUi.newCaseDescription')} /><CaseIntakeWorkspace /></Page>
+}

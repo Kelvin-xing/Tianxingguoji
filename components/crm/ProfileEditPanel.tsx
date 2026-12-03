@@ -1,7 +1,8 @@
 'use client';
+import type { Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { FieldInput, Button } from '@/components/ui/standard';
+import { FieldInput, Button, CopyText } from '@/components/ui/standard';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/workspace/Icon';
 import { ProfileUpdateIdempotencyAttempt, classifyProfileMaintenanceFailure, updateGuardianProfile, updateStudentProfile, validateGuardianProfileDraft, validateStudentProfileDraft, type GuardianProfileDraft, type ProfileValidation, type StudentDetail, type StudentGuardianItem, type StudentProfileDraft, } from '@/modules/crm/client';
@@ -145,7 +146,7 @@ export function GuardianProfileEditor({ guardian, onCancel, onSaved, onReload, }
           <FieldInput id="guardian-profile-phone" type="tel" value={draft.phone} onChange={(event) => change('phone', event.target.value)} autoComplete="tel" aria-invalid={Boolean(validation.phone ?? validation.contact)}/>
         </ProfileField>
       </div>
-      {validation.contact ? <p role="alert" className="ui-muted text-red-700">{validation.contact}</p> : null}
+      {validation.contact ? <p role="alert" className="ui-muted text-red-700"><CopyText value={validation.contact} /></p> : null}
       <ProfileFeedback state={submitState} onReload={onReload}/>
       <EditorActions pending={submitState.kind === 'saving' || submitState.kind === 'success'} saveLabel={i18n.t("studentUi.profileEdit.saveGuardian")} onCancel={() => { attempt.current.complete(); onCancel(); }}/>
     </form>);
@@ -154,11 +155,11 @@ function ProfileField({ label, id, required, error, children }: {
     readonly label: string;
     readonly id: string;
     readonly required?: boolean;
-    readonly error?: string;
+    readonly error?: Copy;
     readonly children: ReactNode;
 }) {
     const errorId = `${id}-error`;
-    return <div className="ui-field"><label htmlFor={id}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label>{children}{error ? <span id={errorId} role="alert" className="ui-muted font-normal text-red-700">{error}</span> : null}</div>;
+    return <div className="ui-field"><label htmlFor={id}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label>{children}{error ? <span id={errorId} role="alert" className="ui-muted font-normal text-red-700"><CopyText value={error} /></span> : null}</div>;
 }
 function EditorActions({ pending, saveLabel, onCancel }: {
     readonly pending: boolean;

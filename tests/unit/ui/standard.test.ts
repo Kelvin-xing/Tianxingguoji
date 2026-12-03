@@ -143,8 +143,8 @@ test('task-only Today subtitle has matching Chinese and English task-only copy',
 });
 
 test('shell state surface provides bounded standard card layout', () => {
-  const html = renderToStaticMarkup(createElement(ui.StatePage, { children:
-    createElement(ui.Card, {}, createElement(ui.Empty, { title: '找不到此頁面', detail: '請返回工作台。', action: createElement('a', { href: '/today' }, '返回首頁') })) }));
+  const html = renderToStaticMarkup(createElement(ui.StatePage, null,
+    createElement(ui.Card, {}, createElement(ui.Empty, { title: '找不到此頁面', detail: '請返回工作台。', action: createElement('a', { href: '/today' }, '返回首頁') }))));
   assert.match(html, /ui-standard ui-shell ui-centered-state/);
   assert.match(html, /ui-card/);
   assert.match(html, /<h2>找不到此頁面<\/h2>/);

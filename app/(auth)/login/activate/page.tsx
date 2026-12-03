@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { TranslatedText } from "@/components/ui/standard";
+import { Card, Notice, StatePage, TranslatedText } from "@/components/ui/standard";
 
 import { InviteActivationForm } from "./InviteActivationForm";
 
@@ -19,25 +19,15 @@ export default async function InviteActivationPage({
   const errorMessage = error ? errorMessages[error] : undefined;
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--page-bg)" }}>
-      <section className="w-full max-w-md">
-        <div className="mb-8">
-          <div className="eyebrow"><TranslatedText translationKey="loginUi.eyebrow" /></div>
-          <h1 className="text-2xl font-semibold mt-2" style={{ color: "var(--text-primary)" }}>
-            <TranslatedText translationKey="loginUi.activate.title" />
-          </h1>
-          <p className="mt-2 text-sm leading-6" style={{ color: "var(--text-secondary)" }}>
-            <TranslatedText translationKey="loginUi.activate.description" />
-          </p>
-        </div>
-        {errorMessage ? (
-          <p className="form-error mb-4" role="alert"><TranslatedText translationKey={errorMessage} /></p>
-        ) : null}
+    <StatePage>
+      <Card>
+        <p className="ui-muted"><TranslatedText translationKey="loginUi.eyebrow" /></p>
+        <h1><TranslatedText translationKey="loginUi.activate.title" /></h1>
+        <p className="ui-muted"><TranslatedText translationKey="loginUi.activate.description" /></p>
+        {errorMessage ? <Notice warning><TranslatedText translationKey={errorMessage} /></Notice> : null}
         <InviteActivationForm />
-        <Link className="inline-block mt-6 text-sm" href="/login">
-          <TranslatedText translationKey="loginUi.activate.back" />
-        </Link>
-      </section>
-    </main>
+        <Link className="ui-link" href="/login"><TranslatedText translationKey="loginUi.activate.back" /></Link>
+      </Card>
+    </StatePage>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { CaseSystemDataEntry } from "./CaseSystemData";
 import { useTranslation } from "react-i18next";
-import { MissingCount, DataList } from "@/components/ui/standard";
+import { MissingCount, DataList, CopyText } from "@/components/ui/standard";
 import { Card, FieldSelect, Button, FieldInput } from "@/components/ui/standard";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -73,7 +74,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
     const [dirtyFieldIds, setDirtyFieldIds] = useState<ReadonlySet<string>>(() => new Set());
     const [savingAll, setSavingAll] = useState(false);
     const [completing, setCompleting] = useState(false);
-    const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<Copy | null>(null);
     const [conflict, setConflict] = useState<ConflictState | null>(null);
     const answeredFieldIds = new Set(view.answers
         .filter((answer) => answer.semantic_state === "provided")
@@ -138,7 +139,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                 return next;
             });
             setConflict(null);
-            setNotice(i18n.t("assessmentUi.saved"));
+            setNotice(copy("assessmentUi.saved"));
             return true;
         }
         catch (error) {
@@ -152,10 +153,10 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                     }
                 }
                 catch { /* preserve the local draft when refresh is unavailable */ }
-                setNotice(i18n.t("assessmentUi.fieldStale"));
+                setNotice(copy("assessmentUi.fieldStale"));
             }
             else {
-                setNotice(i18n.t("assessmentUi.saveFailed"));
+                setNotice(copy("assessmentUi.saveFailed"));
             }
             return false;
         }
@@ -196,7 +197,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                 status: "background_complete",
                 record_version: Number(payload.record_version),
             }));
-            setNotice(i18n.t("assessmentUi.backgroundDone"));
+            setNotice(copy("assessmentUi.backgroundDone"));
             router.refresh();
         }
         catch (error) {
@@ -207,10 +208,10 @@ export function AssessmentEditor({ endpoint, initialView, }: {
                     setDrafts((current) => mergeDrafts(current, latestView));
                 }
                 catch { /* retain current state */ }
-                setNotice(error.code === "STALE_VERSION" ? i18n.t("assessmentUi.statusStale") : i18n.t("assessmentUi.backgroundIncomplete"));
+                setNotice(error.code === "STALE_VERSION" ? copy("assessmentUi.statusStale") : copy("assessmentUi.backgroundIncomplete"));
                 return;
             }
-            setNotice(i18n.t("assessmentUi.completeFailed"));
+            setNotice(copy("assessmentUi.completeFailed"));
         }
         finally {
             setCompleting(false);
@@ -231,7 +232,7 @@ export function AssessmentEditor({ endpoint, initialView, }: {
         </div>
       </div>
       {!view.access.can_edit ? (<div className="ui-notice" role="status">{i18n.t("assessmentUi.readOnly")}</div>) : null}
-      {notice && <div className="ui-notice mb-4" role="status"><Icon name="activity" size={15}/><span>{notice}</span></div>}
+      {notice && <div className="ui-notice mb-4" role="status"><Icon name="activity" size={15}/><span><CopyText value={notice} /></span></div>}
       {!editing && <><DataList items={view.schema.fields.flatMap(field => {
         const answer = view.answers.find(item => item.field_id === field.field_id);
         return answer && answer.semantic_state !== 'unknown' ? [{ label: fieldLabel(field), value: describeDraft(toDraft(answer)) }] : [];

@@ -1,7 +1,8 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { Confirm, FieldInput, Button } from '@/components/ui/standard';
+import { Confirm, FieldInput, Button, CopyText } from '@/components/ui/standard';
 import { useRef, useState } from 'react';
 import { decidePendingDeletion, classifyPendingDeletionFailure, type PendingDeletionSummary } from '@/modules/crm/client';
 export function DeletionDecisionControl({ item, busy, onBusy, onCompleted, onDenied, onReload, onReviewing }: {
@@ -16,7 +17,7 @@ export function DeletionDecisionControl({ item, busy, onBusy, onCompleted, onDen
   useTranslation();
     const [decision, setDecision] = useState<'approve' | 'reject' | null>(null);
     const [confirmed, setConfirmed] = useState(false);
-    const [message, setMessage] = useState('');
+    const [message, setMessage] = useState<Copy | null>(null);
     const [uncertain, setUncertain] = useState(false);
     const [needsReload, setNeedsReload] = useState(false);
     const lock = useRef(false);
@@ -25,7 +26,7 @@ export function DeletionDecisionControl({ item, busy, onBusy, onCompleted, onDen
         onReviewing(value !== null);
         setDecision(value);
         setConfirmed(false);
-        setMessage('');
+        setMessage(null);
         setNeedsReload(false);
         attempt.current = null;
     }
@@ -34,7 +35,7 @@ export function DeletionDecisionControl({ item, busy, onBusy, onCompleted, onDen
             return;
         lock.current = true;
         onBusy(true);
-        setMessage('');
+        setMessage(null);
         try {
             attempt.current ??= `deletion-decision-${crypto.randomUUID()}`;
             await decidePendingDeletion(item, decision, attempt.current);
@@ -49,15 +50,15 @@ export function DeletionDecisionControl({ item, busy, onBusy, onCompleted, onDen
             if (failure === 'stale' || failure === 'conflict' || failure === 'not_found') {
                 setUncertain(false);
                 setNeedsReload(true);
-                setMessage(i18n.t("deletionUi.decision.stale"));
+                setMessage(copy("deletionUi.decision.stale"));
             }
             else if (failure === 'validation') {
                 setUncertain(false);
-                setMessage(i18n.t("deletionUi.decision.validation"));
+                setMessage(copy("deletionUi.decision.validation"));
             }
             else {
                 setUncertain(true);
-                setMessage(i18n.t("deletionUi.decision.unavailable"));
+                setMessage(copy("deletionUi.decision.unavailable"));
             }
         }
         finally {
@@ -70,7 +71,7 @@ export function DeletionDecisionControl({ item, busy, onBusy, onCompleted, onDen
             <Confirm title={i18n.t("deletionUi.decision.title", { name: item.display_label })} onCancel={() => choose(null)} cancelDisabled={busy || uncertain || needsReload} onConfirm={() => void submit()} confirmDisabled={busy || !confirmed || needsReload} confirmLabel={busy ? i18n.t("deletionUi.decision.processing") : uncertain ? i18n.t("deletionUi.decision.retry") : decision === 'approve' ? i18n.t("deletionUi.decision.confirmApprove") : i18n.t("deletionUi.decision.confirmReject")}>
         <p>{decision === 'approve' ? i18n.t("deletionUi.decision.approveHint") : i18n.t("deletionUi.decision.rejectHint")}</p>
         <label className="flex items-start gap-2"><FieldInput type="checkbox" checked={confirmed} disabled={busy || uncertain || needsReload} onChange={event => setConfirmed(event.target.checked)}/><span>{i18n.t("deletionUi.decision.checked")}{decision === 'approve' ? i18n.t("deletionUi.decision.approve") : i18n.t("deletionUi.decision.reject")}。</span></label>
-        {message ? <p role="alert">{message}</p> : null}
+        {message ? <p role="alert"><CopyText value={message} /></p> : null}
         <div className="flex flex-wrap gap-2">
           {needsReload && <Button type="button" variant="secondary" disabled={busy} onClick={onReload}>{i18n.t("deletionUi.decision.reloadList")}</Button>}
         </div>

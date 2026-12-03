@@ -1,8 +1,9 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react';
 import { listNotifications, markRead, resolveTarget, type NotificationDto } from './f4-client';
-import { Card, Table, Tag, Button, Notice, Empty } from '@/components/ui/standard';
+import { Card, Table, Tag, Button, Notice, Empty, CopyText } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
 import { ApiClientError } from '@/lib/api/client';
 type State = 'loading' | 'ready' | 'empty' | 'denied' | 'unavailable' | 'error' | 'stale';
@@ -11,7 +12,7 @@ export function NotificationsWorkspace() {
     const [items, setItems] = useState<readonly NotificationDto[]>([]);
     const [state, setState] = useState<State>('loading');
     const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<Copy | null>(null);
     const [retry, setRetry] = useState(false);
     const [pending, setPending] = useState<{
         item: NotificationDto;
@@ -54,7 +55,7 @@ export function NotificationsWorkspace() {
             }
             else {
                 setRetry(true);
-                setMessage(i18n.t("notificationUi.readUnknown"));
+                setMessage(copy("notificationUi.readUnknown"));
             }
         }
         finally {
@@ -73,7 +74,7 @@ export function NotificationsWorkspace() {
             if (isDenied(error))
                 denied();
             else
-                setMessage(i18n.t("notificationUi.openFailed"));
+                setMessage(copy("notificationUi.openFailed"));
         }
         finally {
             setBusy(false);
@@ -92,7 +93,7 @@ export function NotificationsWorkspace() {
     if (state === 'error')
         return <Empty title={i18n.t("notificationUi.loadFailed")} action={<Button onClick={load}>{i18n.t("notificationUi.reload")}</Button>}/>;
     return <Card aria-label={i18n.t("notificationUi.list")}>
-    {message && <Notice warning>{message}</Notice>}
+    {message && <Notice warning><CopyText value={message} /></Notice>}
     {retry && pending && <Button variant="secondary" disabled={busy} onClick={() => void read(pending.item)}>{i18n.t("notificationUi.retryRead")}</Button>}
     <Table headings={[t('workUi.notification'), t('workUi.date'), t('workUi.status'), t('workUi.actions')]}>
       {items.map(item => <tr key={item.id}>

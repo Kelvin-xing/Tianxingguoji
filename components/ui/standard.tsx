@@ -1,11 +1,12 @@
 'use client';
+import type { Copy } from "./copy";
 import { useEffect, useRef, useState, type ReactNode, type ComponentPropsWithRef, type HTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import './standard.css';
 export function Page({ children }: { children?: ReactNode }) {
   return <div className="ui-page ui-standard">{children}</div>;
 }
-export function PageHeader({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ title, description, action, children }: { title: ReactNode; description?: string; action?: ReactNode; children?: ReactNode }) {
   return <header className="ui-header">
     <div>
       <h1>{title}</h1>
@@ -119,6 +120,11 @@ export function Confirm({ title, children, onCancel, onConfirm, confirmLabel, co
 export function TranslatedText({ translationKey }: { translationKey: string }) {
   const { t } = useTranslation();
   return <>{t(translationKey)}</>;
+}
+/** Renders a stored Copy in the current language and re-renders when the language changes. */
+export function CopyText({ value }: { value: Copy }) {
+  const { t } = useTranslation();
+  return <>{t(value.key, value.values)}</>;
 }
 
 /** Bare controls for existing labelled forms; retain their names, refs and native validation. */

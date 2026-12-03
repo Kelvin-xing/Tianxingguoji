@@ -57,7 +57,7 @@ test("CandidateList workspace exposes bounded states, fields and accessible cont
   assert.equal(zh.overdueRisk, "已逾期風險");
   assert.equal(zh.deadlineMissing, "未記錄（歷史版本）");
   assert.equal(zh.guardianSavedPending, "確認已儲存，申請任務待自動恢復。");
-  assert.match(workspace, /t\("candidateUi\.guardianSaved", \{ count: receipt\.automation\.provisioned_count \}\)/);
+  assert.match(workspace, /copy\("candidateUi\.guardianSaved", \{ count: receipt\.automation\.provisioned_count \}\)/);
   assert.equal(zh.guardianSaved, "確認已儲存，已自動建立 {{count}} 項申請任務。");
   assert.match(workspace, /guardianConfirmationTimeError\(decidedAt, approvedAt\)/);
   assert.match(workspace, /step="0.001"/);
@@ -96,7 +96,7 @@ test("a stale school pin reloads school options and keeps the advisor draft for 
   assert.match(refresh, /latest = await listCandidateSchoolOptions\(\)/);
   assert.match(refresh, /now\.resolved_revision_id !== school\.resolved_revision_id \|\| now\.resolution_sha256 !== school\.resolution_sha256/);
   assert.match(refresh, /setSchools\(latest\)/);
-  assert.match(refresh, /t\("candidateUi\.schoolsChanged"\)/);
+  assert.match(refresh, /copy\("candidateUi\.schoolsChanged"\)/);
   assert.match((await candidateCopy("zh-TW")).schoolsChanged, /所選學校的資料剛更新/);
   // The draft (deadlines and summary) survives; only schools that no longer exist are deselected.
   assert.doesNotMatch(refresh, /setApplicationDeadlines|setChangeSummary/);

@@ -1,6 +1,7 @@
 'use client';
+import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
-import { Page, Card, PageHeader, Button, ConfirmButton, FieldInput, FieldSelect, Table, Tag, SystemData } from '@/components/ui/standard';
+import { Page, Card, PageHeader, Button, ConfirmButton, FieldInput, FieldSelect, Table, Tag, SystemData, CopyText, Notice } from '@/components/ui/standard';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiClientError, expectArray, expectRecord, expectString, requestApi } from '@/lib/api/client';
@@ -25,7 +26,7 @@ export function TrialMemberPanel() {
     const { t } = useTranslation();
     const [directory, setDirectory] = useState<Directory | null>(null);
     const [selected, setSelected] = useState<Member | null>(null);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<Copy | null>(null);
     const [loading, setLoading] = useState(true);
     const [denied, setDenied] = useState(false);
     const load = useCallback(async (signal?: AbortSignal) => {
@@ -56,7 +57,7 @@ export function TrialMemberPanel() {
     }, [load]);
     return <Page>
     <PageHeader title={i18n.t("accessUi.member.title")} description={i18n.t("accessUi.member.description")}/>
-    {message && <div role="alert" className="form-error">{message}</div>}
+    {message && <Notice warning><CopyText value={message} /></Notice>}
     {loading && <p role="status">{i18n.t("accessUi.member.loading")}</p>}
     {!loading && !denied && !directory && <Button variant="secondary" onClick={() => void load()}>{i18n.t("accessUi.reload")}</Button>}
     {!loading && !denied && directory && <>
@@ -90,7 +91,7 @@ function LevelEditor({ member, bootstrap, onCancel, onSaved }: {
     const [categories, setCategories] = useState<readonly K12BusinessCategory[]>(member.categories);
     const [enabled, setEnabled] = useState(member.status !== 'disabled');
     const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<Copy | null>(null);
     const attempt = useRef<{
         signature: string;
         key: string;
@@ -129,22 +130,22 @@ function LevelEditor({ member, bootstrap, onCancel, onSaved }: {
       {categories.length === 0 && <p className="text-sm mt-2">{i18n.t("accessUi.member.categoriesHint")}</p>}</fieldset>}
     {!bootstrap && <label className="flex items-center gap-2 mt-4"><FieldInput type="checkbox" checked={enabled} disabled={saving || member.status === "disabled"} onChange={(e) => setEnabled(e.target.checked)}/>{i18n.t("accessUi.member.enable")}</label>}
     <SystemData><p>{member.userId}</p><p>{member.version}</p></SystemData>
-    {message && <p role="alert" className="form-error mt-4">{message}</p>}
+    {message && <Notice warning><CopyText value={message} /></Notice>}
     <div className="flex flex-wrap justify-end gap-2 mt-5"><Button variant="secondary" disabled={saving} onClick={onCancel}>{i18n.t("accessUi.member.cancel")}</Button><ConfirmButton confirmation={i18n.t("accessUi.member.save")} confirmationDetail={<><p>{member.name || member.email}</p><p>{levelNames()[level]} · {enabled ? i18n.t("accessUi.member.enable") : i18n.t("accessUi.member.disabled")}</p>{level === 'l2' && <p>{categories.map(category => categoryNames()[category]).join(i18n.t('accessUi.listSeparator')) || i18n.t("accessUi.member.noCategories")}</p>}</>} variant="primary" disabled={saving} onClick={() => void save()}>{saving ? i18n.t("accessUi.member.saving") : i18n.t("accessUi.member.save")}</ConfirmButton></div>
   </Card>;
 }
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown): Copy {
     if (!(error instanceof ApiClientError))
-        return i18n.t("accessUi.member.notice.failed");
+        return copy("accessUi.member.notice.failed");
     if (error.code === 'FORBIDDEN')
-        return i18n.t("accessUi.member.notice.founderOnly");
+        return copy("accessUi.member.notice.founderOnly");
     if (error.code === 'STALE_VERSION')
-        return i18n.t("accessUi.member.notice.stale");
+        return copy("accessUi.member.notice.stale");
     if (error.code === 'CONFLICT')
-        return i18n.t("accessUi.member.notice.lastFounder");
+        return copy("accessUi.member.notice.lastFounder");
     if (error.code === 'VALIDATION_FAILED')
-        return i18n.t("accessUi.member.notice.validation");
-    return i18n.t("accessUi.member.notice.unavailable");
+        return copy("accessUi.member.notice.validation");
+    return copy("accessUi.member.notice.unavailable");
 }
 function decodeDirectory(value: unknown): Directory {
     const root = expectRecord(value);

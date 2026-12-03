@@ -85,12 +85,15 @@ export interface GuardianProfileDraft {
   readonly expected_record_version: number;
 }
 
+/** A validation message as a translation key; the form translates it when it is shown. */
+export type ValidationMessage = Readonly<{ key: string }>;
+
 export interface ProfileValidation {
-  readonly displayName?: string;
-  readonly dateOfBirth?: string;
-  readonly email?: string;
-  readonly phone?: string;
-  readonly contact?: string;
+  readonly displayName?: ValidationMessage;
+  readonly dateOfBirth?: ValidationMessage;
+  readonly email?: ValidationMessage;
+  readonly phone?: ValidationMessage;
+  readonly contact?: ValidationMessage;
 }
 
 export interface UpdatedStudentProfile {
@@ -146,13 +149,13 @@ export interface PotentialDuplicateResult {
 }
 
 export interface StudentCreateValidation {
-  readonly studentDisplayName?: string;
-  readonly studentDateOfBirth?: string;
-  readonly studentEmail?: string;
-  readonly guardianDisplayName?: string;
-  readonly guardianEmail?: string;
-  readonly guardianContact?: string;
-  readonly guardianSelection?: string;
+  readonly studentDisplayName?: ValidationMessage;
+  readonly studentDateOfBirth?: ValidationMessage;
+  readonly studentEmail?: ValidationMessage;
+  readonly guardianDisplayName?: ValidationMessage;
+  readonly guardianEmail?: ValidationMessage;
+  readonly guardianContact?: ValidationMessage;
+  readonly guardianSelection?: ValidationMessage;
 }
 
 export interface CreatedStudentAggregate {
@@ -989,46 +992,46 @@ export function correctDuplicateMerge(
 }
 
 export function validateStudentCreateDraft(draft: StudentCreateDraft): StudentCreateValidation {
-  const errors: Record<string, string> = {};
-  if (!draft.student.display_name.trim()) errors.studentDisplayName = "請輸入學生姓名。";
+  const errors: Record<string, ValidationMessage> = {};
+  if (!draft.student.display_name.trim()) errors.studentDisplayName = { key: "studentUi.validation.studentName" };
   if (draft.student.date_of_birth && !isValidDate(draft.student.date_of_birth)) {
-    errors.studentDateOfBirth = "請輸入有效的出生日期。";
+    errors.studentDateOfBirth = { key: "studentUi.validation.dateOfBirth" };
   }
   if (draft.student.contact_email && !isValidEmail(draft.student.contact_email)) {
-    errors.studentEmail = "請輸入有效的學生 Email。";
+    errors.studentEmail = { key: "studentUi.validation.studentEmail" };
   }
   const existingGuardianId = draft.primary_guardian.existing_guardian_id?.trim() ?? "";
   if (existingGuardianId) {
-    if (!UUID.test(existingGuardianId)) errors.guardianSelection = "請重新選擇有效的已有監護人。";
+    if (!UUID.test(existingGuardianId)) errors.guardianSelection = { key: "studentUi.validation.existingGuardian" };
   } else {
     if (!draft.primary_guardian.display_name.trim()) {
-      errors.guardianDisplayName = "請輸入主要監護人姓名。";
+      errors.guardianDisplayName = { key: "studentUi.validation.guardianName" };
     }
     if (draft.primary_guardian.email && !isValidEmail(draft.primary_guardian.email)) {
-      errors.guardianEmail = "請輸入有效的監護人 Email。";
+      errors.guardianEmail = { key: "studentUi.validation.guardianEmail" };
     }
     if (!draft.primary_guardian.email.trim() && !draft.primary_guardian.phone.trim()) {
-      errors.guardianContact = "監護人 Email 和電話至少填寫一項。";
+      errors.guardianContact = { key: "studentUi.validation.guardianContact" };
     }
   }
   return Object.freeze(errors);
 }
 
 export function validateStudentProfileDraft(draft: StudentProfileDraft): ProfileValidation {
-  const errors: Record<string, string> = {};
+  const errors: Record<string, ValidationMessage> = {};
   const displayName = draft.display_name.trim();
   const email = draft.contact_email.trim();
   const phone = draft.contact_phone.trim();
   if (displayName.length < 1 || displayName.length > 512) {
-    errors.displayName = "學生姓名必須為 1 至 512 個字元。";
+    errors.displayName = { key: "studentUi.validation.studentNameLength" };
   }
   if (draft.date_of_birth && !isValidDate(draft.date_of_birth)) {
-    errors.dateOfBirth = "請輸入有效的出生日期。";
+    errors.dateOfBirth = { key: "studentUi.validation.dateOfBirth" };
   }
   if (email && (email.length > 320 || !isValidEmail(email))) {
-    errors.email = "請輸入有效的學生 Email。";
+    errors.email = { key: "studentUi.validation.studentEmail" };
   }
-  if (phone.length > 64) errors.phone = "學生電話不可超過 64 個字元。";
+  if (phone.length > 64) errors.phone = { key: "studentUi.validation.studentPhoneLength" };
   if (!Number.isSafeInteger(draft.expected_record_version) || draft.expected_record_version < 1) {
     throw new TypeError("Invalid Student profile record version.");
   }
@@ -1036,18 +1039,18 @@ export function validateStudentProfileDraft(draft: StudentProfileDraft): Profile
 }
 
 export function validateGuardianProfileDraft(draft: GuardianProfileDraft): ProfileValidation {
-  const errors: Record<string, string> = {};
+  const errors: Record<string, ValidationMessage> = {};
   const displayName = draft.display_name.trim();
   const email = draft.email.trim();
   const phone = draft.phone.trim();
   if (displayName.length < 1 || displayName.length > 512) {
-    errors.displayName = "監護人姓名必須為 1 至 512 個字元。";
+    errors.displayName = { key: "studentUi.validation.guardianNameLength" };
   }
   if (email && (email.length > 320 || !isValidEmail(email))) {
-    errors.email = "請輸入有效的監護人 Email。";
+    errors.email = { key: "studentUi.validation.guardianEmail" };
   }
-  if (phone.length > 64) errors.phone = "監護人電話不可超過 64 個字元。";
-  if (!email && !phone) errors.contact = "監護人 Email 和電話至少填寫一項。";
+  if (phone.length > 64) errors.phone = { key: "studentUi.validation.guardianPhoneLength" };
+  if (!email && !phone) errors.contact = { key: "studentUi.validation.guardianContact" };
   if (!Number.isSafeInteger(draft.expected_record_version) || draft.expected_record_version < 1) {
     throw new TypeError("Invalid Guardian profile record version.");
   }

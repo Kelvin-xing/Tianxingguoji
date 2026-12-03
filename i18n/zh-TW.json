@@ -709,6 +709,19 @@
       "duplicateOverride": "我已核對，仍要建立另一名監護人。",
       "processing": "處理中…",
       "submit": "建立並關聯監護人"
+    },
+    "validation": {
+      "studentName": "請輸入學生姓名。",
+      "dateOfBirth": "請輸入有效的出生日期。",
+      "studentEmail": "請輸入有效的學生 Email。",
+      "existingGuardian": "請重新選擇有效的已有監護人。",
+      "guardianName": "請輸入主要監護人姓名。",
+      "guardianEmail": "請輸入有效的監護人 Email。",
+      "guardianContact": "監護人 Email 和電話至少填寫一項。",
+      "studentNameLength": "學生姓名必須為 1 至 512 個字元。",
+      "studentPhoneLength": "學生電話不可超過 64 個字元。",
+      "guardianNameLength": "監護人姓名必須為 1 至 512 個字元。",
+      "guardianPhoneLength": "監護人電話不可超過 64 個字元。"
     }
   },
   "todayTrial": {
@@ -1345,7 +1358,6 @@
       "deniedDetail": "目前帳號沒有查看此資料的權限。",
       "notFound": "找不到推薦來源",
       "notFoundDetail": "這筆資料不存在或目前不可見。",
-      "crumb": "來源詳情",
       "section": "來源資料",
       "sectionHint": "來源類型建立後不能更改；停用後不能重新啟用。",
       "edit": "編輯來源",

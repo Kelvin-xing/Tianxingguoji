@@ -3,7 +3,6 @@ import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { Button, Empty, Notice, Tag } from "@/components/ui/standard";
 
-import { Icon } from "@/components/workspace/Icon";
 import type {
   AssignedTask,
   CaseWorkspaceTask,
@@ -32,47 +31,23 @@ export function TaskKindPill({ kind }: { readonly kind: TaskKind }) {
   return <Tag>{taskKindLabel(kind)}</Tag>;
 }
 
-export function TaskListItem({ task, standard = false }: { readonly task: TaskViewItem; readonly standard?: boolean }) {
+export function TaskListItem({ task }: { readonly task: TaskViewItem }) {
   const { t } = useTranslation();
   const internal = "case_id" in task;
-  if (standard) {
-    return <li className="ui-inset ui-stack">
-      <Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link>
-      <p>{task.task_brief}</p>
-      <div className="ui-actions ui-muted">
-        <span>{t("taskUi.duePrefix")}<time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time></span>
-        {internal ? <Link href={`/cases/${task.case_id}`} className="ui-link">{t("taskUi.caseNumber", { number: task.case_number })}</Link> : null}
-        {internal ? <span>{t("taskUi.assigneePrefix")}{task.assignee.label}</span> : null}
-      </div>
-      <div className="ui-actions">
-        <Tag>{taskKindLabel(task.task_kind)}</Tag>
-        {task.is_overdue ? <Tag tone="warning">{t("workUi.overdue")}</Tag> : null}
-        <Tag tone={task.state === "approved" || task.state === "completed" ? "primary" : task.state === "rejected" || task.state === "cancelled" || task.state === "overdue" ? "warning" : "neutral"}>{taskStateLabel(task.state)}</Tag>
-      </div>
-    </li>;
-  }
-  return (
-    <li className="py-4 border-b last:border-b-0" style={{ borderColor: "var(--border-subtle)" }}>
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 min-w-0">
-        <div className="min-w-0 space-y-1">
-          <Link href={`/tasks/${task.id}`} className="table-primary break-words">{task.title}</Link>
-          <p className="text-sm leading-6 break-words line-clamp-2" style={{ color: "var(--text-secondary)" }}>
-            {task.task_brief}
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
-            <span>{t("taskUi.duePrefix")}<time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time></span>
-            {internal ? <Link href={`/cases/${task.case_id}`} className="quiet-link">{t("taskUi.caseNumber", { number: task.case_number })}</Link> : null}
-            {internal ? <span>{t("taskUi.assigneePrefix")}{task.assignee.label}</span> : null}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <TaskKindPill kind={task.task_kind} />
-          {task.is_overdue ? <span className="status-pill status-warning">{t("workUi.overdue")}</span> : null}
-          <TaskStatePill state={task.state} />
-        </div>
-      </div>
-    </li>
-  );
+  return <li className="ui-inset ui-stack">
+    <Link href={`/tasks/${task.id}`} className="ui-link"><strong>{task.title}</strong></Link>
+    <p>{task.task_brief}</p>
+    <div className="ui-actions ui-muted">
+      <span>{t("taskUi.duePrefix")}<time dateTime={task.due_at}>{formatTaskDate(task.due_at)}</time></span>
+      {internal ? <Link href={`/cases/${task.case_id}`} className="ui-link">{t("taskUi.caseNumber", { number: task.case_number })}</Link> : null}
+      {internal ? <span>{t("taskUi.assigneePrefix")}{task.assignee.label}</span> : null}
+    </div>
+    <div className="ui-actions">
+      <Tag>{taskKindLabel(task.task_kind)}</Tag>
+      {task.is_overdue ? <Tag tone="warning">{t("workUi.overdue")}</Tag> : null}
+      <Tag tone={task.state === "approved" || task.state === "completed" ? "primary" : task.state === "rejected" || task.state === "cancelled" || task.state === "overdue" ? "warning" : "neutral"}>{taskStateLabel(task.state)}</Tag>
+    </div>
+  </li>;
 }
 
 export function TaskPageState({
@@ -80,30 +55,17 @@ export function TaskPageState({
   detail,
   login,
   onRetry,
-  standard = false,
 }: {
   readonly title: string;
   readonly detail: string;
   readonly login?: boolean;
   readonly onRetry?: () => void;
-  readonly standard?: boolean;
 }) {
   const { t } = useTranslation();
-  if (standard) {
-    return <Empty title={title} detail={detail} action={<>
-      {login ? <Link href="/login" className="ui-button ui-secondary">{t("taskUi.relogin")}</Link> : null}
-      {onRetry ? <Button variant="secondary" onClick={onRetry}>{t("taskUi.reload")}</Button> : null}
-    </>} />;
-  }
-  return (
-    <div className="empty-state">
-      <Icon name={onRetry ? "x" : "clipboard"} size={20} />
-      <strong>{title}</strong>
-      <span>{detail}</span>
-      {login ? <Link href="/login" className="primary-button mt-3">{t("taskUi.relogin")}</Link> : null}
-      {onRetry ? <button type="button" className="secondary-button mt-3" onClick={onRetry}>{t("taskUi.reload")}</button> : null}
-    </div>
-  );
+  return <Empty title={title} detail={detail} action={<>
+    {login ? <Link href="/login" className="ui-button ui-secondary">{t("taskUi.relogin")}</Link> : null}
+    {onRetry ? <Button variant="secondary" onClick={onRetry}>{t("taskUi.reload")}</Button> : null}
+  </>} />;
 }
 
 const TASK_STATE_KEYS = new Set(["created", "assigned", "accepted", "awaiting_reassignment", "rejected", "reassigned", "completed", "approved", "overdue", "cancelled"]);
