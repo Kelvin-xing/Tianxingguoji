@@ -29,7 +29,10 @@ test('notes sit on the school page as their own card, apart from the directory e
 test('reading: pinned first, then the latest five with "show all"; writing keeps the draft on failure', async () => {
   const card = await readFile('components/schools/SchoolNotesCard.tsx', 'utf8')
   assert.match(card, /const VISIBLE_RECENT = 5;/)
-  assert.match(card, /const shown = \[\.\.\.pinned, \.\.\.\(showAll \? recent : recent\.slice\(0, VISIBLE_RECENT\)\)\];/)
+  // Five in total by default, pinned ones included (Codex found 7 shown with 2 pinned).
+  assert.match(card, /const ordered = \[\.\.\.pinned, \.\.\.items\.filter\(note => !note\.pinned\)\];/)
+  assert.match(card, /const shown = showAll \? ordered : ordered\.slice\(0, VISIBLE_RECENT\);/)
+  assert.match(card, /!showAll && ordered\.length > VISIBLE_RECENT/)
   assert.match(card, /if \(await run\(`create:\$\{body\}`[^\n]*\)\) setDraft\(""\);/)
   assert.match(card, /\(event\.metaKey \|\| event\.ctrlKey\) && event\.key === "Enter"/)
   // Buttons follow the server's per-note permissions; delete asks first.
