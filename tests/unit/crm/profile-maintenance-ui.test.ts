@@ -73,11 +73,7 @@ test("read cards remain masked while editors receive exact matched Guardian prof
 
 test("selection cards hide only their direct radio and leave descendant profile inputs interactive", async () => {
   const styles = await source("app/globals.css");
-  const selectionInputSelectors = styles
-    .split("\n")
-    .filter((line) => line.includes(".selection-card") && line.includes("input"))
-    .map((line) => line.slice(0, line.indexOf("{")).trim());
-  assert.deepEqual(selectionInputSelectors, ['.selection-card > input[type="radio"]']);
+  // The unused .selection-card styles were removed (2026-12-03); nothing may hide inputs nested in a card.
   assert.doesNotMatch(styles, /\.selection-card\s+input\s*\{/);
   assert.doesNotMatch(styles, /\.selection-card[^\n{]*form[^\n{]*input/);
 });

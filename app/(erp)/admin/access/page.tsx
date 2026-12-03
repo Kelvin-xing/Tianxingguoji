@@ -227,7 +227,7 @@ function UserTable({ uncertainResends, users, total, onEdit, canInviteUsers, res
     return (<div className="min-w-0">
 
       <Table headings={[i18n.t("accessUi.member.userColumn"), i18n.t("accessUi.users.status"), i18n.t("accessUi.users.employment"), i18n.t("accessUi.users.currentRoles"), i18n.t("accessUi.users.updated"), i18n.t("accessUi.member.actionsColumn")]}>
-            {users.map((user) => (<tr key={user.user_id} className="data-row">
+            {users.map((user) => (<tr key={user.user_id}>
                 <td><div className="font-semibold">{user.display_name ?? i18n.t("accessUi.users.noNickname")}</div><div className="ui-muted">{user.email}</div></td>
                 <td><StatusPill value={user.user_status}/></td>
                 <td className="ui-muted">{employmentLabel(user.employment_type)}</td>
