@@ -122,8 +122,9 @@ export function SchoolNotesCard({ schoolId }: { readonly schoolId: string }) {
 
   const items = view?.items ?? [];
   const pinned = items.filter(note => note.pinned);
-  const recent = items.filter(note => !note.pinned);
-  const shown = [...pinned, ...(showAll ? recent : recent.slice(0, VISIBLE_RECENT))];
+  // Pinned first, then newest first; five in total by default (BR-051 v73 K6).
+  const ordered = [...pinned, ...items.filter(note => !note.pinned)];
+  const shown = showAll ? ordered : ordered.slice(0, VISIBLE_RECENT);
   const pinFull = pinned.length >= (view?.pinnedLimit ?? 3);
 
   return <Card title={t("schoolNotes.title")} aria-busy={busy || state === "loading"}>
@@ -176,7 +177,7 @@ export function SchoolNotesCard({ schoolId }: { readonly schoolId: string }) {
             </div>}
           </>}
         </article>)}
-        {!showAll && recent.length > VISIBLE_RECENT && <Button className="ui-fit" onClick={() => setShowAll(true)}>{t("schoolNotes.showAll", { count: items.length })}</Button>}
+        {!showAll && ordered.length > VISIBLE_RECENT && <Button className="ui-fit" onClick={() => setShowAll(true)}>{t("schoolNotes.showAll", { count: items.length })}</Button>}
       </div>}
     </> : null}
   </Card>;

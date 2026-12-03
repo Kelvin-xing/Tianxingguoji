@@ -33,5 +33,7 @@ test('audit rows show readable names, keep the raw event code, and never hide an
     const copy = JSON.parse(await readFile(`i18n/${lang}.json`, 'utf8')).auditUi
     for (const prefix of ['access', 'cases', 'crm', 'documents', 'email', 'identity', 'tasks']) assert.ok(copy.module[prefix], `${lang} module ${prefix}`)
     for (const verb of ['create', 'update', 'delete', 'transition']) assert.ok(copy.verb[verb], `${lang} verb ${verb}`)
+    // School advisor notes (schools.note.*, resource school_note).
+    assert.ok(copy.module.schools && copy.verb.edit && copy.verb.pin && copy.verb.unpin && copy.resourceType.school_note, `${lang} school notes`)
   }
 })
