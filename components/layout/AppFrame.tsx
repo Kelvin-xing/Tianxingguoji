@@ -38,18 +38,15 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
   const isPublic = pathname === '/login' || pathname.startsWith('/login/') || pathname.startsWith('/auth')
   const isExternalPortal = pathname === '/portal' || pathname.startsWith('/portal/')
   const bypassAuth = isRootLanding || isNotFound || isPublic || isExternalPortal
-  const [authState, setAuthState] = useState<AuthState>(() => bypassAuth
-    ? { status: 'authenticated', auth: null as unknown as WorkspaceAuthDto }
-    : { status: 'checking' })
+  // Only the first check shows the full-page state. Later checks on navigation
+  // run in the background so the top bar and page are not torn down per click;
+  // they still sign out on 401 and refresh capabilities.
+  const [authState, setAuthState] = useState<AuthState>({ status: 'checking' })
 
   useEffect(() => {
-    if (bypassAuth) {
-      setAuthState({ status: 'authenticated', auth: null as unknown as WorkspaceAuthDto })
-      return
-    }
+    if (bypassAuth) return
 
     const controller = new AbortController()
-    setAuthState({ status: 'checking' })
     requestApi({ path: '/api/v1/auth/me', signal: controller.signal }, decodeWorkspaceAuth)
       .then((auth) => {
         setAuthState({ status: 'authenticated', auth })
@@ -63,15 +60,16 @@ export function AppFrame({ children }: { readonly children: ReactNode }) {
           router.replace('/login')
           return
         }
-        setAuthState({ status: 'unavailable', requestId: error instanceof ApiClientError ? error.requestId : null })
+        const requestId = error instanceof ApiClientError ? error.requestId : null
+        // A transient failure after a good check keeps the signed-in page.
+        setAuthState((current) => current.status === 'authenticated' ? current : { status: 'unavailable', requestId })
       })
     return () => controller.abort()
   }, [bypassAuth, pathname, router])
 
-
   if (isRootLanding || isNotFound || isPublic || isExternalPortal) return <main className="min-h-screen">{children}</main>
 
-  if (authState.status === 'checking' || (authState.status === 'authenticated' && !authState.auth)) {
+  if (authState.status === 'checking') {
     return <StatePage><ShellState title={t('shellState.checking')} detail={t('shellState.checkingDetail')} /></StatePage>
   }
   if (authState.status === 'unauthenticated') {

@@ -95,3 +95,12 @@ test("Today shows the metrics filter before panel navigation", async () => {
   assert.match(today, /<Link href=\{view\.href\} className="ui-link">查看全部/);
   assert.doesNotMatch(today, /<Metric href=/);
 });
+
+test("AppFrame shows the checking state only before the first auth result", async () => {
+  const frame = await readFile(new URL("../../../components/layout/AppFrame.tsx", import.meta.url), "utf8");
+  const effect = frame.slice(frame.indexOf("useEffect(() => {"), frame.indexOf("}, [bypassAuth, pathname, router])"));
+  assert.ok(effect.length > 0);
+  assert.doesNotMatch(effect, /setAuthState\(\{ status: 'checking' \}\)/, "navigation must not tear down the signed-in page");
+  assert.match(effect, /setAuthState\(\{ status: 'unauthenticated' \}\)/);
+  assert.match(effect, /current\.status === 'authenticated' \? current :/);
+});
