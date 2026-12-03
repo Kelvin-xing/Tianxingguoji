@@ -57,6 +57,8 @@ const EXTRA_PAGE_TITLES: readonly (readonly [string, string])[] = [
   ["/referral-sources", "referralUi.title"],
   ["/notifications", "layout.notifications"],
   ["/profile", "layout.profile"],
+  ["/login/forgot", "loginUi.forgot.title"],
+  ["/login/reset", "loginUi.reset.title"],
   ["/login", "loginUi.title"],
   ["/portal", "portalUi.progress"],
 ];

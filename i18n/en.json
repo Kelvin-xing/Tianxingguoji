@@ -2047,6 +2047,35 @@
       "title": "Activate company account",
       "description": "Enter the activation details from your invitation to finish setting up your account.",
       "back": "Back to sign-in"
+    },
+    "forgotLink": "Forgot password?",
+    "resetDone": "Your password has been reset. Sign in with the new password.",
+    "forgot": {
+      "title": "Forgot password",
+      "description": "Enter your account email and we will send a link to reset your password.",
+      "submit": "Send reset link",
+      "sending": "Sending…",
+      "sent": "If this email has an active account, a reset link has been sent. It is valid for 30 minutes. Check your inbox and spam folder.",
+      "unavailable": "The current sign-in method does not support resetting your own password. Please contact the administrator.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Set a new password",
+      "description": "After you set a new password, you will be signed out on every device.",
+      "reading": "Reading the reset link.",
+      "badLink": "The reset link is incomplete. Use the full link from the email, or request a new one.",
+      "password": "New password",
+      "confirmPassword": "Confirm new password",
+      "hint": "At least 8 characters.",
+      "submit": "Save new password",
+      "saving": "Saving…",
+      "requestAgain": "Request a new reset link",
+      "back": "Back to sign in",
+      "error": {
+        "invalid_link": "The reset link is invalid, used or expired. Please request a new one.",
+        "password": "Use at least 8 characters and enter the same password twice.",
+        "service_unavailable": "The reset service is unavailable. Try again later or contact the administrator."
+      }
     }
   },
   "portalUi": {
