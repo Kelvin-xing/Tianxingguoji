@@ -57,6 +57,7 @@ interface CleanupEffectRow extends Record<string, unknown> {
 export interface PostgresqlDocumentScanRepositoryOptions {
   readonly organizationId: string;
   readonly workerContextId: string;
+  readonly oss?: boolean;
   readonly hooks?: Readonly<{
     readonly failBeforeCommit?: (operation: string) => void;
   }>;
@@ -66,6 +67,7 @@ export class PostgresqlDocumentScanRepository
 implements DocumentObjectReceiptRepository, DocumentScanRepository {
   private readonly runner: TenantTransactionRunner;
   private readonly organizationId: string;
+  private readonly oss: boolean;
   private readonly workerContextId: string;
   private readonly hooks: NonNullable<PostgresqlDocumentScanRepositoryOptions["hooks"]>;
 
@@ -77,6 +79,7 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
     this.runner = runner;
     this.organizationId = options.organizationId;
     this.workerContextId = options.workerContextId;
+    this.oss = options.oss ?? false;
     this.hooks = options.hooks ?? {};
   }
 
@@ -253,7 +256,8 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
           JOIN documents_documents d ON d.id=v.document_id AND d.organization_id=v.organization_id
           WHERE s.organization_id=$1 AND s.scan_policy_version=$2
             AND ((s.state='queued' AND v.state='quarantined' AND s.attempt_count=0)
-              OR (s.state='failed' AND v.state='scan_failed' AND s.attempt_count BETWEEN 1 AND 2))
+              OR (s.state='failed' AND v.state='scan_failed' AND s.attempt_count BETWEEN 1 AND 2
+                AND s.completed_at <= clock_timestamp() - CASE s.attempt_count WHEN 1 THEN interval '1 minute' ELSE interval '5 minutes' END))
             AND NOT EXISTS (SELECT 1 FROM documents_document_versions newer
               WHERE newer.organization_id=v.organization_id AND newer.document_id=v.document_id
                 AND newer.upload_generation>v.upload_generation)
@@ -468,10 +472,10 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
          WHERE version.organization_id=$1
            AND scan.scan_policy_version=$2
            AND (
-             (version.state='quarantined' AND scan.state='queued'
+             ($6::boolean AND version.state='quarantined' AND scan.state='queued'
                AND scan.updated_at < to_timestamp($3 / 1000.0) - ($4::bigint * interval '1 millisecond'))
              OR (version.state='scanning' AND scan.state='running'
-               AND scan.updated_at < to_timestamp($3 / 1000.0) - ($4::bigint * interval '1 millisecond'))
+               AND scan.started_at < to_timestamp($3 / 1000.0) - ($4::bigint * interval '1 millisecond'))
            )
          ORDER BY scan.updated_at,scan.id
          LIMIT $5`,
@@ -481,6 +485,7 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
           input.nowMs,
           input.staleAfterMs,
           input.limit,
+          !this.oss,
         ],
       });
       return Object.freeze(rowsToCandidates(result.rows, this.organizationId));
@@ -530,11 +535,11 @@ implements DocumentObjectReceiptRepository, DocumentScanRepository {
         const attempt = integer(row.attempt_count);
         const failedScan = await transaction.query({
           text: `UPDATE documents_scan_results
-            SET state='failed',engine='clamav-release1',signature=NULL,
+            SET state='failed',engine=$3,signature=NULL,
                 completed_at=transaction_timestamp(),record_version=record_version+1,
                 updated_at=transaction_timestamp()
            WHERE id=$1 AND organization_id=$2 AND state='running'`,
-          values: [row.scan_id, this.organizationId],
+          values: [row.scan_id, this.organizationId, this.oss ? "aliyun-security-center" : "clamav-release1"],
         });
         if (failedScan.rowCount !== 1) scanTransition();
         const failedVersion = await transaction.query({

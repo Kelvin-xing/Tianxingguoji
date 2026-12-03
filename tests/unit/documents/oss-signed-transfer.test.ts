@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { signOssTransfer, type OssBucketClient } from "../../../modules/documents/infrastructure/oss-signed-transfer.ts";
+import { verifyBucket, signOssTransfer, type OssBucketClient } from "../../../modules/documents/infrastructure/oss-signed-transfer.ts";
 const key = "documents/10000000-0000-4000-8000-000000000001/versions/10000000-0000-4000-8000-000000000002";
 const privateBucket: OssBucketClient = {
   async getBucketACL() { return { acl: "private" }; },
@@ -16,12 +16,13 @@ const privateBucket: OssBucketClient = {
 };
 test("OSS signs only a private, encrypted, versioned bucket and an opaque key", async () => {
   const put = { method: "PUT", contentType: "application/pdf" } as const;
+  await verifyBucket(privateBucket,"synthetic");
   await signOssTransfer(privateBucket, "synthetic", key, put);
   await signOssTransfer(privateBucket, "synthetic", key, { method: "GET", versionId: "synthetic" });
   for (const override of [
     { getBucketACL: async () => ({ acl: "public-read" }) },
     { getBucketEncryption: async () => ({ encryption: { SSEAlgorithm: "" } }) },
     { getBucketVersioning: async () => ({ versionStatus: "Suspended" }) },
-  ]) await assert.rejects(signOssTransfer({ ...privateBucket, ...override }, "synthetic", key, put));
+  ]) await assert.rejects(verifyBucket({ ...privateBucket, ...override }, "synthetic"));
   await assert.rejects(signOssTransfer(privateBucket, "synthetic", "student.pdf", put));
 });

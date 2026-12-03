@@ -14,8 +14,9 @@ export function createDetectionClient(): DetectionClient {
   const require=createRequire(import.meta.url);
   const sdk=require("@alicloud/sas20181203");
   const { $OpenApiUtil }=createRequire(require.resolve("@alicloud/sas20181203"))("@alicloud/openapi-core");
-  const client=new sdk.default(new $OpenApiUtil.Config({regionId:"cn-hongkong",accessKeyId:process.env.OSS_ACCESS_KEY_ID,
-    accessKeySecret:process.env.OSS_ACCESS_KEY_SECRET,connectTimeout:3000,readTimeout:5000}));
+  if (!process.env.SAS_ACCESS_KEY_ID || !process.env.SAS_ACCESS_KEY_SECRET) throw new Error("DOCUMENT_SCANNER_CONFIGURATION_INVALID");
+  const client=new sdk.default(new $OpenApiUtil.Config({regionId:"cn-hongkong",accessKeyId:process.env.SAS_ACCESS_KEY_ID,
+    accessKeySecret:process.env.SAS_ACCESS_KEY_SECRET,connectTimeout:3000,readTimeout:5000}));
   return {
     createFileDetect: input=>client.createFileDetect(new sdk.CreateFileDetectRequest(input)),
     getFileDetectResult: input=>client.getFileDetectResult(new sdk.GetFileDetectResultRequest(input)),
@@ -57,14 +58,17 @@ export class OssSecurityCenterScanner {
       const hashKey=digest.digest("hex");
       const created=await this.detection.createFileDetect({type:0,hashKey,downloadUrl:url});
       if(created.body?.hashKey!==hashKey)return response("failed");
-      for(let n=0;n<6;n++){
+      const deadline = Date.now() + 5 * 60_000;
+      let interval = 1000;
+      while (Date.now() < deadline) {
         const rows=(await this.detection.getFileDetectResult({type:0,hashKeyList:[hashKey]})).body?.resultList;
         const row=rows?.[0];
-        if(rows?.length!==1 || row?.hashKey!==hashKey || row.code!=="200")return response("failed");
+        if(Date.now() >= deadline || rows?.length!==1 || row?.hashKey!==hashKey || row.code!=="200")return response("failed");
         if(row.result===0)return response("clean");
         if(row.result===1)return response("malicious");
         if(row.result!==3)return response("failed");
-        await wait(500);
+        await wait(Math.min(interval, Math.max(0, deadline - Date.now())));
+        interval = Math.min(interval * 2, 15000);
       }
     } catch { /* Provider output and private URLs must never reach the log. */ }
     return response("failed");

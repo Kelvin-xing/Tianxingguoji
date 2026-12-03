@@ -52,19 +52,31 @@ export async function runDocumentWorker(
 ): Promise<void> {
   // A standalone process cannot see the web process's in-memory synthetic files.
   if (process.env.APP_RUNTIME_MODE !== "production-aws") throw new DocumentWorkerUnavailable();
-  const runtime = getOssWorkerRuntime();
-  if (!runtime.claimNextScan) throw new DocumentWorkerUnavailable();
-  while (!signal.stopped()) {
+  await pollDocumentWorker(signal.stopped, async () => {
+    const runtime = getOssWorkerRuntime();
+    await runtime.service.reconcileDocumentScans({ staleAfterMs: 10 * 60_000, limit: 16 });
     const next = await runtime.claimNextScan();
-    if (!next) {
-      await delay(1000);
-      continue;
-    }
+    if (!next) { await delay(1000); return; }
     try {
       await processClaimedDocumentScan(next.event, next.claim, runtime);
     } catch (error) {
       if (!(error instanceof DocumentScanRetryableWorkerError ||
           error instanceof DocumentScanDeadLetterWorkerError)) throw error;
+    }
+  });
+}
+
+export async function pollDocumentWorker(stopped: () => boolean, poll: () => Promise<void>,
+  pause: (ms: number) => Promise<void> = delay) {
+  let backoff = 5000;
+  while (!stopped()) {
+    try {
+      await poll();
+      backoff = 5000;
+    } catch {
+      console.error("DOCUMENT_WORKER_POLL_UNAVAILABLE");
+      await pause(backoff);
+      backoff = Math.min(backoff * 2, 60000);
     }
   }
 }

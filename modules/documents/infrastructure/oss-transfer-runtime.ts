@@ -2,7 +2,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
 import type { DocumentCapabilitySigner, DocumentTransportAuthorization, DocumentTransferService } from "../application/transfer-service.ts";
 import {getOssWorkerRuntime} from "./oss-worker-runtime.ts";
-import { DOCUMENT_SCAN_POLICY_VERSION, DOCUMENT_UPLOAD_MAX_BYTES } from "../domain/contract.ts";
+import { DOCUMENT_UPLOAD_INTENT_TTL_MS, DOCUMENT_DOWNLOAD_INTENT_TTL_MS, DOCUMENT_SCAN_POLICY_VERSION, DOCUMENT_UPLOAD_MAX_BYTES } from "../domain/contract.ts";
 import { signOssTransfer, type OssBucketClient } from "./oss-signed-transfer.ts";
 
 
@@ -29,12 +29,12 @@ export class OssTransferProxy implements DocumentCapabilitySigner {
   }
   async issueUploadIntent(i:Parameters<DocumentCapabilitySigner["issueUploadIntent"]>[0]){
     if(!i.authorization)throw new Error("DOCUMENT_AUTHORIZATION_REQUIRED");
-    return this.seal({bucket:i.bucket,key:i.key,authorization:i.authorization,exp:Date.now()+600000,
+    return this.seal({bucket:i.bucket,key:i.key,authorization:i.authorization,exp:Date.now()+DOCUMENT_UPLOAD_INTENT_TTL_MS,
       op:"upload",type:i.contentType,checksum:i.checksumSha256Base64});
   }
   async issueDownloadIntent(i:Parameters<DocumentCapabilitySigner["issueDownloadIntent"]>[0]){
     if(!i.authorization)throw new Error("DOCUMENT_AUTHORIZATION_REQUIRED");
-    return this.seal({bucket:i.bucket,key:i.key,authorization:i.authorization,exp:Date.now()+300000,
+    return this.seal({bucket:i.bucket,key:i.key,authorization:i.authorization,exp:Date.now()+DOCUMENT_DOWNLOAD_INTENT_TTL_MS,
       op:"download",version:i.providerVersionId});
   }
   async transfer(request:Request,token:string,service:DocumentTransferService,
@@ -53,7 +53,7 @@ export class OssTransferProxy implements DocumentCapabilitySigner {
         const url=await signOssTransfer(this.client,c.bucket,c.key,{method:"GET",versionId:c.version});
         const source=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(15000)});
         if(!source.ok||source.headers.get("x-oss-version-id")!==c.version)throw new Error("DOCUMENT_VERSION_INVALID");
-        return new Response(await boundedBytes(source),{headers:{"cache-control":"no-store","content-type":source.headers.get("content-type")??"application/octet-stream"}});
+        return new Response(await boundedBytes(source),{headers:{"cache-control":"no-store","content-disposition":"attachment","x-content-type-options":"nosniff","content-type":source.headers.get("content-type")??"application/octet-stream"}});
       }});
     }
     if(request.headers.get("content-type")!==c.type||request.headers.get("x-amz-checksum-sha256")!==c.checksum)throw new Error("DOCUMENT_INTENT_INVALID");

@@ -12,7 +12,7 @@ export function getOssWorkerRuntime() {
   if (config.mode !== "production-oss") throw new Error("DOCUMENT_WORKER_UNAVAILABLE");
   const organizationId = process.env.DOCUMENT_ORGANIZATION_ID ?? "";
   const workerContextId = process.env.DOCUMENT_WORKER_CONTEXT_ID ?? "";
-  const repository = new PostgresqlDocumentScanRepository(getApplicationTenantRunner(), { organizationId, workerContextId });
+  const repository = new PostgresqlDocumentScanRepository(getApplicationTenantRunner(), { organizationId, workerContextId, oss: true });
   const service = new DocumentScanService({ repository });
   const oss = createOssTransferClient();
   return { organizationId, oss, service,
