@@ -20,6 +20,7 @@ const APPROVED_RUNTIMES = Object.freeze([
   "modules/documents/infrastructure/transfer-runtime.ts", // authorized upload/download
   "modules/documents/infrastructure/version-runtime.ts", // immutable document versions
   "modules/documents/infrastructure/workspace-runtime.ts", // scoped metadata reads
+  "modules/email/infrastructure/password-mail.ts", // tenant-scoped delivery
   "modules/email/infrastructure/runtime.ts", // internal email delivery
   "modules/email/infrastructure/settings-runtime.ts", // Founder-only email settings
   "modules/email/infrastructure/template-runtime.ts", // existing email templates

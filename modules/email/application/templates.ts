@@ -22,6 +22,11 @@ export const DEFAULT_INTERNAL_INVITATION_TEMPLATE: EmailTemplateContent = Object
   bodyText: '你已獲邀加入天星顧問工作台。',
 })
 
+export const passwordTemplates = {
+  password_reset: {subject_template: '重設密碼', body_text_template: '請在 30 分鐘內使用下方連結重設密碼。'},
+  password_changed: {subject_template: '密碼已變更', body_text_template: '你的帳戶密碼已變更。如非本人操作，請聯絡管理員。'},
+} as const;
+
 export interface EmailTemplateStatus extends EmailTemplateContent {
   readonly customized: boolean
   readonly recordVersion: number | null
@@ -93,17 +98,18 @@ export class EmailTemplateService {
     now?: () => number
   }>) { this.input = input }
 
-  get(actor: AccessContext): Promise<EmailTemplateStatus> {
+  get(actor: AccessContext, kind: EmailTemplateKind = 'internal_user_invitation'): Promise<EmailTemplateStatus> {
     requireManageCapability(actor)
     return this.input.repository.read({
       organizationId: actor.organizationId,
       actorUserId: actor.userId,
-      kind: 'internal_user_invitation',
+      kind,
     })
   }
 
   save(input: Readonly<{
     actor: AccessContext
+    kind?: EmailTemplateKind
     command: Readonly<{
       subject: string
       bodyText: string
@@ -159,7 +165,7 @@ export class EmailTemplateService {
     return this.input.repository.save({
       organizationId: input.actor.organizationId,
       actorUserId: input.actor.userId,
-      kind: 'internal_user_invitation',
+      kind: input.kind ?? 'internal_user_invitation',
       subject,
       bodyText,
       expectedRecordVersion,
@@ -167,7 +173,7 @@ export class EmailTemplateService {
       requestId: input.command.requestId,
       idempotencyKey: input.command.idempotencyKey,
       idempotencyId: createId(),
-      requestHash: hashRequestPayload({ body_text: bodyText, expected_record_version: expectedRecordVersion, subject }),
+      requestHash: hashRequestPayload({ ...(input.kind && input.kind !== 'internal_user_invitation' ? {kind:input.kind} : {}), body_text: bodyText, expected_record_version: expectedRecordVersion, subject }),
       occurredAt,
       effects,
     })

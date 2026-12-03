@@ -224,7 +224,7 @@ async function establishSessionContext(client: DatabaseClient, secretHash: Buffe
   return true
 }
 
-async function establishOrganizationContext(client: DatabaseClient): Promise<string | null> {
+export async function establishOrganizationContext(client: DatabaseClient): Promise<string | null> {
   const organization = await client.query<{ organization_id: string }>(`SELECT organization.id AS organization_id FROM access_organizations AS organization WHERE organization.status = 'active' FOR SHARE`)
   const organizationId = organization.rows.length === 1 ? organization.rows[0]?.organization_id : null
   if (!organizationId) return null

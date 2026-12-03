@@ -53,6 +53,11 @@ export function resolveAuthPoolConfiguration(environment: RuntimeEnvironment):
       ssl: test.ssl,
     }) })
   }
+  if (runtime.authMode === 'internal-email' && runtime.appEnvironment === 'production') {
+    const url = new URL(getDatabaseUrl(environment))
+    if (!['127.0.0.1', 'localhost', '[::1]', 'postgres'].includes(url.hostname)) throw new Error('DATABASE_URL requires the production database on this host')
+    return Object.freeze({ kind: 'node-pg' as const, options: { connectionString: url.href, max: 8, connectionTimeoutMillis: 5000 } })
+  }
   return Object.freeze({ kind: 'neon' as const, options: Object.freeze({
     connectionString: getDatabaseUrl(environment),
   }) })
