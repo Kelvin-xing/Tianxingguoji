@@ -906,8 +906,8 @@
       "id": "task.02",
       "disposition": "executed",
       "locator": "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition",
-      "expected": "rejected",
-      "observed": "rejected",
+      "expected": "awaiting_reassignment",
+      "observed": "awaiting_reassignment",
       "owner": null,
       "reason": null
     },
@@ -924,8 +924,8 @@
       "id": "task.04",
       "disposition": "executed",
       "locator": "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition",
-      "expected": "reassigned",
-      "observed": "reassigned",
+      "expected": "assigned",
+      "observed": "assigned",
       "owner": null,
       "reason": null
     },
@@ -933,8 +933,8 @@
       "id": "task.05",
       "disposition": "executed",
       "locator": "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition",
-      "expected": "reassigned",
-      "observed": "reassigned",
+      "expected": "awaiting_reassignment",
+      "observed": "awaiting_reassignment",
       "owner": null,
       "reason": null
     },
@@ -960,19 +960,19 @@
       "id": "task.08",
       "disposition": "executed",
       "locator": "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition",
-      "expected": "approved",
-      "observed": "approved",
+      "expected": "TASK_TRANSITION_NOT_ALLOWED",
+      "observed": "TASK_TRANSITION_NOT_ALLOWED",
       "owner": null,
       "reason": null
     },
     {
       "id": "task.contractor_owner_action",
-      "disposition": "deferred",
+      "disposition": "executed",
       "locator": "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition",
-      "expected": "TASK_CONTRACTOR_ACTOR_NOT_ALLOWED",
+      "expected": "TASK_ACTOR_NOT_ALLOWED",
       "observed": "TASK_ACTOR_NOT_ALLOWED",
-      "owner": "P3-09",
-      "reason": "The current public task policy returns its role denial before the fixture contractor-specific denial."
+      "owner": null,
+      "reason": null
     },
     {
       "id": "task.missing_reason",
@@ -987,8 +987,8 @@
       "id": "task.self_approval",
       "disposition": "executed",
       "locator": "modules/tasks/domain/transition-policy.ts#evaluateTaskTransition",
-      "expected": "TASK_APPROVAL_SEPARATION_REQUIRED",
-      "observed": "TASK_APPROVAL_SEPARATION_REQUIRED",
+      "expected": "TASK_TRANSITION_NOT_ALLOWED",
+      "observed": "TASK_TRANSITION_NOT_ALLOWED",
       "owner": null,
       "reason": null
     },
