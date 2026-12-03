@@ -67,6 +67,22 @@ export async function assertTrialDocumentTransfers(input:{client:Client;runner:T
   const scans=new DocumentScanService({repository:scanRepository}),claim=await scans.claimScanWork(event);
   assert.equal(claim.status,'claimed');
   if(claim.status!=='claimed')throw new Error('Expected claimed scan');
+  // Simulate a worker dying after its claim. Use an advanced service clock;
+  // the same transaction and database guards still control state and attempt count.
+  await client.query("SAVEPOINT crashed_scan");
+  const recoveryRepository = new PostgresqlDocumentScanRepository(runner, {
+    organizationId: business.organizationId, workerContextId: '99999999-9999-4999-8999-999999999999', oss: true,
+  });
+  let recoveryTime = Date.now() + 5 * 60_000;
+  const recovery = new DocumentScanService({ repository: recoveryRepository, clock: {nowMs: () => recoveryTime} });
+  assert.equal((await recovery.reconcileDocumentScans({staleAfterMs:600000,limit:16})).requeued,0);
+  recoveryTime += 6 * 60_000;
+  assert.ok((await recovery.reconcileDocumentScans({staleAfterMs:600000,limit:16})).requeued >= 1);
+  const retry = await recovery.claimScanWork({...event,deliveryAttempt:2});
+  assert.equal(retry.status,'claimed');
+  if(retry.status === 'claimed') assert.equal(retry.work.attemptCount,2);
+  await client.query("ROLLBACK TO SAVEPOINT crashed_scan");
+  await client.query("RELEASE SAVEPOINT crashed_scan");
   assert.equal((await scans.completeScanWork({event,work:claim.work,verdict:'clean',scannerEngine:'deterministic-fake-release1'})).status,'available');
   await assert.rejects(service.consumeCapability(capability),denied('CONFLICT'));
   assert.equal(delivered,1);
