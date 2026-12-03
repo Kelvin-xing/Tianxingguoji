@@ -100,3 +100,24 @@ test("L3 cannot create a portal viewer even with a stale workflow capability", a
     idempotencyKey: "l3-denied", requestId: "l3-denied",
   }), (error: unknown) => (error as {code?: string}).code === "PORTAL_ISSUER_UNAUTHORIZED");
 });
+
+test("reissue preserves the stored expiry and the expected version when the service clock differs", async () => {
+  const storedExpiry = Date.UTC(2027, 0, 8);
+  const repository = {
+    async rotateGrant(input: Parameters<PortalRepository["rotateGrant"]>[0]) {
+      assert.equal(input.oldGrantId, grantId);
+      assert.equal(input.expectedRecordVersion, 3);
+      assert.notEqual(input.expiresAtMs, storedExpiry);
+      return { id: input.newGrantId, expiresAtMs: storedExpiry, recordVersion: 1 };
+    },
+  } as unknown as PortalRepository;
+  const service = new PortalService({ repository, secretPepper: "p".repeat(32),
+    clock: { nowMs: () => Date.UTC(2027, 0, 1) + 30_000 } });
+  const replacement = await service.reissueGrant({
+    actor: { actorUserId: relationshipId, organizationId, workspaceCapabilities: ["cases.workflow.manage"], roles: ["l2"] },
+    serviceCaseId: caseId, portalViewerId: viewerId, grantId, expectedRecordVersion: 3,
+    idempotencyKey: "rotate-test-version", requestId: "rotate-test-clock",
+  });
+  assert.notEqual(replacement.grantId, grantId);
+  assert.equal(replacement.expiresAt, new Date(storedExpiry).toISOString());
+});
