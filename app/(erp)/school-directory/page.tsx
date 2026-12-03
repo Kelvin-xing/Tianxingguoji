@@ -8,6 +8,7 @@ import {
 } from '@/modules/schools/client';
 import { Page, PageHeader, Card, Button, Tag, DataList, MissingCount, FilledData, Input, Select, Search, Chips, Table, Pagination, Notice, Empty, Confirm } from '@/components/ui/standard';
 import { formatHkDateTime } from "@/components/ui/format-date";
+import { SchoolNotesCard } from '@/components/schools/SchoolNotesCard';
 const TECHNICAL_FIELDS = ['source_school_key', 'profile_url'];
 const isFilled = (value: DirectoryValue | undefined) => value !== null && value !== undefined && value !== '';
 type Change = { field: string; value: DirectoryValue; campusId?: string };
@@ -191,6 +192,7 @@ export default function SchoolDirectoryPage() {
             ]} missingLabel={missingLabel} />}
         </Card>)}
       </div>
+      <SchoolNotesCard key={school.id} schoolId={school.id} />
       <Card title={text('campuses')} editing={editing === 'campuses'}
         action={editing !== 'campuses' && <Button variant="text" disabled={busy || !!editing} onClick={() => begin('campuses')}>{text('edit')}</Button>}>
         <div className="ui-actions">
