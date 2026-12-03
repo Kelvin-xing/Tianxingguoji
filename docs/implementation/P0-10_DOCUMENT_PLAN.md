@@ -1,5 +1,7 @@
 # P0-10 Document Domain And Object Store Plan
 
+> 2026-12-03 更新：生产文件内容改存 Cloudflare R2 亚太区（APAC，`object_storage_region = apac`），只覆盖文件内容；文件 metadata、版本、权限和 Audit 仍在香港。依据 txgj-doc 安全控制第 10 节「文件对象存储例外」。本文中凡要求文件对象、导出或扫描位于香港 / `ap-east-1` 的句子，均以此为准。
+
 | Control | Value |
 | --- | --- |
 | Plan version | `v0.1` |
@@ -34,7 +36,8 @@ approved 30-day soft-delete window is the only lifecycle duration encoded here.
 - A Document and every DocumentVersion are tenant-owned and use opaque UUID
   identities; owner relations use composite foreign keys.
 - A version has a new opaque object key and is never overwritten. The key
-  contains only UUID segments and the storage region is `ap-east-1`.
+  contains only UUID segments. The production storage region is `apac`
+  (Cloudflare R2, approved 2026-12-03); it was `ap-east-1` before that.
 - Only an `available`, non-revoked version belonging to an `active` Document
   can be active or receive a download intent.
 - `pending_upload` can only become `quarantined`; `quarantined` must pass

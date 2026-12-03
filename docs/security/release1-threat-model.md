@@ -10,7 +10,7 @@ The synthetic harness covers the failure shapes that must be injectable before s
 
 The authoritative assumptions are:
 
-- Sensitive processing, storage, logs and backups remain in Hong Kong (`DEC-018`, `DEC-021`, `DEC-023`, `DEC-024`).
+- Sensitive processing, storage, logs and backups remain in Hong Kong (`DEC-018`, `DEC-021`, `DEC-023`, `DEC-024`), except document file content, which the owner approved for Cloudflare R2 APAC on 2026-12-03 (txgj-doc security controls section 10). Document metadata, versions, permissions and audit stay in Hong Kong.
 - Cognito proves identity, while the Hong Kong database owns sessions and authorization (`DEC-020`).
 - Private object bytes are versioned and accessed only after server authorization and short-lived signing (`DEC-017`, `DEC-024`).
 - Mutations use transaction, optimistic concurrency, audit and outbox controls (`DEC-032`, `DEC-044`).
@@ -23,7 +23,7 @@ The authoritative assumptions are:
 | User, session and grant state | Identity/Access | Opaque browser session, version revocation, least privilege, no provider-only authorization |
 | Case and CRM records | CRM/CaseWorkflow | Tenant and case scope, optimistic concurrency, audit, no export by default |
 | School snapshot and approved overlay | School data owner | Immutable source, provenance, reviewer separation, deterministic resolution |
-| Document metadata and object versions | Documents | Quarantine, scan verdict, private HK object, legal hold and soft-delete controls |
+| Document metadata and object versions | Documents | Quarantine, scan verdict, private R2 APAC object (opaque key, short-lived signed access), legal hold and soft-delete controls |
 | Audit, outbox and telemetry | Audit/Operations | Append-only audit, idempotent effects, allowlisted fields, no raw PII |
 | Evidence manifest and artifacts | Engineering/Operations | Synthetic-only inputs, checksums, immutable run identity, human gate visibility |
 
