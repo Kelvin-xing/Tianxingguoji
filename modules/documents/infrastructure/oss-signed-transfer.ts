@@ -34,6 +34,12 @@ export async function signOssTransfer(client: OssBucketClient, bucket: string, k
 }
 
 let cached: OssBucketClient | undefined;
+let currentPolicy: Promise<void> | undefined;
+export async function initializeOssBucketPolicy() {
+  createOssTransferClient();
+  await currentPolicy;
+}
+
 export function createOssTransferClient(environment = process.env): OssBucketClient {
   const config = loadDocumentTransportConfig(environment);
   if (config.mode !== "production-oss") throw new Error("DOCUMENT_OSS_CONFIGURATION_INVALID");
@@ -45,17 +51,17 @@ export function createOssTransferClient(environment = process.env): OssBucketCli
     region: "oss-cn-hongkong", bucket: config.bucket, secure: true, authorizationV4: true,
     accessKeyId: environment.OSS_ACCESS_KEY_ID, accessKeySecret: environment.OSS_ACCESS_KEY_SECRET,
   });
-  let policy = verifyBucket(client, config.bucket);
+  currentPolicy = verifyBucket(client, config.bucket);
   // Fail closed until the first successful check, and after a failed refresh.
-  void policy.catch(() => {});
+  void currentPolicy.catch(() => {});
   const timer = setInterval(() => {
-    policy = verifyBucket(client, config.bucket);
-    void policy.catch(() => {});
+    currentPolicy = verifyBucket(client, config.bucket);
+    void currentPolicy.catch(() => {});
   }, 3600000);
   timer.unref();
   cached = Object.assign(Object.create(client) as OssBucketClient, {
     async signatureUrlV4(...args: Parameters<OssBucketClient["signatureUrlV4"]>) {
-      await policy;
+      await currentPolicy;
       return client.signatureUrlV4(...args);
     },
   });
