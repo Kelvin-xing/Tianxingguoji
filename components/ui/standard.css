@@ -818,3 +818,11 @@
   .ui-login .ui-field { gap:8px; }
   .ui-login .ui-field .ui-input { height:48px; padding:10px 14px; border-radius:12px; }
 }
+
+/* When the nav wraps (≤1000px), "管理" can sit at the left edge of a row; a
+   right-anchored floating menu would then open off-screen. Open it as its own
+   full-width row inside the nav instead. */
+@media (max-width:1000px) {
+  .ui-admin[open] { flex-basis:100%; }
+  .ui-admin[open]>div { position:static; box-shadow:none; padding:4px 0 0; min-width:0; display:flex; flex-wrap:wrap; gap:2px; }
+}

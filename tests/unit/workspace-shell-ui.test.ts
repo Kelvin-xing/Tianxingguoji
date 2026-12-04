@@ -14,6 +14,8 @@ test("workspace uses responsive top navigation instead of a sidebar", async () =
   assert.match(bar, /aria-current=\{active\(item\)/);
   assert.match(styles, /flex-wrap: wrap/);
   assert.match(styles, /@media/);
+  // The admin menu must not float off-screen when the nav wraps on a phone.
+  assert.match(styles, /@media \(max-width:1000px\) \{\s*\.ui-admin\[open\] \{ flex-basis:100%; \}\s*\.ui-admin\[open\]>div \{ position:static;/);
 });
 
 test("workspace navigation is registry-backed, capability-only and fail-closed", async () => {
