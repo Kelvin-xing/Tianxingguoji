@@ -249,3 +249,8 @@ function hashBuffer(value: string): Buffer {
 
 function toMillis(value: Date | string): number { const millis = value instanceof Date ? value.getTime() : Date.parse(value); if (!Number.isFinite(millis)) throw new Error('Invalid timestamp.'); return millis }
 function isUniqueViolation(error: unknown): boolean { return error instanceof Error && (error as Error & { code?: unknown }).code === '23505' }
+
+/** Resolve the single active organization using the same rule as internal-email login. */
+export function readActiveOrganizationId() {
+  return withAuthTransaction(establishOrganizationContext);
+}

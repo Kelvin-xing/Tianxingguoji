@@ -124,7 +124,6 @@ export const BOOTSTRAP_WORKSPACE_CAPABILITIES_BY_ROLE: Readonly<
     "email.templates.manage",
     "schools.manage",
     "crawler.manage",
-    "school_crawler.settings.manage",
     "audit.read",
   ] as const),
   advisor: Object.freeze([
