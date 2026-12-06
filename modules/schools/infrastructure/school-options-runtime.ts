@@ -16,7 +16,6 @@ const globalForSchoolOptions = globalThis as typeof globalThis & {
 
 export function getSchoolOptionsRuntime(): SchoolOptionsRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new SchoolOptionsRuntimeUnavailable();
   const runtimes = globalForSchoolOptions.__txSchoolOptionsRuntimes ?? new Map<string, SchoolOptionsRuntime>();
   globalForSchoolOptions.__txSchoolOptionsRuntimes = runtimes;
   let runtime = runtimes.get(mode);

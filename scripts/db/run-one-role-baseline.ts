@@ -317,6 +317,8 @@ export function readOneRoleBaselineTarget(
   }
   const host = url.hostname.toLowerCase();
   const loopback = isLoopback(host);
+  const productionLocal = appEnvironment === "production" &&
+    ["localhost", "127.0.0.1", "postgres"].includes(host);
   if (
     url.protocol !== "postgresql:" ||
     user !== ONE_ROLE_CANONICAL_ROLE ||
@@ -329,7 +331,7 @@ export function readOneRoleBaselineTarget(
     host.length === 0 ||
     host.includes("..") ||
     host.includes("-pooler.") ||
-    (!loopback && (isIP(stripIpv6Brackets(host)) !== 0 || !host.includes(".")))
+    (!loopback && !productionLocal && (isIP(stripIpv6Brackets(host)) !== 0 || !host.includes(".")))
   ) {
     throw new OneRoleBaselineRunError();
   }
@@ -337,7 +339,7 @@ export function readOneRoleBaselineTarget(
     (appEnvironment === "development" && (!loopback || database !== "tianxing")) ||
     (appEnvironment === "test" && !NEON_TEST_DIRECT_HOST.test(host)) ||
     (appEnvironment === "production" &&
-      (!AWS_PRODUCTION_RDS_HOST.test(host) || database !== "tianxing"))
+      ((!productionLocal && !AWS_PRODUCTION_RDS_HOST.test(host)) || database !== "tianxing"))
   ) {
     throw new OneRoleBaselineRunError();
   }
@@ -353,7 +355,7 @@ export function readOneRoleBaselineTarget(
     port: Number(url.port),
     database,
     user: ONE_ROLE_CANONICAL_ROLE,
-    ssl: loopback ? false : Object.freeze({ rejectUnauthorized: true as const }),
+    ssl: loopback || productionLocal ? false : Object.freeze({ rejectUnauthorized: true as const }),
   });
 }
 

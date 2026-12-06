@@ -21,7 +21,6 @@ const globalForCaseDashboard = globalThis as typeof globalThis & {
   __txCaseDashboardRuntimes?: Map<string, CaseDashboardRuntime>;
 };
 
-/** Local/test adapters are enabled explicitly; production AWS remains fail-closed. */
 export function getCaseDashboardRuntime(): CaseDashboardRuntime {
   let mode: string;
   try {
@@ -29,7 +28,6 @@ export function getCaseDashboardRuntime(): CaseDashboardRuntime {
   } catch {
     throw new CaseDashboardRuntimeUnavailable();
   }
-  if (mode === "production-aws") throw new CaseDashboardRuntimeUnavailable();
 
   const runtimes = globalForCaseDashboard.__txCaseDashboardRuntimes ??
     new Map<string, CaseDashboardRuntime>();

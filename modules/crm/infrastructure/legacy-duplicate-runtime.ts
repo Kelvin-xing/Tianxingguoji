@@ -28,7 +28,6 @@ const globalForLegacyDuplicateReview = globalThis as typeof globalThis & {
 
 export function getDuplicateReviewRuntime(): DuplicateReviewRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new DuplicateReviewRuntimeUnavailable();
 
   const runtimes = globalForLegacyDuplicateReview.__txLegacyDuplicateReviewRuntimes ??
     new Map<string, DuplicateReviewRuntime>();

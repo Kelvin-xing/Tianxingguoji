@@ -23,7 +23,6 @@ const globalForSchoolTarget = globalThis as typeof globalThis & {
 
 export function getSchoolTargetRuntime(): SchoolTargetRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new SchoolTargetRuntimeUnavailable();
   const runtimes = globalForSchoolTarget.__txSchoolTargetRuntimes ??
     new Map<string, SchoolTargetRuntime>();
   globalForSchoolTarget.__txSchoolTargetRuntimes = runtimes;

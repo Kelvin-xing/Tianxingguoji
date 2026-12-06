@@ -3,7 +3,7 @@ import "server-only";
 import { loadDocumentTransportConfig } from "../../../lib/runtime/document-transport-config.ts";
 import { getApplicationTenantRunner } from "../../shared/server.ts";
 import { OssTransferProxy } from "./oss-transfer-runtime.ts";
-import { createOssTransferClient } from "./oss-signed-transfer.ts";
+import { createOssTransferClient, isOssBucketAvailable } from "./oss-signed-transfer.ts";
 import type { IdentitySessionActor } from "../../identity/public.ts";
 import { DocumentTransferError } from "../application/transfer-service.ts";
 import { DocumentTransferService } from "../application/transfer-service.ts";
@@ -40,6 +40,10 @@ export function getDocumentTransferRuntime(): DocumentTransferRuntime {
   try {
     const config = loadDocumentTransportConfig();
 
+    if (config.mode === "production-oss") {
+      createOssTransferClient();
+      if (!isOssBucketAvailable()) throw new DocumentTransferRuntimeUnavailable();
+    }
     if (globalForDocumentTransfer.__txDocumentTransferRuntime) {
       return globalForDocumentTransfer.__txDocumentTransferRuntime;
     }

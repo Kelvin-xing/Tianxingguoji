@@ -34,10 +34,11 @@ export async function signOssTransfer(client: OssBucketClient, bucket: string, k
 }
 
 let cached: OssBucketClient | undefined;
-let startupPolicy: Promise<void> | undefined;
+let policyAvailable: (() => boolean) | undefined;
 
 export function monitorBucketPolicy(client: OssBucketClient, bucket: string) {
   let current: Promise<void>;
+  let available = false;
   let markReady!: () => void;
   const ready = new Promise<void>((resolve) => { markReady = resolve; });
 
@@ -48,9 +49,13 @@ export function monitorBucketPolicy(client: OssBucketClient, bucket: string) {
   function check() {
     current = verifyBucket(client, bucket);
     void current.then(() => {
+      available = true;
       markReady();
       schedule(3_600_000);
-    }, () => schedule(60_000));
+    }, () => {
+      available = false;
+      schedule(60_000);
+    });
   }
 
   check();
@@ -59,12 +64,15 @@ export function monitorBucketPolicy(client: OssBucketClient, bucket: string) {
     await current;
     return client.signatureUrlV4(...args);
   };
-  return { ready, guardedClient };
+  return { ready, guardedClient, isAvailable: () => available };
 }
 
-export async function initializeOssBucketPolicy() {
+export function initializeOssBucketPolicy() {
   createOssTransferClient();
-  await startupPolicy;
+}
+
+export function isOssBucketAvailable() {
+  return policyAvailable?.() === true;
 }
 
 export function createOssTransferClient(environment = process.env): OssBucketClient {
@@ -79,7 +87,7 @@ export function createOssTransferClient(environment = process.env): OssBucketCli
     accessKeyId: environment.OSS_ACCESS_KEY_ID, accessKeySecret: environment.OSS_ACCESS_KEY_SECRET,
   });
   const monitor = monitorBucketPolicy(client, config.bucket);
-  startupPolicy = monitor.ready;
+  policyAvailable = monitor.isAvailable;
   cached = monitor.guardedClient;
   return cached;
 }

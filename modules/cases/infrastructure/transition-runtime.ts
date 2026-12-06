@@ -23,7 +23,6 @@ const globalForCaseTransition = globalThis as typeof globalThis & {
 
 export function getCaseTransitionRuntime(): CaseTransitionRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new CaseTransitionRuntimeUnavailable();
   const runtimes = globalForCaseTransition.__txCaseTransitionRuntimes ??
     new Map<string, CaseTransitionRuntime>();
   globalForCaseTransition.__txCaseTransitionRuntimes = runtimes;
