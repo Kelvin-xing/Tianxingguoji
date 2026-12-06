@@ -15,7 +15,7 @@ export interface ProductionDatabaseIdentity {
   readonly port: 5432;
   readonly database: "tianxing";
   readonly user: typeof CANONICAL_DATABASE_ROLE;
-  readonly ssl: Readonly<{ rejectUnauthorized: true }>;
+  readonly ssl: false | Readonly<{ rejectUnauthorized: true }>;
 }
 
 export interface PortalBillingProductionConfig {
@@ -200,9 +200,10 @@ function loadDatabase(environment: Environment): ProductionDatabaseIdentity {
     throw new PortalBillingProductionConfigurationError("DATABASE_URL");
   }
   const host = parsed.hostname.toLowerCase();
+  const local = ["localhost", "127.0.0.1", "[::1]", "postgres"].includes(host);
   if (
     parsed.protocol !== "postgresql:" ||
-    !HK_RDS_HOST.test(host) ||
+    (!local && !HK_RDS_HOST.test(host)) ||
     parsed.username !== CANONICAL_DATABASE_ROLE ||
     parsed.password.length === 0 ||
     parsed.pathname !== "/tianxing" ||
@@ -214,11 +215,11 @@ function loadDatabase(environment: Environment): ProductionDatabaseIdentity {
   }
   rejectLegacyDatabaseVariables(environment);
   return Object.freeze({
-    host,
+    host: host === "[::1]" ? "::1" : host,
     port: 5432,
     database: "tianxing",
     user: CANONICAL_DATABASE_ROLE,
-    ssl: Object.freeze({ rejectUnauthorized: true }),
+    ssl: local ? false : Object.freeze({ rejectUnauthorized: true as const }),
   });
 }
 

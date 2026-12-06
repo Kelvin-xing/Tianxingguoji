@@ -272,6 +272,29 @@ test("binds canonical targets to the development, test, and production host matr
     ONE_ROLE_BASELINE_DATABASE_URL: PRODUCTION_URL,
   });
   assert.deepEqual(production.ssl, { rejectUnauthorized: true });
+  for (const host of ["localhost", "postgres", "127.0.0.1", "[::1]"]) {
+    const url = new URL(PRODUCTION_URL);
+    url.hostname = host;
+    const target = readOneRoleBaselineTarget(productionEnvironment({ ONE_ROLE_BASELINE_DATABASE_URL: url.href }));
+    assert.equal(target.host, host);
+    if (host === "[::1]") assert.equal(createOneRoleBaselineClientConfig(target).host, "::1");
+    assert.equal(target.ssl, false);
+    const wrongDatabase = new URL(url);
+    wrongDatabase.pathname = "/other";
+    assert.throws(() => readOneRoleBaselineTarget(productionEnvironment({
+      ONE_ROLE_BASELINE_DATABASE_URL: wrongDatabase.href, ONE_ROLE_BASELINE_EXPECTED_DATABASE: "other",
+    })), OneRoleBaselineRunError);
+    const wrongUser = new URL(url);
+    wrongUser.username = "postgres";
+    const wrongHost = new URL(url);
+    wrongHost.hostname = "postgres.example";
+    for (const invalid of [wrongUser, wrongHost]) {
+      assert.throws(() => readOneRoleBaselineTarget(productionEnvironment({
+        ONE_ROLE_BASELINE_DATABASE_URL: invalid.href,
+      })), OneRoleBaselineRunError);
+    }
+  }
+
 
   for (const environment of [
     developmentEnvironment({ MIGRATION_DATABASE_URL: LOCAL_URL }),

@@ -31,7 +31,6 @@ const globalForDocuments = globalThis as typeof globalThis & {
 
 export function getDocumentWorkspaceRuntime(): DocumentWorkspaceRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new DocumentWorkspaceRuntimeUnavailable();
 
   const runtimes = globalForDocuments.__txDocumentWorkspaceRuntimes ??
     new Map<string, DocumentWorkspaceRuntime>();

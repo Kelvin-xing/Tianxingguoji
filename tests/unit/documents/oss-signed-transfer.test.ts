@@ -40,10 +40,12 @@ test("a failed bucket check retries in one minute, then resumes hourly checks", 
   const sign = () => signOssTransfer(monitor.guardedClient, "synthetic", key,
     { method: "GET", versionId: "synthetic" });
   await assert.rejects(sign(), /DOCUMENT_BUCKET_POLICY_INVALID/);
+  assert.equal(monitor.isAvailable(), false);
   t.mock.timers.tick(59_999);
   await assert.rejects(sign(), /DOCUMENT_BUCKET_POLICY_INVALID/);
   t.mock.timers.tick(1);
   await monitor.ready;
+  assert.equal(monitor.isAvailable(), true);
   assert.equal(await sign(), "https://synthetic.invalid");
   t.mock.timers.tick(3_599_999);
   assert.equal(checks, 2);

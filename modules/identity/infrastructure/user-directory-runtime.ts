@@ -26,7 +26,6 @@ const runtimes = new Map<string, UserDirectoryRuntime>();
 
 export function getUserDirectoryRuntime(): UserDirectoryRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new UserDirectoryRuntimeUnavailable();
 
   let runtime = runtimes.get(mode);
   if (!runtime) {

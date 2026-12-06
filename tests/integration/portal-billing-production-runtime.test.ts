@@ -239,3 +239,15 @@ test("portal composition rejects values that could be raw credentials", async ()
     name: "PortalBillingProductionConfigurationError",
   });
 });
+
+test("local production database targets keep the canonical database and role", () => {
+  for (const host of ["localhost", "127.0.0.1", "[::1]", "postgres"]) {
+    const url = new URL(validEnvironment().DATABASE_URL!);
+    url.hostname = host;
+    const config = loadPortalBillingProductionConfig({...validEnvironment(), DATABASE_URL:url.href});
+    assert.equal(config.database.ssl, false);
+    assert.equal(config.database.host, host === "[::1]" ? "::1" : host);
+    url.pathname = "/other";
+    assert.throws(() => loadPortalBillingProductionConfig({...validEnvironment(), DATABASE_URL:url.href}));
+  }
+});

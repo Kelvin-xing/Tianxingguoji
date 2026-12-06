@@ -33,7 +33,6 @@ const globalForCaseReferralSource = globalThis as typeof globalThis & {
 };
 export function getCaseReferralSourceRuntime(): CaseReferralSourceRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new CaseReferralSourceRuntimeUnavailable();
   const runtimes = globalForCaseReferralSource.__txCaseReferralSourceRuntimes ??
     new Map<string, CaseReferralSourceRuntime>();
   globalForCaseReferralSource.__txCaseReferralSourceRuntimes = runtimes;
@@ -86,7 +85,6 @@ const globalForCaseWorkspace = globalThis as typeof globalThis & {
 
 export function getCaseWorkspaceRuntime(): CaseWorkspaceRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new CaseRuntimeUnavailable();
   const runtimes = globalForCaseWorkspace.__txCaseWorkspaceRuntimes ??
     new Map<string, CaseWorkspaceRuntime>();
   globalForCaseWorkspace.__txCaseWorkspaceRuntimes = runtimes;
