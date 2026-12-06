@@ -14,6 +14,7 @@ export type NavigationLabelKey =
   | "nav.access"
   | "nav.emailSettings"
   | "nav.emailTemplates"
+  | "nav.crawlerSettings"
   | "nav.schoolGovernance"
   | "nav.dataReview";
 
@@ -37,6 +38,7 @@ export const NAVIGATION_REGISTRY = Object.freeze([
   defineNavigationItem({ route: "/admin/access", labelKey: "nav.access", iconKey: "shield", requiredCapability: "access.manage", audience: "administration", activeMatch: "prefix" }),
   defineNavigationItem({ route: "/admin/email", labelKey: "nav.emailSettings", iconKey: "mail", requiredCapability: "email.settings.manage", audience: "administration", activeMatch: "exact" }),
   defineNavigationItem({ route: "/admin/email/templates", labelKey: "nav.emailTemplates", iconKey: "file-text", requiredCapability: "email.templates.manage", audience: "administration", activeMatch: "exact" }),
+  defineNavigationItem({ route: "/admin/crawler-ai", labelKey: "nav.crawlerSettings", iconKey: "sparkles", requiredCapability: "school_crawler.settings.manage", audience: "administration", activeMatch: "exact" }),
 ] as const satisfies readonly NavigationRegistryItem[]);
 
 function defineNavigationItem<const T extends NavigationRegistryItem>(item: T): Readonly<T> {

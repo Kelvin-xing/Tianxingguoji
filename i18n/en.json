@@ -18,7 +18,8 @@
     "selector": "School Selector",
     "ai": "AI Assistant",
     "adminCrawler": "Crawler Admin",
-    "knowledge": "Knowledge Base"
+    "knowledge": "Knowledge Base",
+    "crawlerSettings": "Crawler AI settings"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2199,5 +2200,98 @@
     "invalid": "A note cannot be empty and can have at most {{max}} characters.",
     "denied": "You do not have permission to do this.",
     "failed": "We could not confirm the save. Press again to retry; it will not be added twice."
+  },
+  "crawlerUi": {
+    "title": "Crawler AI settings",
+    "description": "The service, key and usage limits the school crawler uses when it calls an LLM. Only the Founder can view and change them.",
+    "loading": "Loading settings",
+    "wait": "Please wait.",
+    "denied": "You can't view crawler AI settings",
+    "deniedDetail": "Only the Founder can view and change these settings.",
+    "unavailable": "Coming soon",
+    "unavailableDetail": "The service isn't enabled yet. The crawler still uses the settings file on the server.",
+    "loadFailed": "Couldn't load settings",
+    "retryLater": "Please try again later.",
+    "connection": "Connection",
+    "usage": "Call limits",
+    "edit": "Edit",
+    "editTitle": "Edit crawler AI settings",
+    "start": "Set up",
+    "notConfiguredDetail": "Not set in the system yet; the crawler still uses the settings file on the server. Once set, the crawler uses these settings at the start of each run.",
+    "status": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "notConfigured": "Not set"
+    },
+    "field": {
+      "enabled": "Allow the crawler to call the LLM",
+      "provider": "Provider",
+      "baseUrl": "Base URL",
+      "apiKey": "API key",
+      "model": "Model ID",
+      "reviewModel": "Review model ID",
+      "reasoningEffort": "Reasoning effort",
+      "timeoutSeconds": "Timeout per call (seconds)",
+      "maxOutputTokens": "Max output per call (tokens)",
+      "bootstrap": "Allow building crawl rules for new schools",
+      "maxBootstrapsPerRun": "Most schools to build rules for per run",
+      "repair": "Allow repairing broken crawl rules",
+      "maxRepairsPerRun": "Most schools to repair per run",
+      "minDaysBetweenRepairs": "Minimum days between repairs of one school",
+      "scheduledCrawl": "Also allow LLM calls during scheduled crawls"
+    },
+    "provider": {
+      "openai": "OpenAI-compatible API",
+      "anthropic": "Anthropic"
+    },
+    "effort": {
+      "default": "Provider default",
+      "none": "None",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Very high",
+      "max": "Maximum"
+    },
+    "keyMasked": "Set (ends in {{last4}})",
+    "keyKeep": "Leave blank to keep the key ending in {{last4}}",
+    "seconds": "{{count}} s",
+    "days": "{{count}} days",
+    "perRun": "Allowed, up to {{count}} per run",
+    "allowed": "Allowed",
+    "notAllowed": "Not allowed",
+    "sameAsModel": "Leave blank to use the model ID",
+    "enabledHint": "When off, the crawler only uses its existing rules and never calls the LLM.",
+    "usageHint": "These limit the cost of each run. 0 means no calls for that item.",
+    "scheduledHint": "Best left off, so the LLM is only used on manual runs.",
+    "whenApplied": "The crawler reads these settings once at the start of each run; changes made during a run apply from the next run.",
+    "updated": "Last changed: {{time}} · {{name}}",
+    "hint": {
+      "baseUrl": "Enter a full https URL without user name, password, query or #fragment, up to 200 characters.",
+      "apiKeyNew": "Required the first time. Only the last four characters are shown after saving.",
+      "apiKeyKeep": "Fill in only to replace the key; leave blank to keep the current one.",
+      "model": "Model IDs may contain letters, digits and . _ : / - only, up to 100 characters.",
+      "range": "{{label}}: enter a whole number from {{min}} to {{max}}."
+    },
+    "testButton": "Test connection",
+    "testing": "Testing…",
+    "save": "Save settings",
+    "saving": "Saving…",
+    "confirm": "Save crawler AI settings? The crawler uses them from the start of its next run.",
+    "saved": "Settings saved. They apply from the crawler's next run.",
+    "stale": "Someone just changed these settings. They have been reloaded; check them before editing.",
+    "invalid": "Check the highlighted fields.",
+    "unknown": "Couldn't confirm the save. Press Save settings again to retry; it won't save twice.",
+    "test": {
+      "ok": "Connected ({{ms}} ms). Settings are not saved yet.",
+      "OK": "Connected. Settings are not saved yet.",
+      "AUTH_FAILED": "Connection failed: the API key is invalid or not allowed.",
+      "UNREACHABLE": "Connection failed: can't reach the Base URL. Check the address.",
+      "MODEL_NOT_FOUND": "Connection failed: the provider doesn't know this model ID.",
+      "TIMEOUT": "Connection failed: the response timed out.",
+      "UNEXPECTED_RESPONSE": "Connection failed: the response doesn't match the chosen provider. Check the provider and Base URL.",
+      "rateLimited": "Too many tests. Try again in a minute.",
+      "failed": "Can't test the connection right now. Please try again later."
+    }
   }
 }

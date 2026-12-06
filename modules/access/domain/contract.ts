@@ -80,6 +80,7 @@ export const WORKSPACE_CAPABILITIES = Object.freeze([
   "email.templates.manage",
   "schools.manage",
   "crawler.manage",
+  "school_crawler.settings.manage",
 ] as const);
 
 export type WorkspaceCapability = (typeof WORKSPACE_CAPABILITIES)[number];
@@ -114,6 +115,7 @@ export const BOOTSTRAP_WORKSPACE_CAPABILITIES_BY_ROLE: Readonly<
     "access.manage",
     "schools.manage",
     "crawler.manage",
+    "school_crawler.settings.manage",
   ] as const),
   admin: Object.freeze([
     "today.read",
@@ -122,6 +124,7 @@ export const BOOTSTRAP_WORKSPACE_CAPABILITIES_BY_ROLE: Readonly<
     "email.templates.manage",
     "schools.manage",
     "crawler.manage",
+    "school_crawler.settings.manage",
     "audit.read",
   ] as const),
   advisor: Object.freeze([

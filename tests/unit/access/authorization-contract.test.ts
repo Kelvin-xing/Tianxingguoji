@@ -46,8 +46,9 @@ const EXPECTED_MATRIX = Object.freeze({
     "access.manage",
     "schools.manage",
     "crawler.manage",
+    "school_crawler.settings.manage",
   ]),
-  admin: Object.freeze(["today.read", "access.manage", "email.settings.manage", "email.templates.manage", "schools.manage", "crawler.manage", "audit.read"]),
+  admin: Object.freeze(["today.read", "access.manage", "email.settings.manage", "email.templates.manage", "schools.manage", "crawler.manage", "school_crawler.settings.manage", "audit.read"]),
   advisor: Object.freeze([
     "today.read",
     "cases.read",
