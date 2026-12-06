@@ -18,7 +18,8 @@
     "selector": "選校報告",
     "ai": "智慧助理",
     "adminCrawler": "學校資料治理",
-    "knowledge": "創始人知識庫"
+    "knowledge": "創始人知識庫",
+    "crawlerSettings": "爬蟲 AI 設定"
   },
   "dashboard": {
     "title": "儀表板",
@@ -2199,5 +2200,98 @@
     "invalid": "備註不能空白，最多 {{max}} 字。",
     "denied": "你沒有權限進行這個操作。",
     "failed": "未能確認是否儲存成功，請再按一次重試，不會重複新增。"
+  },
+  "crawlerUi": {
+    "title": "爬蟲 AI 設定",
+    "description": "學校爬蟲呼叫大模型時使用的服務、金鑰和用量上限。只有 Founder 可以查看和修改。",
+    "loading": "正在載入設定",
+    "wait": "請稍候。",
+    "denied": "無法查看爬蟲 AI 設定",
+    "deniedDetail": "只有 Founder 可以查看和修改這些設定。",
+    "unavailable": "此功能即將開放",
+    "unavailableDetail": "後台服務尚未啟用，爬蟲目前沿用伺服器上的設定檔。",
+    "loadFailed": "設定載入失敗",
+    "retryLater": "請稍後重試。",
+    "connection": "連線設定",
+    "usage": "呼叫上限",
+    "edit": "修改",
+    "editTitle": "修改爬蟲 AI 設定",
+    "start": "開始設定",
+    "notConfiguredDetail": "尚未在系統中設定，爬蟲目前沿用伺服器上的設定檔。設定後，爬蟲每次執行開始時改用這裡的設定。",
+    "status": {
+      "enabled": "已啟用",
+      "disabled": "已停用",
+      "notConfigured": "尚未設定"
+    },
+    "field": {
+      "enabled": "允許爬蟲呼叫大模型",
+      "provider": "服務商",
+      "baseUrl": "Base URL",
+      "apiKey": "API Key",
+      "model": "模型 ID",
+      "reviewModel": "複核模型 ID",
+      "reasoningEffort": "推理強度",
+      "timeoutSeconds": "單次逾時（秒）",
+      "maxOutputTokens": "單次最大輸出長度（tokens）",
+      "bootstrap": "允許為新學校建立抓取規則",
+      "maxBootstrapsPerRun": "每次執行最多建立幾所學校的規則",
+      "repair": "允許修復失效的抓取規則",
+      "maxRepairsPerRun": "每次執行最多修復幾所學校",
+      "minDaysBetweenRepairs": "同一學校兩次修復至少相隔（天）",
+      "scheduledCrawl": "定時抓取時也允許呼叫大模型"
+    },
+    "provider": {
+      "openai": "OpenAI 相容介面",
+      "anthropic": "Anthropic"
+    },
+    "effort": {
+      "default": "使用服務商預設",
+      "none": "不推理",
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "xhigh": "很高",
+      "max": "最高"
+    },
+    "keyMasked": "已設定（末四位 {{last4}}）",
+    "keyKeep": "留空表示沿用末四位 {{last4}} 的金鑰",
+    "seconds": "{{count}} 秒",
+    "days": "{{count}} 天",
+    "perRun": "允許，每次最多 {{count}} 次",
+    "allowed": "允許",
+    "notAllowed": "不允許",
+    "sameAsModel": "留空表示與模型 ID 相同",
+    "enabledHint": "關閉後爬蟲只用既有規則抓取，不呼叫大模型。",
+    "usageHint": "用來控制每次執行的費用。設為 0 表示這一項本次不呼叫。",
+    "scheduledHint": "建議保持關閉，只在手動執行時使用大模型。",
+    "whenApplied": "爬蟲每次執行開始時讀取一次設定；執行途中修改，下一次執行才生效。",
+    "updated": "最後修改：{{time}} · {{name}}",
+    "hint": {
+      "baseUrl": "請填寫 https 開頭的完整網址，不含帳號密碼、問號參數或 # 片段，最多 200 字。",
+      "apiKeyNew": "首次設定必須填寫。儲存後只顯示末四位。",
+      "apiKeyKeep": "只有更換金鑰時才需要填寫；留空則沿用原有金鑰。",
+      "model": "模型 ID 只能包含英文字母、數字和 . _ : / -，最多 100 字。",
+      "range": "{{label}}請填 {{min}} 至 {{max}} 的整數。"
+    },
+    "testButton": "測試連線",
+    "testing": "測試中…",
+    "save": "儲存設定",
+    "saving": "儲存中…",
+    "confirm": "儲存爬蟲 AI 設定？爬蟲下一次執行開始時改用新設定。",
+    "saved": "設定已儲存，爬蟲下一次執行開始時生效。",
+    "stale": "設定剛被其他人修改，已重新載入，請確認後再修改。",
+    "invalid": "請檢查標示的欄位。",
+    "unknown": "未能確認是否儲存成功，請再按一次「儲存設定」重試，不會重複儲存。",
+    "test": {
+      "ok": "連線成功（{{ms}} 毫秒）。設定尚未儲存。",
+      "OK": "連線成功。設定尚未儲存。",
+      "AUTH_FAILED": "連線失敗：API Key 無效或沒有權限。",
+      "UNREACHABLE": "連線失敗：無法連接 Base URL，請檢查網址。",
+      "MODEL_NOT_FOUND": "連線失敗：服務商找不到這個模型 ID。",
+      "TIMEOUT": "連線失敗：等候回應逾時。",
+      "UNEXPECTED_RESPONSE": "連線失敗：回應格式與所選服務商不符，請檢查服務商和 Base URL。",
+      "rateLimited": "測試太頻繁，請一分鐘後再試。",
+      "failed": "暫時無法測試連線，請稍後重試。"
+    }
   }
 }

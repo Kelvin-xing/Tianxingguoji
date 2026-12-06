@@ -17,9 +17,10 @@ const EXPECTED_NAVIGATION = Object.freeze([
   ["/admin/access", "access.manage", "administration"],
   ["/admin/email", "email.settings.manage", "administration"],
   ["/admin/email/templates", "email.templates.manage", "administration"],
+  ["/admin/crawler-ai", "school_crawler.settings.manage", "administration"],
 ] as const);
 
-test("registers exactly the ten approved capability-backed navigation routes", () => {
+test("registers exactly the eleven approved capability-backed navigation routes", () => {
   assert.deepEqual(
     NAVIGATION_REGISTRY.map(({ route, requiredCapability, audience }) => [
       route,
@@ -28,7 +29,7 @@ test("registers exactly the ten approved capability-backed navigation routes", (
     ]),
     EXPECTED_NAVIGATION,
   );
-  assert.equal(new Set(NAVIGATION_REGISTRY.map(({ route }) => route)).size, 10);
+  assert.equal(new Set(NAVIGATION_REGISTRY.map(({ route }) => route)).size, 11);
   assert.equal(NAVIGATION_REGISTRY.every(({ requiredCapability }) => (
     isWorkspaceCapability(requiredCapability)
   )), true);
