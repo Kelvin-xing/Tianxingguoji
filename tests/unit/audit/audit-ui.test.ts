@@ -35,5 +35,7 @@ test('audit rows show readable names, keep the raw event code, and never hide an
     for (const verb of ['create', 'update', 'delete', 'transition']) assert.ok(copy.verb[verb], `${lang} verb ${verb}`)
     // School advisor notes (schools.note.*, resource school_note).
     assert.ok(copy.module.schools && copy.verb.edit && copy.verb.pin && copy.verb.unpin && copy.resourceType.school_note, `${lang} school notes`)
+    // Crawler AI settings (schools.crawler_llm_settings.update, resource crawler_llm_settings).
+    assert.ok(copy.verb.update && copy.resourceType.crawler_llm_settings, `${lang} crawler settings`)
   }
 })
