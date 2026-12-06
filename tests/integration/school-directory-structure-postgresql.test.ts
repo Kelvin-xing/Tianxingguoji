@@ -254,7 +254,7 @@ test("directory constraints, preserved archives and current pins and reversible 
         await retirement.connect();
         const index = baseline.files.findIndex(file => file.name.includes("080_retire_legacy_school_tables"));
         assert.ok(index > 0);
-        assert.ok(baseline.files.slice(index + 1).every(file => file.name.includes("hardening")));
+        assert.match(baseline.files[index - 1]!.name, /079_record_student_creator\.sql$/);
         await retirement.query("BEGIN");
         for (const file of baseline.files.slice(0, index)) await retirement.query(file.contents);
         await retirement.query("COMMIT");
