@@ -11,3 +11,5 @@ export { ManualDirectoryRepository } from './infrastructure/manual-directory-rep
 export { DirectoryStructureStore } from "./infrastructure/directory-structure-store.ts";
 
 export { SchoolNotesRepository, parseNoteCommand } from "./infrastructure/school-notes.ts";
+export { CrawlerSettingsRepository, internalCrawlerResponse, crawlerTokenMatches, parseCrawlerSettings } from "./infrastructure/crawler-settings.ts";
+export { probeCrawler } from "./infrastructure/crawler-probe.ts";

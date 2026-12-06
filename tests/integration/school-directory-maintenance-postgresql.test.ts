@@ -10,7 +10,7 @@ import { NEON_TEST_ORGANIZATION, NEON_TEST_PRINCIPALS } from "../../scripts/db/n
 
 import { Pool } from 'pg';
 import { createTenantTransactionRunner, type DatabasePool } from '../../modules/shared/server.ts';
-import { ManualDirectoryRepository, SchoolNotesRepository } from '../../modules/schools/server.ts';
+import { CrawlerSettingsRepository, parseCrawlerSettings, ManualDirectoryRepository, SchoolNotesRepository } from '../../modules/schools/server.ts';
 import { parseDirectoryCommand } from '../../modules/schools/public.ts';
 function docker(args: string[], input?: string) {
   const r = spawnSync('docker', args, { input, encoding: 'utf8', timeout: 60_000 });
@@ -76,6 +76,39 @@ test('manual directory runtime permissions and mutations on PostgreSQL 17', { ti
     await admin.query('COMMIT');
     pool = new Pool({ connectionString: target.connectionString });
     const runner = createTenantTransactionRunner(pool as unknown as DatabasePool, { expectedLoginUser: 'tianxing_app' });
+    await t.test('crawler settings protect secrets, retries, permissions and the test budget', async () => {
+      const service = new CrawlerSettingsRepository(runner);
+      const founder = actors[0]!;
+      const plain = randomUUID();
+      const previous = process.env.EMAIL_SETTINGS_MASTER_KEY;
+      process.env.EMAIL_SETTINGS_MASTER_KEY = Buffer.alloc(32, 27).toString('base64url');
+      try {
+        const input = parseCrawlerSettings({
+          enabled:true, provider:'openai', base_url:'https://model.invalid', model:'synthetic', review_model:'review',
+          reasoning_effort:null, timeout_seconds:10, max_output_tokens:300, api_key:plain, expected_record_version:null,
+          usage_policy:{bootstrap_enabled:true,repair_enabled:false,scheduled_crawl_enabled:false,
+          max_bootstraps_per_run:1,max_repairs_per_run:1,min_days_between_repairs:2}
+        },true);
+        for (const actor of actors.slice(1)) await assert.rejects(service.list(actor),{code:'FORBIDDEN'});
+        assert.equal((await service.list(founder)).configured,false);
+        const key=randomUUID();
+        const original=await service.save(founder,input,key,randomUUID());
+        assert.deepEqual(await service.save(founder,input,key,randomUUID()),original);
+        await assert.rejects(service.save(founder,input,randomUUID(),randomUUID()),{code:'STALE_VERSION'});
+        await service.save(founder,{...input,key:null,version:1},randomUUID(),randomUUID());
+        assert.equal((await service.list(founder)).api_key_last4,plain.slice(-4));
+        assert.equal((await service.forWorker(founder.organizationId))?.api_key,plain);
+        for (const table of ['schools_crawler_llm_settings','audit_events','shared_idempotency_records']) {
+          const stored=await admin!.query('SELECT row_to_json(r)::text AS row FROM '+table+' r');
+          assert.ok(stored.rows.every(r=>!r.row.includes(plain)));
+        }
+        for(let i=0;i<6;i++) assert.equal(await service.keyForTest(founder,input),plain);
+        await assert.rejects(service.keyForTest(founder,input),{code:'RATE_LIMITED'});
+      } finally {
+        if(previous===undefined) delete process.env.EMAIL_SETTINGS_MASTER_KEY;
+        else process.env.EMAIL_SETTINGS_MASTER_KEY=previous;
+      }
+    });
     const repo = new ManualDirectoryRepository(runner);
     let id = '';
     await t.test('all four levels can create, read and modify without approval; idempotent create', async () => {
