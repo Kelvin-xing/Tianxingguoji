@@ -2015,7 +2015,8 @@
       "portal_access": "Parent portal access",
       "notification": "Notification",
       "assessment": "Assessment",
-      "school_note": "School note"
+      "school_note": "School note",
+      "crawler_llm_settings": "Crawler AI settings"
     }
   },
   "loginUi": {
