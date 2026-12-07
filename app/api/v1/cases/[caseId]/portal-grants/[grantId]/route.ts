@@ -1,5 +1,5 @@
 import { authenticateInternalPortalRequest } from "../handler.ts";
-import { portalGrantOperations } from "../route.ts";
+import { portalGrantOperations } from "../operations.ts";
 import { createPortalGrantItemHandlers } from "./handler.ts";
 
 export const runtime = "nodejs";

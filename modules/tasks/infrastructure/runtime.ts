@@ -45,7 +45,6 @@ export class TaskWorkflowRuntimeUnavailable extends Error {
  */
 export function getTaskWorkflowRuntime(): TaskWorkflowRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new TaskWorkflowRuntimeUnavailable();
   const runtimes = globalForTasks.__txTaskWorkflowRuntimes ?? new Map<string, TaskWorkflowRuntime>();
   globalForTasks.__txTaskWorkflowRuntimes = runtimes;
   let runtime = runtimes.get(mode);

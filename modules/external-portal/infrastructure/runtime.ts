@@ -35,8 +35,7 @@ export function createPortalRuntime(repository: PortalRepository, service?: Port
 
 export function getPortalRuntime(): PortalRuntime {
   try {
-    const runtime = loadRuntimeEnvironment();
-    if (runtime.appRuntimeMode === "production-aws") throw new PortalRuntimeUnavailable();
+    loadRuntimeEnvironment();
     const pepper = process.env.PORTAL_SECRET_PEPPER;
     if (!pepper || pepper.trim().length < 32) throw new PortalRuntimeUnavailable();
     const repository = new PostgreSqlPortalRepository({

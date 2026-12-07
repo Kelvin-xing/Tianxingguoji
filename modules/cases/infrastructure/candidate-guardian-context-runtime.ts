@@ -16,7 +16,6 @@ const globalForContext = globalThis as typeof globalThis & {
 
 export function getCandidateGuardianContextRuntime(): CandidateGuardianContextRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new CandidateGuardianContextRuntimeUnavailable();
   const runtimes = globalForContext.__txCandidateGuardianContextRuntimes ??
     new Map<string, CandidateGuardianContextRuntime>();
   globalForContext.__txCandidateGuardianContextRuntimes = runtimes;

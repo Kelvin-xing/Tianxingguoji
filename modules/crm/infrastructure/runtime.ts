@@ -19,7 +19,20 @@ import { PotentialDuplicateService } from "../application/potential-duplicate-se
 import { PostgresqlPotentialDuplicateRepository } from "./postgresql-potential-duplicate-repository.ts";
 import { potentialDuplicateTokenCodec } from "./potential-duplicate-token-codec.ts";
 export interface PotentialDuplicateRuntime { readonly service: PotentialDuplicateService }
-export function getPotentialDuplicateRuntime(): PotentialDuplicateRuntime { const mode = loadRuntimeEnvironment().appRuntimeMode; if (mode === "production-aws") throw new Error("Potential duplicate unavailable"); const map = globalForCrm.__txPotentialDuplicateRuntimes ?? new Map<string, PotentialDuplicateRuntime>(); globalForCrm.__txPotentialDuplicateRuntimes = map; let runtime = map.get(mode); if (!runtime) { runtime = Object.freeze({ service: new PotentialDuplicateService(new PostgresqlPotentialDuplicateRepository(getApplicationTenantRunner()), potentialDuplicateTokenCodec) }); map.set(mode, runtime); } return runtime; }
+export function getPotentialDuplicateRuntime(): PotentialDuplicateRuntime {
+  const mode = loadRuntimeEnvironment().appRuntimeMode;
+  const runtimes = globalForCrm.__txPotentialDuplicateRuntimes ??= new Map<string, PotentialDuplicateRuntime>();
+  let runtime = runtimes.get(mode);
+  if (!runtime) {
+    runtime = Object.freeze({
+      service: new PotentialDuplicateService(
+        new PostgresqlPotentialDuplicateRepository(getApplicationTenantRunner()), potentialDuplicateTokenCodec,
+      ),
+    });
+    runtimes.set(mode, runtime);
+  }
+  return runtime;
+}
 
 export interface ReferralSourceRuntime { readonly service: ReferralSourceService }
 export class ReferralSourceRuntimeUnavailable extends Error {
@@ -30,7 +43,6 @@ export function isReferralSourceRuntimeUnavailable(value: unknown): value is Ref
 }
 export function getReferralSourceRuntime(): ReferralSourceRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new ReferralSourceRuntimeUnavailable();
   const runtimes = globalForCrm.__txReferralSourceRuntimes ?? new Map<string, ReferralSourceRuntime>();
   globalForCrm.__txReferralSourceRuntimes = runtimes;
   let runtime = runtimes.get(mode);
@@ -52,7 +64,6 @@ export function isDeletionReviewRuntimeUnavailable(value: unknown): value is Del
 }
 export function getDeletionReviewRuntime(): DeletionReviewRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new DeletionReviewRuntimeUnavailable();
   const runtimes = globalForCrm.__txDeletionReviewRuntimes ?? new Map<string, DeletionReviewRuntime>();
   globalForCrm.__txDeletionReviewRuntimes = runtimes;
   let runtime = runtimes.get(mode);
@@ -79,7 +90,6 @@ export class GuardianRelationshipRuntimeUnavailable extends Error {
 
 export function getGuardianRelationshipRuntime(): GuardianRelationshipRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new GuardianRelationshipRuntimeUnavailable();
   const runtimes = globalForCrm.__txGuardianRelationshipRuntimes ??
     new Map<string, GuardianRelationshipRuntime>();
   globalForCrm.__txGuardianRelationshipRuntimes = runtimes;
@@ -141,7 +151,6 @@ const globalForCrm = globalThis as typeof globalThis & {
 
 export function getStudentReadRuntime(): StudentReadRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new GuardianRelationshipRuntimeUnavailable();
   const runtimes = globalForCrm.__txStudentReadRuntimes ?? new Map<string, StudentReadRuntime>();
   globalForCrm.__txStudentReadRuntimes = runtimes;
   let runtime = runtimes.get(mode);
@@ -162,7 +171,6 @@ export function getStudentReadRuntime(): StudentReadRuntime {
 
 export function getProfileMaintenanceRuntime(): ProfileMaintenanceRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new ProfileMaintenanceRuntimeUnavailable();
   const runtimes = globalForCrm.__txProfileMaintenanceRuntimes ??
     new Map<string, ProfileMaintenanceRuntime>();
   globalForCrm.__txProfileMaintenanceRuntimes = runtimes;
@@ -184,7 +192,6 @@ export function getProfileMaintenanceRuntime(): ProfileMaintenanceRuntime {
 
 export function getStudentCreateRuntime(): StudentCreateRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new StudentCreateRuntimeUnavailable();
   const runtimes = globalForCrm.__txStudentCreateRuntimes ??
     new Map<string, StudentCreateRuntime>();
   globalForCrm.__txStudentCreateRuntimes = runtimes;

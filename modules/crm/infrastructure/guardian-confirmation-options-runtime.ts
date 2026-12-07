@@ -21,7 +21,6 @@ const globalForOptions = globalThis as typeof globalThis & {
 
 export function getGuardianConfirmationOptionsRuntime(): GuardianConfirmationOptionsRuntime {
   const mode = loadRuntimeEnvironment().appRuntimeMode;
-  if (mode === "production-aws") throw new GuardianConfirmationOptionsRuntimeUnavailable();
   const runtimes = globalForOptions.__txGuardianConfirmationOptionsRuntimes ??
     new Map<string, GuardianConfirmationOptionsRuntime>();
   globalForOptions.__txGuardianConfirmationOptionsRuntimes = runtimes;
