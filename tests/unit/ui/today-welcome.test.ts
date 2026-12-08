@@ -5,6 +5,8 @@ import test from 'node:test';
 test('empty Today shows a welcome with start actions filtered by capability', () => {
   const source = readFileSync('app/(erp)/today/page.tsx', 'utf8');
   assert.match(source, /state\.status === 'empty'\) return <TodayWelcome/);
+  // Trial levels receive visible_tasks: [] when they have nothing; that is empty too.
+  assert.match(source, /data\.cases\.length === 0 && \(data\.visible_tasks\?\.length \?\? 0\) === 0 \? \{ status: 'empty' \}/);
   for (const [href, capability] of [['/students/new', 'students.create'], ['/cases/new', 'cases.create'],
     ['/school-directory', 'school_directory.manage'], ['/tasks', 'tasks.read']]) {
     assert.match(source, new RegExp(`href: '${href}', capability: '${capability.replace('.', '\\.')}'`));

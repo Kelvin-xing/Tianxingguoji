@@ -109,7 +109,7 @@ function TodayContent() {
     const controller = new AbortController()
     setState({ status: 'loading' })
     requestApi({ path: '/api/v1/dashboard/cases', signal: controller.signal }, decodeDashboardData)
-      .then((data) => setState(data.cases.length === 0 && data.visible_tasks === undefined ? { status: 'empty' } : data.stale ? { status: 'stale' } : { status: 'ready', data }))
+      .then((data) => setState(data.cases.length === 0 && (data.visible_tasks?.length ?? 0) === 0 ? { status: 'empty' } : data.stale ? { status: 'stale' } : { status: 'ready', data }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         const apiError = error instanceof ApiClientError ? error : null
