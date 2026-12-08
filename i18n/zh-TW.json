@@ -2305,5 +2305,43 @@
       "rateLimited": "測試太頻繁，請一分鐘後再試。",
       "failed": "暫時無法測試連線，請稍後重試。"
     }
+  },
+  "schoolAdmissions": {
+    "title": "招生資料",
+    "loading": "正在載入招生資料…",
+    "denied": "目前身份無法查看招生資料。",
+    "notReady": "招生資料功能尚未啟用。",
+    "error": "招生資料暫時無法載入，請稍後重試。",
+    "empty": "暫無招生資料",
+    "noDates": "未找到日期資料。",
+    "needsReview": "待核對",
+    "disclaimer": "以上資料由爬蟲從學校網站擷取，申請前請以學校公佈為準。",
+    "forms": "申請表格",
+    "source": "來源網頁",
+    "checkedAt": "抓取日期：{{date}}",
+    "type": {
+      "s1_admission": "中一自行分配學位",
+      "transfer": "插班",
+      "general_admission": "一般入學",
+      "special_school": "特殊學校收生",
+      "unknown": "招生（未分類）"
+    },
+    "confidence": {
+      "high": "可信度高",
+      "medium": "可信度中",
+      "low": "可信度低"
+    },
+    "field": {
+      "application_open": "開始申請",
+      "submission_deadline": "截止日期",
+      "application_period": "申請期",
+      "exam_date": "筆試",
+      "interview_date": "面試",
+      "second_interview_date": "第二輪面試",
+      "result_notification_date": "公布結果",
+      "published_date": "公布日期",
+      "application_method": "申請方式",
+      "required_materials": "所需材料"
+    }
   }
 }

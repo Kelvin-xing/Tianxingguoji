@@ -2305,5 +2305,43 @@
       "rateLimited": "Too many tests. Try again in a minute.",
       "failed": "Can't test the connection right now. Please try again later."
     }
+  },
+  "schoolAdmissions": {
+    "title": "Admissions",
+    "loading": "Loading admissions…",
+    "denied": "Your account cannot view admissions.",
+    "notReady": "Admissions are not enabled yet.",
+    "error": "Admissions could not be loaded. Please try again later.",
+    "empty": "No admission data yet",
+    "noDates": "No dates found.",
+    "needsReview": "To verify",
+    "disclaimer": "Collected by the crawler from the school's website. Check the school's own notice before applying.",
+    "forms": "Application forms",
+    "source": "Source page",
+    "checkedAt": "Crawled on {{date}}",
+    "type": {
+      "s1_admission": "S1 discretionary places",
+      "transfer": "Transfer",
+      "general_admission": "General admission",
+      "special_school": "Special school admission",
+      "unknown": "Admission (uncategorised)"
+    },
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "field": {
+      "application_open": "Applications open",
+      "submission_deadline": "Deadline",
+      "application_period": "Application period",
+      "exam_date": "Written test",
+      "interview_date": "Interview",
+      "second_interview_date": "Second interview",
+      "result_notification_date": "Results",
+      "published_date": "Published",
+      "application_method": "How to apply",
+      "required_materials": "Required documents"
+    }
   }
 }
