@@ -10,7 +10,7 @@ import { NEON_TEST_ORGANIZATION, NEON_TEST_PRINCIPALS } from "../../scripts/db/n
 
 import { Pool } from 'pg';
 import { createTenantTransactionRunner, type DatabasePool } from '../../modules/shared/server.ts';
-import { CrawlerSettingsRepository, parseCrawlerSettings, ManualDirectoryRepository, SchoolNotesRepository } from '../../modules/schools/server.ts';
+import { parseCrawlerDirectory, syncCrawlerDirectory, CrawlerSettingsRepository, parseCrawlerSettings, ManualDirectoryRepository, SchoolNotesRepository } from '../../modules/schools/server.ts';
 import { parseDirectoryCommand } from '../../modules/schools/public.ts';
 function docker(args: string[], input?: string) {
   const r = spawnSync('docker', args, { input, encoding: 'utf8', timeout: 60_000 });
@@ -256,6 +256,27 @@ test('manual directory runtime permissions and mutations on PostgreSQL 17', { ti
       await admin!.query('BEGIN'); await admin!.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_user_id',$2,true)", [a.organizationId, a.actorUserId]);
       await admin!.query("UPDATE access_trial_members SET status='disabled',record_version=record_version+1 WHERE user_id=$1", [actors[3]!.actorUserId]); await admin!.query('COMMIT');
       await assert.rejects(repo.list(actors[3]!));
+    });
+    await t.test('crawler directory sync preserves manual data, blanks and idempotent outcomes', async () => {
+      const org = actors[0]!.organizationId;
+      const key = '123456000123';
+      const row = {edb_number:'123456',source_url:'https://example.invalid/edb',fields:{school_name_zh:'合成基本資料'},
+        campuses:[{source_school_key:key, fields:{address:'A',phone:'123'}}]};
+      const run = (crawl: string, school: unknown) => syncCrawlerDirectory(runner,org,parseCrawlerDirectory({
+        crawl_id:crawl, checked_at:new Date().toISOString(), schools:[school]}));
+      const manual = new ManualDirectoryRepository(runner);
+      const manualId = await manual.mutate(actors[0]!,parseDirectoryCommand({action:'create',nameZh:'合成基本資料',nameEn:''}),randomUUID());
+      assert.equal((await run('first',row)).created,1);
+      assert.equal((await run('first',row)).created,1);
+      assert.equal((await run('second',row)).unchanged,1);
+      assert.equal((await run('third',{...row,campuses:[{source_school_key:key,fields:{address:'B',phone:null}}]})).updated,1);
+      const campus = await admin!.query("SELECT fields FROM schools_directory_campuses WHERE fields->>'source_school_key'=$1",[key]);
+      assert.deepEqual(campus.rows[0].fields,{address:'B',phone:'123',source_school_key:key});
+      assert.equal((await manual.read(actors[0]!,manualId)).school.origin,'manual');
+      const history = await admin!.query("SELECT source FROM schools_directory_history WHERE old_value='\"A\"'::jsonb AND new_value='\"B\"'::jsonb");
+      assert.deepEqual(history.rows.map(r=>r.source),[{kind:'crawler',crawl_id:'third',source_url:row.source_url}]);
+      assert.throws(()=>parseCrawlerDirectory({crawl_id:'over',checked_at:new Date().toISOString(),schools:Array(101).fill(row)}));
+      assert.throws(()=>parseCrawlerDirectory({crawl_id:'invalid',checked_at:new Date().toISOString(),schools:[{...row,fields:{is_closed:true}}]}));
     });
   } finally { await pool?.end(); await application?.end(); await admin?.end(); docker(['rm', '--force', name]); }
 });

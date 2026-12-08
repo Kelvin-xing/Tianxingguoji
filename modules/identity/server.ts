@@ -30,3 +30,5 @@ export * from "./infrastructure/internal-email-runtime.ts";
 
 export { requestPasswordReset, completePasswordReset } from './infrastructure/password-reset.ts'
 export { readActiveOrganizationId } from './infrastructure/postgresql-internal-email-repository.ts'
+
+export { ensureCrawlerIdentity } from './infrastructure/crawler-sync-identity.ts';

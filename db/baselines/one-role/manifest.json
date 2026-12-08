@@ -5,7 +5,7 @@
   "transform_version": "one-role-transform-v3",
   "canonical_login_role": "tianxing_app",
   "source_history_manifest": "db/migrations/manifest.json",
-  "source_history_manifest_sha256": "265896d60869ed5d611d546b9d63a7f3d07dc5918a3a3268a308b68a6c93d3e1",
+  "source_history_manifest_sha256": "13f9432ad3fcc7946472316b6fc31fa5d290c2858cef66be8e71a14b649c52b9",
   "transaction_contract": {
     "single_transaction": true,
     "advisory_lock": "transaction-scoped",
@@ -611,6 +611,13 @@
       "generated_file": "085_202612060010_086_school_crawler_llm_settings.sql",
       "generated_sha256": "b8bab0962044f4a7e5f38fe058fe6efcb71f3c4b9c644127f507c752619117fd",
       "transform": "copy-v1"
+    },
+    {
+      "name": "202612080010_087_sync_school_directory.sql",
+      "source_sha256": "546e7bf78845174e2d9964879e4903a07e5a82519ecb8a3398e4bf7472c36368",
+      "generated_file": "086_202612080010_087_sync_school_directory.sql",
+      "generated_sha256": "546e7bf78845174e2d9964879e4903a07e5a82519ecb8a3398e4bf7472c36368",
+      "transform": "copy-v1"
     }
   ],
   "generated_files": [
@@ -1037,6 +1044,11 @@
     {
       "name": "085_202612060010_086_school_crawler_llm_settings.sql",
       "sha256": "b8bab0962044f4a7e5f38fe058fe6efcb71f3c4b9c644127f507c752619117fd",
+      "transform": "copy-v1"
+    },
+    {
+      "name": "086_202612080010_087_sync_school_directory.sql",
+      "sha256": "546e7bf78845174e2d9964879e4903a07e5a82519ecb8a3398e4bf7472c36368",
       "transform": "copy-v1"
     },
     {

@@ -15,3 +15,5 @@ export * from "./infrastructure/member-management-runtime.ts";
 export * from "./infrastructure/postgresql-trial-principal.ts";
 export * from "./application/trial-member-management.ts";
 export * from "./infrastructure/trial-member-runtime.ts";
+
+export { ensureCrawlerMembership } from './infrastructure/crawler-sync-identity.ts';

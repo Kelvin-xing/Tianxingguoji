@@ -85,6 +85,7 @@
     {"name": "202612030030_083_record_oss_scan_engine.sql", "sha256": "0a2accabd6840d1b4ecb94366408ff164a46cd74e415ab2532f8f0aca40fa3b0"},
     {"name": "202612040010_084_school_directory_notes.sql", "sha256": "687eef6fdd50821db9ea2ae36f19ef9778741edbd45985d5cde7e72d995c99ef"},
     {"name": "202612040020_085_school_note_receipt_references.sql", "sha256": "3699e459ada6b0f886b685423f1db1a00849a5cb2ae455c26a01450105e59e61"},
-    {"name": "202612060010_086_school_crawler_llm_settings.sql", "sha256": "b8bab0962044f4a7e5f38fe058fe6efcb71f3c4b9c644127f507c752619117fd"}
+    {"name": "202612060010_086_school_crawler_llm_settings.sql", "sha256": "b8bab0962044f4a7e5f38fe058fe6efcb71f3c4b9c644127f507c752619117fd"},
+    {"name": "202612080010_087_sync_school_directory.sql", "sha256": "546e7bf78845174e2d9964879e4903a07e5a82519ecb8a3398e4bf7472c36368"}
   ]
 }
