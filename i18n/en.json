@@ -1646,7 +1646,7 @@
       "error": "Today's work could not be loaded",
       "errorDetail": "Please try again later; no unauthorised data was shown.",
       "empty": "No work to handle right now",
-      "emptyDetail": "New cases or tasks you are allowed to see will appear here."
+      "emptyDetail": "No cases or tasks to handle right now."
     },
     "title": "Today",
     "reload": "Reload",
@@ -1664,7 +1664,18 @@
     "currentStage": "Current stage",
     "pendingItem": "Pending item",
     "unread": "{{count}} unread",
-    "blockerCount": "{{count}} open blockers"
+    "blockerCount": "{{count}} open blockers",
+    "start": {
+      "title": "Get started",
+      "newStudent": "Add a student",
+      "newStudentDetail": "Create the student and guardian record.",
+      "newCase": "Open a case",
+      "newCaseDetail": "Start a placement service for an existing student.",
+      "schools": "Browse schools",
+      "schoolsDetail": "Search school details and advisor notes.",
+      "tasks": "Tasks",
+      "tasksDetail": "See and create to-dos."
+    }
   },
   "accessUi": {
     "level": {

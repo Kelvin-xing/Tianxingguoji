@@ -168,6 +168,11 @@ export default function CrawlerAiSettingsPage() {
             { label: t("crawlerUi.field.timeoutSeconds"), value: settings.timeoutSeconds === null ? "—" : t("crawlerUi.seconds", { count: settings.timeoutSeconds }) },
             { label: t("crawlerUi.field.maxOutputTokens"), value: settings.maxOutputTokens ?? "—" },
           ]} />
+          {/* Tests the saved settings: the form's key is blank here, so the server uses the stored key. */}
+          <TestResult result={testResult} />
+          <div className="ui-actions">
+            <Button disabled={locked} aria-busy={busy === "test"} onClick={() => void runTest()}>{busy === "test" ? t("crawlerUi.testing") : t("crawlerUi.testButton")}</Button>
+          </div>
         </Card>
         {settings.usagePolicy && <Card title={t("crawlerUi.usage")}>
           <DataList items={[
@@ -224,9 +229,7 @@ export default function CrawlerAiSettingsPage() {
           <Hint show={bad("minDaysBetweenRepairs")} text={t("crawlerUi.hint.range", { label: t("crawlerUi.field.minDaysBetweenRepairs"), min: LIMITS.repairDays[0], max: LIMITS.repairDays[1] })} />
           <Toggle label={t("crawlerUi.field.scheduledCrawl")} hint={t("crawlerUi.scheduledHint")} checked={form.scheduledCrawlEnabled} disabled={locked} onChange={value => update("scheduledCrawlEnabled", value)} />
 
-          {testResult && <Notice warning={!testResult.ok}>
-            {testResult.ok ? t("crawlerUi.test.ok", { ms: testResult.latencyMs ?? "—" }) : t(`crawlerUi.test.${testResult.code}`)}
-          </Notice>}
+          <TestResult result={testResult} />
           {message && <Notice warning={message.warning}><CopyText value={message.text} /></Notice>}
           <div className="ui-actions">
             <Button disabled={locked} onClick={cancel}>{t("ui.cancel")}</Button>
@@ -246,6 +249,14 @@ function Toggle({ label, hint, checked, disabled, onChange }: { readonly label: 
     <FieldInput type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
     <span className="ui-choice-copy"><strong>{label}</strong>{hint && <small>{hint}</small>}</span>
   </label>;
+}
+
+function TestResult({ result }: { readonly result: { readonly ok: boolean; readonly code: CrawlerTestCode; readonly latencyMs: number | null } | null }) {
+  const { t } = useTranslation();
+  if (!result) return null;
+  return <Notice warning={!result.ok}>
+    {result.ok ? t("crawlerUi.test.ok", { ms: result.latencyMs ?? "—" }) : t(`crawlerUi.test.${result.code}`)}
+  </Notice>;
 }
 
 function Hint({ show, text }: { readonly show: boolean | undefined; readonly text: ReactNode }) {

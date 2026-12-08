@@ -96,10 +96,11 @@ function TodayContent() {
   useTranslation();
   const [state, setState] = useState<TodayState>({ status: 'loading' })
   const [displayName, setDisplayName] = useState('')
+  const [capabilities, setCapabilities] = useState<readonly string[]>([])
   useEffect(() => {
     const controller = new AbortController()
     requestApi({ path: '/api/v1/auth/me', signal: controller.signal }, decodeWorkspaceAuth)
-      .then(auth => { if (!controller.signal.aborted) setDisplayName(auth.nickname ?? '') })
+      .then(auth => { if (!controller.signal.aborted) { setDisplayName(auth.nickname ?? ''); setCapabilities(auth.capabilities) } })
       .catch(() => { /* Keep the existing generic greeting when profile data is unavailable. */ })
     return () => controller.abort()
   }, [])
@@ -126,6 +127,7 @@ function TodayContent() {
     queueMicrotask(() => { if (active) abort = load() })
     return () => { active = false; abort?.() }
   }, [load])
+  if (state.status === 'empty') return <TodayWelcome displayName={displayName} capabilities={capabilities} />
   if (state.status !== 'ready') {
     const views = {
       loading: [i18n.t("todayUi.state.loading"), i18n.t("todayUi.state.loadingDetail")],
@@ -133,7 +135,6 @@ function TodayContent() {
       stale: [i18n.t("todayUi.state.stale"), i18n.t("todayUi.state.staleDetail")],
       unavailable: [i18n.t("todayUi.state.unavailable"), i18n.t("todayUi.state.retryLater")],
       error: [i18n.t("todayUi.state.error"), i18n.t("todayUi.state.errorDetail")],
-      empty: [i18n.t("todayUi.state.empty"), i18n.t("todayUi.state.emptyDetail")],
     }
     const [title, description] = views[state.status]
     return <Page>
@@ -141,12 +142,40 @@ function TodayContent() {
       <Card>
         <Notice warning={['denied', 'stale', 'unavailable', 'error'].includes(state.status)}><strong>{title}</strong><p>{description}</p></Notice>
         {['stale', 'unavailable', 'error'].includes(state.status) && <Button onClick={load}>{i18n.t("todayUi.reload")}</Button>}
-        {['denied', 'empty'].includes(state.status) && <Link className="ui-button ui-secondary" href="/tasks">{i18n.t("todayUi.viewTasks")}</Link>}
+        {state.status === 'denied' && <Link className="ui-button ui-secondary" href="/tasks">{i18n.t("todayUi.viewTasks")}</Link>}
         {'requestId' in state && state.requestId && <p className="ui-muted">{state.requestId}</p>}
       </Card>
     </Page>
   }
   return <TodayReady displayName={displayName} data={state.data} onRefresh={load} focus={focus} onFocus={setFocus} />
+}
+// First-run view: nothing to handle yet, so offer the actions this account is allowed to start.
+const START_ACTIONS = [
+  { key: 'newStudent', href: '/students/new', capability: 'students.create' },
+  { key: 'newCase', href: '/cases/new', capability: 'cases.create' },
+  { key: 'schools', href: '/school-directory', capability: 'school_directory.manage' },
+  { key: 'tasks', href: '/tasks', capability: 'tasks.read' },
+] as const
+function TodayWelcome({ displayName, capabilities }: { readonly displayName: string; readonly capabilities: readonly string[] }) {
+  const { t } = useTranslation()
+  const actions = START_ACTIONS.filter(action => capabilities.includes(action.capability))
+  return <Page>
+    <Hero>
+      <div><p>{todayDate()}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t('todayUi.state.emptyDetail')}</p></div>
+    </Hero>
+    {actions.length > 0 && <section className="ui-stack" aria-labelledby="today-start">
+      <h2 id="today-start">{t('todayUi.start.title')}</h2>
+      <div className="ui-grid ui-start-grid">
+        {actions.map(action => <Link key={action.key} className="ui-card ui-start-card" href={action.href}>
+          <strong>{t(`todayUi.start.${action.key}`)}</strong>
+          <span className="ui-muted">{t(`todayUi.start.${action.key}Detail`)}</span>
+        </Link>)}
+      </div>
+    </section>}
+  </Page>
+}
+function todayDate(): string {
+  return new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'full', timeZone: 'Asia/Hong_Kong' }).format(new Date())
 }
 function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly displayName: string; readonly data: DashboardData; readonly onRefresh: () => void; readonly focus: TodayFocus; readonly onFocus: (focus: TodayFocus) => void }) {
   const blockers = data.cases.reduce((total, item) => total + (item.summary?.blocker_count ?? 0), 0)
@@ -166,7 +195,7 @@ function TodayReady({ displayName, data, onRefresh, focus, onFocus }: { readonly
   const next = visibleCases.filter(item => item.summary?.next_action).sort((a, b) => (a.summary?.next_action_due_at_ms ?? Infinity) - (b.summary?.next_action_due_at_ms ?? Infinity))
   return <Page>
     <Hero>
-      <div><p>{new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'zh-HK', { dateStyle: 'full', timeZone: 'Asia/Hong_Kong' }).format(new Date())}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t(taskOnly ? 'adminUi.taskSummary' : 'ui.todaySummary')}</p></div>
+      <div><p>{todayDate()}</p><h1>{displayName ? t('ui.todayGreetingNamed', { name: displayName }) : t('ui.todayGreeting')}</h1><p>{t(taskOnly ? 'adminUi.taskSummary' : 'ui.todaySummary')}</p></div>
       <div className="ui-metrics">
         {(taskOnly ? [['tasks', t('todayTrial.assignedTasks'), data.visible_tasks?.length ?? 0]] : [['cases', i18n.t("todayUi.focus.cases"), data.cases.length], ['tasks', i18n.t("todayUi.metric.tasks"), tasks], ['blockers', i18n.t("todayUi.metric.blockers"), blockers]]).map(([key, label, count]) => <button className="ui-metric" key={String(key)} onClick={() => onFocus(key as TodayFocus)}><strong>{count}</strong><span>{label}</span></button>)}
       </div>

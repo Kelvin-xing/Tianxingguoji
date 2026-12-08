@@ -1646,7 +1646,7 @@
       "error": "今日工作載入失敗",
       "errorDetail": "請稍後重試；系統沒有顯示未授權資料。",
       "empty": "目前沒有可處理的工作",
-      "emptyDetail": "新的授權案件或任務出現後會顯示在這裡。"
+      "emptyDetail": "目前沒有待處理的案件或任務。"
     },
     "title": "今日工作",
     "reload": "重新載入",
@@ -1664,7 +1664,18 @@
     "currentStage": "目前階段",
     "pendingItem": "待處理事項",
     "unread": "{{count}} 未讀通知",
-    "blockerCount": "{{count}} 項待處理阻礙"
+    "blockerCount": "{{count}} 項待處理阻礙",
+    "start": {
+      "title": "從這裡開始",
+      "newStudent": "新增學生",
+      "newStudentDetail": "建立學生與監護人資料。",
+      "newCase": "新增案件",
+      "newCaseDetail": "為已建立的學生開始升學服務。",
+      "schools": "查看學校",
+      "schoolsDetail": "搜尋學校資料與顧問備註。",
+      "tasks": "任務",
+      "tasksDetail": "查看和建立待辦事項。"
+    }
   },
   "accessUi": {
     "level": {
