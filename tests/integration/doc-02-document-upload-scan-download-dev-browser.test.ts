@@ -1000,8 +1000,8 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     await openCaseDocuments(page, baseUrl, founderCase.caseId!);
     const cleanRow = documentRow(page, "Synthetic DOC-02 clean evidence");
     const cleanFileInput = cleanRow.getByLabel("選擇上載文件", { exact: true });
-    const cleanUploadButton = cleanRow.getByRole("button", { name: "上載並掃描", exact: true });
-    const cleanDownloadButton = cleanRow.getByRole("button", { name: "下載安全版本", exact: true });
+    const cleanUploadButton = cleanRow.getByRole("button", { name: "上載", exact: true });
+    const cleanDownloadButton = cleanRow.getByRole("button", { name: "下載", exact: true });
     for (const control of [cleanFileInput, cleanUploadButton, cleanDownloadButton]) {
       await control.waitFor({ state: "visible" });
       assert.equal(await control.count(), 1);
@@ -1170,7 +1170,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
         (button as HTMLButtonElement).click();
       });
       stage = "version_changed_feedback";
-      await cleanRow.getByRole("status").filter({ hasText: "掃描完成，安全版本已可下載。" })
+      await cleanRow.getByRole("status").filter({ hasText: "檢查完成，文件已可下載。" })
         .waitFor({ state: "visible", timeout: 90_000 });
       evidence.changed_file_rotates_key = keys[2] !== "" && keys[2] !== keys[1];
       evidence.synchronous_double_post_count = versionPosts - beforeDouble;
@@ -1284,7 +1284,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     const samePageRecoveryFileInput = samePageRecoveryRow.getByLabel("選擇上載文件", { exact: true });
     const samePageRecoveryUploadButton = samePageRecoveryRow.getByRole(
       "button",
-      { name: "上載並掃描", exact: true },
+      { name: "上載", exact: true },
     );
     const samePageRecoveryVersionPath =
       `/api/v1/cases/${founderCase.caseId}/documents/${samePageRecoveryDocument.documentId}/versions`;
@@ -1341,7 +1341,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
       evidence.same_page_recovery_pending_detail_status = samePagePendingDetailResponse?.status() ?? null;
       const samePageContinueButton = samePageRecoveryRow.getByRole(
         "button",
-        { name: "繼續上載並掃描", exact: true },
+        { name: "繼續上載", exact: true },
       );
       await samePageRecoveryRow.getByText("等待上載", { exact: true }).waitFor({ state: "visible" });
       await samePageContinueButton.waitFor({ state: "visible" });
@@ -1389,7 +1389,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
       await samePageContinueButton.click();
       stage = "same_page_recovery_feedback";
       const samePageSuccessStatus = samePageRecoveryRow.getByRole("status")
-        .filter({ hasText: "掃描完成，安全版本已可下載。" });
+        .filter({ hasText: "檢查完成，文件已可下載。" });
       await samePageSuccessStatus.waitFor({ state: "visible", timeout: 90_000 });
       await Promise.all([
         samePageRetryProgress,
@@ -1606,7 +1606,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     await page.reload({ waitUntil: "domcontentloaded" });
     const unboundRow = documentRow(page, "Synthetic DOC-02 unbound cleanup evidence");
     await unboundRow.getByText("可使用", { exact: true }).waitFor({ state: "visible" });
-    const unboundDownloadButton = unboundRow.getByRole("button", { name: "下載安全版本", exact: true });
+    const unboundDownloadButton = unboundRow.getByRole("button", { name: "下載", exact: true });
     assert.equal(await unboundDownloadButton.isEnabled(), true);
 
     stage = "unbound_download";
@@ -1713,7 +1713,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     await openCaseDocuments(page, baseUrl, founderCase.caseId!);
     const recoveryRow = documentRow(page, "Synthetic DOC-02 recovery evidence");
     const recoveryFileInput = recoveryRow.getByLabel("重新選擇原上載文件", { exact: true });
-    const recoveryUploadButton = recoveryRow.getByRole("button", { name: "繼續上載並掃描", exact: true });
+    const recoveryUploadButton = recoveryRow.getByRole("button", { name: "繼續上載", exact: true });
     await recoveryFileInput.waitFor({ state: "visible" });
     await recoveryUploadButton.waitFor({ state: "visible" });
     await recoveryRow.getByText("等待上載", { exact: true }).waitFor({ state: "visible" });
@@ -1802,7 +1802,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     let recoveryFailed = false;
     try {
       await recoveryUploadButton.click();
-      await recoveryRow.getByRole("status").filter({ hasText: "掃描完成，安全版本已可下載。" })
+      await recoveryRow.getByRole("status").filter({ hasText: "檢查完成，文件已可下載。" })
         .waitFor({ state: "visible", timeout: 90_000 });
       stage = "pending_recovery_same_file_feedback";
       await recoveryRow.getByText("可使用", { exact: true }).waitFor({ state: "visible" });
@@ -1834,7 +1834,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
         ? "unknown" : processExited(worker) ? "exited" : "alive";
 
       const recoverySuccessStatus = recoveryRow.getByRole("status")
-        .filter({ hasText: "掃描完成，安全版本已可下載。" });
+        .filter({ hasText: "檢查完成，文件已可下載。" });
       evidence.pending_recovery_same_file_success_status_count = await recoverySuccessStatus.count();
       evidence.pending_recovery_same_file_success_status_visible =
         evidence.pending_recovery_same_file_success_status_count > 0 && await recoverySuccessStatus.first().isVisible();
@@ -1848,7 +1848,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
       evidence.pending_recovery_same_file_conflict_alert_count = await recoveryRow.getByRole("alert")
         .filter({ hasText: "文件狀態已變更或操作已逾期，請重新確認。" }).count();
       evidence.pending_recovery_same_file_timeout_alert_count = await recoveryRow.getByRole("alert")
-        .filter({ hasText: "掃描仍未在 90 秒內完成，可稍後重新檢查。" }).count();
+        .filter({ hasText: "檢查仍未在 90 秒內完成，可稍後重新整理。" }).count();
       evidence.pending_recovery_same_file_unavailable_alert_count = await recoveryRow.getByRole("alert")
         .filter({ hasText: "結果暫時無法確認，請稍後重試；重試不會重複建立版本。" }).count();
     }
@@ -1919,7 +1919,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     evidence.abandonment_receipt_exact = abandonmentWrite.status === 200 && abandonmentWrite.exactAck
       && abandonmentWrite.id === abandonmentVersion.id;
     evidence.abandonment_authoritative = await abandonmentRow.getByText("已放棄", { exact: true }).isVisible()
-      && await abandonmentRow.getByRole("button", { name: "下載安全版本", exact: true }).isDisabled();
+      && await abandonmentRow.getByRole("button", { name: "下載", exact: true }).isDisabled();
     assert.equal(evidence.abandonment_double_post_count, 1);
     assert.equal(evidence.abandonment_receipt_exact, true);
     assert.equal(evidence.abandonment_authoritative, true);
@@ -2033,8 +2033,8 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
       mimeType: "application/pdf",
       buffer: CHANGED_CLEAN_BYTES,
     });
-    await abandonmentRow.getByRole("button", { name: "上載並掃描", exact: true }).click();
-    await abandonmentRow.getByRole("status").filter({ hasText: "掃描完成，安全版本已可下載。" })
+    await abandonmentRow.getByRole("button", { name: "上載", exact: true }).click();
+    await abandonmentRow.getByRole("status").filter({ hasText: "檢查完成，文件已可下載。" })
       .waitFor({ state: "visible", timeout: 90_000 });
     await abandonmentRow.getByText("可使用", { exact: true }).waitFor({ state: "visible" });
     evidence.abandonment_new_version_available = true;
@@ -2120,7 +2120,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
       `/api/v1/cases/${founderCase.caseId}/documents/${staleDocument.documentId}/versions`));
     const staleAuthorityResponse = controlledWait(page.waitForResponse((response) =>
       isGetPath(response, `/api/v1/cases/${founderCase.caseId}/documents/${staleDocument.documentId}`)));
-    await staleRow.getByRole("button", { name: "上載並掃描", exact: true }).click();
+    await staleRow.getByRole("button", { name: "上載", exact: true }).click();
     const staleHttp = await staleResponse;
     const staleAuthorityHttp = await staleAuthorityResponse;
     assert.notEqual(staleHttp, null);
@@ -2129,7 +2129,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     evidence.stale_visible = staleHttp!.status() === 409;
     evidence.stale_authoritative_detail_status = staleAuthorityHttp!.status();
     const staleRecoveryInput = staleRow.getByLabel("重新選擇原上載文件", { exact: true });
-    const staleRecoveryButton = staleRow.getByRole("button", { name: "繼續上載並掃描", exact: true });
+    const staleRecoveryButton = staleRow.getByRole("button", { name: "繼續上載", exact: true });
     await staleRecoveryInput.waitFor({ state: "visible" });
     await staleRecoveryButton.waitFor({ state: "visible" });
     await staleRow.getByText("等待上載", { exact: true }).waitFor({ state: "visible" });
@@ -2142,7 +2142,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     await page.reload({ waitUntil: "domcontentloaded" });
     const refreshedCleanRow = documentRow(page, "Synthetic DOC-02 clean evidence");
     await refreshedCleanRow.getByText("已拒絕", { exact: true }).waitFor({ state: "visible" });
-    assert.equal(await refreshedCleanRow.getByRole("button", { name: "下載安全版本", exact: true }).isEnabled(), true);
+    assert.equal(await refreshedCleanRow.getByRole("button", { name: "下載", exact: true }).isEnabled(), true);
     evidence.refresh_persistence = true;
 
     stage = "relogin_persistence";
@@ -2151,7 +2151,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     await openCaseDocuments(page, baseUrl, founderCase.caseId!);
     const reloginCleanRow = documentRow(page, "Synthetic DOC-02 clean evidence");
     await reloginCleanRow.getByText("已拒絕", { exact: true }).waitFor({ state: "visible" });
-    assert.equal(await reloginCleanRow.getByRole("button", { name: "下載安全版本", exact: true }).isEnabled(), true);
+    assert.equal(await reloginCleanRow.getByRole("button", { name: "下載", exact: true }).isEnabled(), true);
     evidence.relogin_persistence = true;
 
     stage = "advisor_scope";
@@ -2167,8 +2167,8 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     const advisorRow = documentRow(page, "Synthetic DOC-02 Advisor evidence");
     await advisorRow.getByLabel("選擇上載文件", { exact: true }).waitFor({ state: "visible" });
     const advisorFileInput = advisorRow.getByLabel("選擇上載文件", { exact: true });
-    const advisorUploadButton = advisorRow.getByRole("button", { name: "上載並掃描", exact: true });
-    const advisorDownloadButton = advisorRow.getByRole("button", { name: "下載安全版本", exact: true });
+    const advisorUploadButton = advisorRow.getByRole("button", { name: "上載", exact: true });
+    const advisorDownloadButton = advisorRow.getByRole("button", { name: "下載", exact: true });
     await advisorUploadButton.waitFor({ state: "visible" });
     await advisorDownloadButton.waitFor({ state: "visible" });
     evidence.advisor_controls_visible = true;
@@ -2192,7 +2192,7 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     );
     assert.equal(advisorVersionWrite.status, 201);
     assert.equal(advisorVersionWrite.exactAck, true);
-    await advisorRow.getByRole("status").filter({ hasText: "掃描完成，安全版本已可下載。" })
+    await advisorRow.getByRole("status").filter({ hasText: "檢查完成，文件已可下載。" })
       .waitFor({ state: "visible", timeout: 90_000 });
     await advisorRow.getByText("可使用", { exact: true }).waitFor({ state: "visible" });
     evidence.advisor_upload_available = await advisorDownloadButton.isEnabled();
@@ -2249,8 +2249,8 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     clamavStarted = false;
     const scanFailedRow = documentRow(page, "Synthetic DOC-02 scan failure evidence");
     const scanFailedInput = scanFailedRow.getByLabel("選擇上載文件", { exact: true });
-    const scanFailedUploadButton = scanFailedRow.getByRole("button", { name: "上載並掃描", exact: true });
-    const scanFailedDownloadButton = scanFailedRow.getByRole("button", { name: "下載安全版本", exact: true });
+    const scanFailedUploadButton = scanFailedRow.getByRole("button", { name: "上載", exact: true });
+    const scanFailedDownloadButton = scanFailedRow.getByRole("button", { name: "下載", exact: true });
     await scanFailedInput.setInputFiles({
       name: SCAN_FAILED_FILE_NAME,
       mimeType: "application/pdf",
@@ -2258,9 +2258,9 @@ test.skip("DOC-02 legacy browser harness is superseded by the current document t
     });
     await scanFailedUploadButton.click();
     await scanFailedRow.getByRole("alert")
-      .filter({ hasText: "安全掃描未能完成，可稍後建立新版本。" })
+      .filter({ hasText: "文件檢查未能完成，可稍後建立新版本。" })
       .waitFor({ state: "visible", timeout: 90_000 });
-    await scanFailedRow.getByText("掃描失敗", { exact: true }).waitFor({ state: "visible" });
+    await scanFailedRow.getByText("檢查失敗", { exact: true }).waitFor({ state: "visible" });
     evidence.scan_failed_fixed_feedback = true;
 
     stage = "scan_failed_authority";
@@ -3347,7 +3347,7 @@ async function downloadAndCompare(page: Page, button: Locator, expected: Buffer)
   const download = await downloadPromise;
   if (download === null) return false;
   const bytes = await readDownload(download);
-  await page.getByRole("status").filter({ hasText: "安全版本已下載，文件狀態已重新確認。" }).waitFor({ state: "visible" });
+  await page.getByRole("status").filter({ hasText: "文件已下載，文件狀態已重新確認。" }).waitFor({ state: "visible" });
   return download.suggestedFilename() === "document.pdf" && bytes.equals(expected);
 }
 
@@ -3454,7 +3454,7 @@ async function readPrivateSignedUploadTarget(
 
 async function readVersionChangedUiSnapshot(cleanRow: Locator): Promise<VersionChangedUiSnapshot> {
   const successStatus = cleanRow.getByRole("status")
-    .filter({ hasText: "掃描完成，安全版本已可下載。" });
+    .filter({ hasText: "檢查完成，文件已可下載。" });
   const availableBadge = cleanRow.getByText("可使用", { exact: true });
   const successStatusCount = await successStatus.count();
   const availableBadgeCount = await availableBadge.count();
@@ -3469,7 +3469,7 @@ async function readVersionChangedUiSnapshot(cleanRow: Locator): Promise<VersionC
     conflictAlertCount: await cleanRow.getByRole("alert")
       .filter({ hasText: "文件狀態已變更或操作已逾期，請重新確認。" }).count(),
     timeoutAlertCount: await cleanRow.getByRole("alert")
-      .filter({ hasText: "掃描仍未在 90 秒內完成，可稍後重新檢查。" }).count(),
+      .filter({ hasText: "檢查仍未在 90 秒內完成，可稍後重新整理。" }).count(),
   });
 }
 

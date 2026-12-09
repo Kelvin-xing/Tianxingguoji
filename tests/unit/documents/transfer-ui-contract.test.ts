@@ -66,7 +66,7 @@ test("DOC-02 pending recovery and abandonment remain authoritative, fixed and id
   assert.match(transfer, /authoritative\.document\.pending_upload !== null/);
   assert.match(transfer, /i18n\.t\(`docUi\.transfer\.notice\.\$\{notice\}`\)/);
   assert.match(docs.notice.abandoned, /待上載版本已放棄，文件狀態已重新載入，可建立新版本/);
-  assert.match(docs.abandonConfirm, /即使舊連結在到期前被使用，遲到物件也只會由系統清理，不會進入掃描或成為可下載版本/);
+  assert.match(docs.abandonConfirm, /即使舊連結在到期前被使用，遲到物件也只會由系統清理，不會進入檢查或成為可下載版本/);
   assert.doesNotMatch(JSON.stringify(docs), /上載連結將失效|放棄原因/);
   assert.match(docs.notice.recovery_conflict, /所選文件與待上載版本不一致，未上載任何內容/);
   assert.doesNotMatch(transfer, /textarea/);
@@ -377,7 +377,7 @@ test("DOC-02 permanent browser gate owns real dependencies without committing a 
   assert.match(browser, /stage = "version_changed_put";[\s\S]*stage = "version_changed_worker";\s*stage = "version_changed_feedback";/);
   assert.match(browser, /stage = "version_changed_feedback";\s*await cleanRow\.getByRole\("status"\)/);
   assert.match(browser, /if \(versionChangedFailed\) throw versionChangedFailure/);
-  assert.match(browser, /hasText: "掃描完成，安全版本已可下載。" \}\)\s*\.waitFor\(\{ state: "visible", timeout: 90_000 \}\)/);
+  assert.match(browser, /hasText: "檢查完成，文件已可下載。" \}\)\s*\.waitFor\(\{ state: "visible", timeout: 90_000 \}\)/);
   assert.doesNotMatch(
     browser,
     /evidence\.version_changed_(?:body|id|url|handle|coordinate|raw|log|filename|hash|key)/,
@@ -422,7 +422,7 @@ test("DOC-02 permanent browser gate owns real dependencies without committing a 
   assert.match(browser, /const stopped = finalGroupAbsent/);
   assert.doesNotMatch(browser, /return processExited\(child\) && !processGroupAlive\(pid\)/);
   assert.match(browser, /getByLabel\("重新選擇原上載文件", \{ exact: true \}\)/);
-  assert.match(browser, /getByRole\("button", \{ name: "繼續上載並掃描", exact: true \}\)/);
+  assert.match(browser, /getByRole\("button", \{ name: "繼續上載", exact: true \}\)/);
   for (const pendingRecoveryStage of [
     "pending_recovery_same_file_controls", "pending_recovery_same_file_upload_intent",
     "pending_recovery_same_file_put", "pending_recovery_same_file_authority",
@@ -442,7 +442,7 @@ test("DOC-02 permanent browser gate owns real dependencies without committing a 
     /evidence\.pending_recovery_same_file_(?:body|id|url|handle|coordinate|raw|log|filename|hash)/,
   );
   assert.match(browser, /removeContainer\(clamavName\)/);
-  assert.match(browser, /安全掃描未能完成，可稍後建立新版本。/u);
+  assert.match(browser, /文件檢查未能完成，可稍後建立新版本。/u);
   assert.match(browser, /latest_version_state === "scan_failed"/);
   assert.match(browser, /waitForClamAv\(clamavPort, stage\)/);
   assert.match(browser, /inspectAbandonedDocument/);
