@@ -556,7 +556,6 @@
       "relationship": "與學生關係",
       "father": "父親",
       "mother": "母親",
-      "otherGuardian": "其他監護人",
       "guardianEmail": "監護人電郵",
       "guardianPhone": "監護人電話",
       "lookingUp": "查詢中…",
@@ -588,7 +587,12 @@
       "noContact": "未提供聯絡資料",
       "matched": "命中：{{fields}}",
       "listSeparator": "、",
-      "reference": "參考編號：{{id}}"
+      "reference": "參考編號：{{id}}",
+      "validationFields": "以下資料需要修正：{{fields}}。紅字已標示在對應欄位下方。",
+      "serverValidation": "伺服器未接受這份資料。請檢查 Email、電話和「與學生關係」後再儲存；如仍失敗，請把參考編號交給管理員。",
+      "relationshipDescription": "關係說明",
+      "guardianContactField": "監護人 Email 或電話",
+      "guardianSelectionField": "監護人選擇"
     },
     "detail": {
       "loading": "正在載入學生資料",
@@ -731,7 +735,9 @@
       "studentNameLength": "學生姓名必須為 1 至 512 個字元。",
       "studentPhoneLength": "學生電話不可超過 64 個字元。",
       "guardianNameLength": "監護人姓名必須為 1 至 512 個字元。",
-      "guardianPhoneLength": "監護人電話不可超過 64 個字元。"
+      "guardianPhoneLength": "監護人電話不可超過 64 個字元。",
+      "relationshipType": "請選擇與學生的關係。",
+      "relationshipDescription": "選擇「其他」時，請填寫 1 至 200 字的關係說明。"
     }
   },
   "todayTrial": {

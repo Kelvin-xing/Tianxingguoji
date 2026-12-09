@@ -556,7 +556,6 @@
       "relationship": "Relationship to student",
       "father": "Father",
       "mother": "Mother",
-      "otherGuardian": "Other guardian",
       "guardianEmail": "Guardian email",
       "guardianPhone": "Guardian phone",
       "lookingUp": "Looking up…",
@@ -588,7 +587,12 @@
       "noContact": "No contact details",
       "matched": "Matched: {{fields}}",
       "listSeparator": ", ",
-      "reference": "Reference: {{id}}"
+      "reference": "Reference: {{id}}",
+      "validationFields": "Please correct: {{fields}}. Each problem is shown in red under its field.",
+      "serverValidation": "The server did not accept these details. Check the emails, phones and relationship, then save again; if it still fails, give the reference to your admin.",
+      "relationshipDescription": "Relationship description",
+      "guardianContactField": "Guardian email or phone",
+      "guardianSelectionField": "Guardian choice"
     },
     "detail": {
       "loading": "Loading student",
@@ -731,7 +735,9 @@
       "studentNameLength": "The student's name must be 1 to 512 characters.",
       "studentPhoneLength": "The student's phone cannot exceed 64 characters.",
       "guardianNameLength": "The guardian's name must be 1 to 512 characters.",
-      "guardianPhoneLength": "The guardian's phone cannot exceed 64 characters."
+      "guardianPhoneLength": "The guardian's phone cannot exceed 64 characters.",
+      "relationshipType": "Choose the relationship to the student.",
+      "relationshipDescription": "When choosing \"Other\", describe the relationship in 1 to 200 characters."
     }
   },
   "todayTrial": {

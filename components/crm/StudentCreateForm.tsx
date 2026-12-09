@@ -8,13 +8,15 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '@/components/workspace/Icon';
 import { getWorkspaceAccessSnapshot } from '@/modules/access/client';
-import { StudentCreateIdempotencyAttempt, classifyStudentRequestFailure, createStudentWithPrimaryGuardian, precheckPotentialDuplicates, validateStudentCreateDraft, type PotentialDuplicateResult, type RelationshipType, type StudentCreateDraft, type StudentCreateValidation, } from '@/modules/crm/client';
+import { RELATIONSHIP_TYPES, StudentCreateIdempotencyAttempt, classifyStudentRequestFailure, createStudentWithPrimaryGuardian, precheckPotentialDuplicates, validateStudentCreateDraft, type PotentialDuplicateResult, type RelationshipType, type StudentCreateDraft, type StudentCreateValidation, } from '@/modules/crm/client';
 type AccessState = 'loading' | 'allowed' | 'denied' | 'unauthenticated' | 'error';
 type SubmitState = {
     readonly kind: 'idle' | 'submitting' | 'success';
 } | {
-    readonly kind: 'validation' | 'conflict' | 'forbidden' | 'unavailable';
+    readonly kind: 'validation' | 'serverValidation' | 'lookupFailed' | 'conflict' | 'forbidden' | 'unavailable';
     readonly requestId: string | null;
+    /** For 'validation': labels of the fields to correct, in form order. */
+    readonly fields?: readonly string[];
 };
 const INITIAL_DRAFT: StudentCreateDraft = {
     student: {
@@ -100,7 +102,7 @@ export function StudentCreateForm() {
         const errors = validateStudentCreateDraft(draft);
         if (Object.keys(errors).length > 0) {
             setValidation(errors);
-            setSubmitState({ kind: 'validation', requestId: null });
+            setSubmitState({ kind: 'validation', requestId: null, fields: invalidFieldLabels(errors) });
             return;
         }
         const existingGuardianId = draft.primary_guardian.existing_guardian_id?.trim() ?? '';
@@ -109,8 +111,9 @@ export function StudentCreateForm() {
             return;
         }
         if (!existingGuardianId && (guardianLookup?.warnings.length ?? 0) > 0 && !newGuardianConfirmed) {
-            setValidation({ guardianSelection: copy("studentUi.form.chooseGuardian") });
-            setSubmitState({ kind: 'validation', requestId: null });
+            const selection = { guardianSelection: copy("studentUi.form.chooseGuardian") };
+            setValidation(selection);
+            setSubmitState({ kind: 'validation', requestId: null, fields: invalidFieldLabels(selection) });
             return;
         }
         submissionLocked.current = true;
@@ -134,7 +137,7 @@ export function StudentCreateForm() {
                 setAccessState('denied');
             }
             else if (failure === 'validation') {
-                setSubmitState({ kind: 'validation', requestId });
+                setSubmitState({ kind: 'serverValidation', requestId });
             }
             else if (failure === 'conflict') {
                 setSubmitState({ kind: 'conflict', requestId });
@@ -151,8 +154,9 @@ export function StudentCreateForm() {
         const guardian = draft.primary_guardian;
         if (!guardian.display_name.trim() && !guardian.email.trim() && !guardian.phone.trim()) {
             setGuardianLookupError(copy("studentUi.form.lookupNeedsInput"));
-            setValidation({ guardianSelection: copy("studentUi.form.lookupNeedsOne") });
-            setSubmitState({ kind: 'validation', requestId: null });
+            const selection = { guardianSelection: copy("studentUi.form.lookupNeedsOne") };
+            setValidation(selection);
+            setSubmitState({ kind: 'validation', requestId: null, fields: invalidFieldLabels(selection) });
             return;
         }
         setGuardianLookupState('searching');
@@ -190,7 +194,7 @@ export function StudentCreateForm() {
                 setAccessState('denied');
             else
                 setGuardianLookupError(copy("studentUi.form.lookupFailed"));
-            setSubmitState({ kind: 'validation', requestId: safeRequestId(error) });
+            setSubmitState({ kind: 'lookupFailed', requestId: safeRequestId(error) });
         }
     }
     function chooseExistingGuardian(id: string) {
@@ -239,7 +243,7 @@ export function StudentCreateForm() {
           <Field label={i18n.t("studentUi.form.studentEmail")} error={validation.studentEmail} id="student-contact-email">
             <FieldInput id="student-contact-email" name="student_contact_email" type="email" value={draft.student.contact_email} onChange={(event) => changeStudent('contact_email', event.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(validation.studentEmail)} aria-describedby={validation.studentEmail ? 'student-contact-email-error' : undefined}/>
           </Field>
-          <Field label={i18n.t("studentUi.form.studentPhone")} id="student-contact-phone">
+          <Field label={i18n.t("studentUi.form.studentPhone")} error={validation.studentPhone} id="student-contact-phone">
             <FieldInput id="student-contact-phone" name="student_contact_phone" type="tel" value={draft.student.contact_phone} onChange={(event) => changeStudent('contact_phone', event.target.value)} autoComplete="tel"/>
           </Field>
         </div>
@@ -253,15 +257,16 @@ export function StudentCreateForm() {
           </Field>
           <Field label={i18n.t("studentUi.form.relationship")} required id="guardian-relationship-type">
             <FieldSelect id="guardian-relationship-type" name="relationship_type" value={draft.primary_guardian.relationship_type} onChange={(event) => changeGuardian('relationship_type', event.target.value as RelationshipType)} required>
-              <option value="father">{i18n.t("studentUi.form.father")}</option>
-              <option value="mother">{i18n.t("studentUi.form.mother")}</option>
-              <option value="other_guardian">{i18n.t("studentUi.form.otherGuardian")}</option>
+              {RELATIONSHIP_TYPES.map((type) => <option key={type} value={type}>{i18n.t(`guardianRelationshipType.${type}`)}</option>)}
             </FieldSelect>
           </Field>
+          {draft.primary_guardian.relationship_type === 'other' ? <Field label={i18n.t("studentUi.form.relationshipDescription")} required error={validation.relationshipDescription} id="guardian-relationship-description">
+            <FieldInput id="guardian-relationship-description" name="relationship_description" value={draft.primary_guardian.relationship_description} onChange={(event) => changeGuardian('relationship_description', event.target.value)} required maxLength={200} aria-invalid={Boolean(validation.relationshipDescription)} aria-describedby={validation.relationshipDescription ? 'guardian-relationship-description-error' : undefined}/>
+          </Field> : null}
           <Field label={i18n.t("studentUi.form.guardianEmail")} error={validation.guardianEmail} id="guardian-email">
             <FieldInput id="guardian-email" name="guardian_email" type="email" value={draft.primary_guardian.email} onChange={(event) => changeGuardian('email', event.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(validation.guardianEmail ?? validation.guardianContact)} aria-describedby={[validation.guardianEmail && 'guardian-email-error', validation.guardianContact && 'guardian-contact-error'].filter(Boolean).join(' ') || undefined}/>
           </Field>
-          <Field label={i18n.t("studentUi.form.guardianPhone")} id="guardian-phone">
+          <Field label={i18n.t("studentUi.form.guardianPhone")} error={validation.guardianPhone} id="guardian-phone">
             <FieldInput id="guardian-phone" name="guardian_phone" type="tel" value={draft.primary_guardian.phone} onChange={(event) => changeGuardian('phone', event.target.value)} autoComplete="tel" aria-invalid={Boolean(validation.guardianContact)} aria-describedby={validation.guardianContact ? 'guardian-contact-error' : undefined}/>
           </Field>
         </div>
@@ -321,6 +326,22 @@ function Field({ label, required, error, id, children }: {
     const errorId = `${id}-error`;
     return <div className="ui-field"><label htmlFor={id}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label>{children}{error ? <span id={errorId} role="alert" className="ui-muted font-normal text-red-700"><CopyText value={error} /></span> : null}</div>;
 }
+/** Field labels for the banner, so the person sees what to fix without hunting for red text. */
+const VALIDATION_FIELD_LABELS: ReadonlyArray<readonly [keyof StudentCreateValidation, string]> = [
+    ['studentDisplayName', 'studentUi.form.studentName'],
+    ['studentDateOfBirth', 'studentUi.form.dateOfBirth'],
+    ['studentEmail', 'studentUi.form.studentEmail'],
+    ['studentPhone', 'studentUi.form.studentPhone'],
+    ['guardianDisplayName', 'studentUi.form.guardianName'],
+    ['relationshipDescription', 'studentUi.form.relationshipDescription'],
+    ['guardianEmail', 'studentUi.form.guardianEmail'],
+    ['guardianPhone', 'studentUi.form.guardianPhone'],
+    ['guardianContact', 'studentUi.form.guardianContactField'],
+    ['guardianSelection', 'studentUi.form.guardianSelectionField'],
+];
+function invalidFieldLabels(errors: StudentCreateValidation): readonly string[] {
+    return VALIDATION_FIELD_LABELS.filter(([key]) => errors[key]).map(([, label]) => i18n.t(label));
+}
 function matchingFieldLabel(field: string): string {
     if (field === 'display_name')
         return i18n.t("studentUi.form.field.name");
@@ -341,7 +362,11 @@ function SubmitFeedback({ state }: {
     if (state.kind === 'success')
         return <div className="ui-notice" role="status"><Icon name="check-circle" size={15}/><span>{i18n.t("studentUi.form.created")}</span></div>;
     const message = state.kind === 'validation'
-        ? i18n.t("studentUi.form.validation")
+        ? (state.fields?.length ? i18n.t("studentUi.form.validationFields", { fields: state.fields.join(i18n.t("studentUi.form.listSeparator")) }) : i18n.t("studentUi.form.validation"))
+        : state.kind === 'serverValidation'
+        ? i18n.t("studentUi.form.serverValidation")
+        : state.kind === 'lookupFailed'
+        ? i18n.t("studentUi.form.lookupFailed")
         : state.kind === 'conflict'
             ? i18n.t("studentUi.form.conflict")
             : state.kind === 'forbidden'

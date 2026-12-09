@@ -21,10 +21,11 @@ test("relationship is a fixed native select and no identity or authorization fie
   const source = await readFile(formPath, "utf8");
   const relationship = source.match(/<FieldSelect id="guardian-relationship-type"[\s\S]*?<\/FieldSelect>/)?.[0];
   assert.ok(relationship);
-  assert.deepEqual(
-    [...relationship.matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]),
-    ["father", "mother", "other_guardian"],
-  );
+  // Options come from the same RELATIONSHIP_TYPES list the server accepts; the
+  // old hard-coded "other_guardian" value was rejected by the server every time.
+  assert.match(relationship, /RELATIONSHIP_TYPES\.map\(\(type\) => <option key=\{type\} value=\{type\}>/);
+  assert.doesNotMatch(source, /other_guardian/);
+  assert.match(source, /relationship_type === 'other' \? <Field label=\{i18n\.t\("studentUi\.form\.relationshipDescription"\)\} required/);
   assert.doesNotMatch(source, /name="(?:student_id|guardian_id|organization_id|actor|role|is_primary_contact)"/);
 });
 
@@ -50,4 +51,12 @@ test("form exposes required, contact validation, success and retry-safe unavaila
   assert.match(copy.unavailable, /重試不會重複建立資料/);
   assert.doesNotMatch(source, /[一-鿿]/u);
   assert.match(source, /router\.push\(`\/students\/\$\{result\.student\.id\}`\)/);
+});
+
+test("errors say which fields to fix and do not blame the person for server or lookup failures", async () => {
+  const source = await readFile(formPath, "utf8");
+  assert.match(source, /kind: 'validation', requestId: null, fields: invalidFieldLabels\(errors\)/);
+  assert.match(source, /failure === 'validation'\) \{\s+setSubmitState\(\{ kind: 'serverValidation', requestId \}\)/);
+  assert.match(source, /setSubmitState\(\{ kind: 'lookupFailed', requestId: safeRequestId\(error\) \}\)/);
+  assert.match(source, /studentUi\.form\.validationFields/);
 });

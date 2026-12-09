@@ -156,6 +156,9 @@ export interface StudentCreateValidation {
   readonly guardianEmail?: ValidationMessage;
   readonly guardianContact?: ValidationMessage;
   readonly guardianSelection?: ValidationMessage;
+  readonly studentPhone?: ValidationMessage;
+  readonly guardianPhone?: ValidationMessage;
+  readonly relationshipDescription?: ValidationMessage;
 }
 
 export interface CreatedStudentAggregate {
@@ -993,25 +996,44 @@ export function correctDuplicateMerge(
 
 export function validateStudentCreateDraft(draft: StudentCreateDraft): StudentCreateValidation {
   const errors: Record<string, ValidationMessage> = {};
-  if (!draft.student.display_name.trim()) errors.studentDisplayName = { key: "studentUi.validation.studentName" };
+  // Mirrors the server's checks (student-create-service.ts) so a draft that passes here is
+  // not rejected there with a reason the form cannot show.
+  const studentName = draft.student.display_name.trim();
+  if (!studentName) errors.studentDisplayName = { key: "studentUi.validation.studentName" };
+  else if (studentName.length > 512) errors.studentDisplayName = { key: "studentUi.validation.studentNameLength" };
+  if (draft.student.contact_phone.trim().length > 64) errors.studentPhone = { key: "studentUi.validation.studentPhoneLength" };
   if (draft.student.date_of_birth && !isValidDate(draft.student.date_of_birth)) {
     errors.studentDateOfBirth = { key: "studentUi.validation.dateOfBirth" };
   }
-  if (draft.student.contact_email && !isValidEmail(draft.student.contact_email)) {
+  if (draft.student.contact_email.trim() && !isValidEmail(draft.student.contact_email, 320)) {
     errors.studentEmail = { key: "studentUi.validation.studentEmail" };
   }
   const existingGuardianId = draft.primary_guardian.existing_guardian_id?.trim() ?? "";
   if (existingGuardianId) {
     if (!UUID.test(existingGuardianId)) errors.guardianSelection = { key: "studentUi.validation.existingGuardian" };
   } else {
-    if (!draft.primary_guardian.display_name.trim()) {
+    const guardianName = draft.primary_guardian.display_name.trim();
+    if (!guardianName) {
       errors.guardianDisplayName = { key: "studentUi.validation.guardianName" };
+    } else if (guardianName.length > 512) {
+      errors.guardianDisplayName = { key: "studentUi.validation.guardianNameLength" };
     }
-    if (draft.primary_guardian.email && !isValidEmail(draft.primary_guardian.email)) {
+    if (draft.primary_guardian.email.trim() && !isValidEmail(draft.primary_guardian.email, 320)) {
       errors.guardianEmail = { key: "studentUi.validation.guardianEmail" };
+    }
+    if (draft.primary_guardian.phone.trim().length > 64) {
+      errors.guardianPhone = { key: "studentUi.validation.guardianPhoneLength" };
     }
     if (!draft.primary_guardian.email.trim() && !draft.primary_guardian.phone.trim()) {
       errors.guardianContact = { key: "studentUi.validation.guardianContact" };
+    }
+  }
+  if (!isRelationshipType(draft.primary_guardian.relationship_type)) {
+    errors.relationshipDescription = { key: "studentUi.validation.relationshipType" };
+  } else if (draft.primary_guardian.relationship_type === "other") {
+    const description = draft.primary_guardian.relationship_description.trim();
+    if (!description || description.length > 200) {
+      errors.relationshipDescription = { key: "studentUi.validation.relationshipDescription" };
     }
   }
   return Object.freeze(errors);
@@ -2369,8 +2391,9 @@ function isValidDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+function isValidEmail(value: string, maximumLength = Number.POSITIVE_INFINITY): boolean {
+  const trimmed = value.trim();
+  return trimmed.length <= maximumLength && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
 }
 
 function isRelationshipType(value: string): value is RelationshipType {

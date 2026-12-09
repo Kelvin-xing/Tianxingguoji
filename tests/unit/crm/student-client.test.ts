@@ -239,6 +239,19 @@ test("failure classification covers all creation presentation states", () => {
   assert.equal(classifyStudentRequestFailure(new Error("private detail")), "unavailable");
 });
 
+test("create draft validation mirrors the server so it never fails there for a hidden reason", () => {
+  const base = validDraft();
+  const withGuardian = (patch: Partial<StudentCreateDraft["primary_guardian"]>): StudentCreateDraft => ({ ...base, primary_guardian: { ...base.primary_guardian, ...patch } });
+  assert.deepEqual(Object.keys(validateStudentCreateDraft(base)), []);
+  assert.deepEqual(Object.keys(validateStudentCreateDraft(withGuardian({ relationship_type: "other", relationship_description: "  " }))), ["relationshipDescription"]);
+  assert.deepEqual(Object.keys(validateStudentCreateDraft(withGuardian({ relationship_type: "other", relationship_description: "Godmother" }))), []);
+  assert.deepEqual(Object.keys(validateStudentCreateDraft(withGuardian({ relationship_type: "other_guardian" as never }))), ["relationshipDescription"]);
+  assert.deepEqual(Object.keys(validateStudentCreateDraft(withGuardian({ phone: "9".repeat(65) }))), ["guardianPhone"]);
+  assert.deepEqual(Object.keys(validateStudentCreateDraft({ ...base, student: { ...base.student, contact_phone: "9".repeat(65) } })), ["studentPhone"]);
+  assert.deepEqual(Object.keys(validateStudentCreateDraft({ ...base, student: { ...base.student, contact_email: `${"a".repeat(310)}@example.com` } })), ["studentEmail"]);
+  assert.deepEqual(Object.keys(validateStudentCreateDraft({ ...base, student: { ...base.student, contact_email: "  " } })), []);
+});
+
 function validDraft(): StudentCreateDraft {
   return {
     student: { display_name: " Synthetic Student ", date_of_birth: "2013-06-18", gender: "", contact_email: "", contact_phone: "" },

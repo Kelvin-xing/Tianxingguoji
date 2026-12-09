@@ -9,7 +9,7 @@ import { PendingDeletionRequestControl } from '@/components/crm/PendingDeletionR
 import { GuardianProfileEditor, StudentProfileEditor } from '@/components/crm/ProfileEditPanel';
 import { Icon } from '@/components/workspace/Icon';
 import { getWorkspaceAccessSnapshot } from '@/modules/access/client';
-import { classifyStudentRequestFailure, getGuardianRelationships, getStudent, type CurrentGuardianRelationship, type StudentDetail, type StudentGuardianItem, } from '@/modules/crm/client';
+import { RELATIONSHIP_TYPES, classifyStudentRequestFailure, getGuardianRelationships, getStudent, type CurrentGuardianRelationship, type StudentDetail, type StudentGuardianItem, } from '@/modules/crm/client';
 import { formatHkDate } from "@/components/ui/format-date";
 type EditTarget = {
     readonly kind: 'student';
@@ -200,13 +200,9 @@ function GuardianSummary({ relationship, guardian, studentActive, canManageProfi
   </Card>;
 }
 function relationshipLabel(value: string): string {
-    if (value === 'father')
-        return i18n.t("studentUi.form.father");
-    if (value === 'mother')
-        return i18n.t("studentUi.form.mother");
-    if (value === 'other_guardian')
-        return i18n.t("studentUi.form.otherGuardian");
-    return i18n.t("studentUi.detail.guardianFallback");
+    return (RELATIONSHIP_TYPES as readonly string[]).includes(value)
+        ? i18n.t(`guardianRelationshipType.${value}`)
+        : i18n.t("studentUi.detail.guardianFallback");
 }
 function formatDate(value: string): string {
     return formatHkDate(value, i18n.t("studentUi.detail.notProvided"));
