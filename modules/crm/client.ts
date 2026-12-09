@@ -1,3 +1,4 @@
+import { isValidEmail, isValidPhone } from "../shared/client.ts";
 import {
   ApiClientError,
   expectArray,
@@ -1001,11 +1002,11 @@ export function validateStudentCreateDraft(draft: StudentCreateDraft): StudentCr
   const studentName = draft.student.display_name.trim();
   if (!studentName) errors.studentDisplayName = { key: "studentUi.validation.studentName" };
   else if (studentName.length > 512) errors.studentDisplayName = { key: "studentUi.validation.studentNameLength" };
-  if (draft.student.contact_phone.trim().length > 64) errors.studentPhone = { key: "studentUi.validation.studentPhoneLength" };
+  if (draft.student.contact_phone.trim() && !isValidPhone(draft.student.contact_phone)) errors.studentPhone = { key: "studentUi.validation.studentPhone" };
   if (draft.student.date_of_birth && !isValidDate(draft.student.date_of_birth)) {
     errors.studentDateOfBirth = { key: "studentUi.validation.dateOfBirth" };
   }
-  if (draft.student.contact_email.trim() && !isValidEmail(draft.student.contact_email, 320)) {
+  if (draft.student.contact_email.trim() && !isValidEmail(draft.student.contact_email)) {
     errors.studentEmail = { key: "studentUi.validation.studentEmail" };
   }
   const existingGuardianId = draft.primary_guardian.existing_guardian_id?.trim() ?? "";
@@ -1018,11 +1019,11 @@ export function validateStudentCreateDraft(draft: StudentCreateDraft): StudentCr
     } else if (guardianName.length > 512) {
       errors.guardianDisplayName = { key: "studentUi.validation.guardianNameLength" };
     }
-    if (draft.primary_guardian.email.trim() && !isValidEmail(draft.primary_guardian.email, 320)) {
+    if (draft.primary_guardian.email.trim() && !isValidEmail(draft.primary_guardian.email)) {
       errors.guardianEmail = { key: "studentUi.validation.guardianEmail" };
     }
-    if (draft.primary_guardian.phone.trim().length > 64) {
-      errors.guardianPhone = { key: "studentUi.validation.guardianPhoneLength" };
+    if (draft.primary_guardian.phone.trim() && !isValidPhone(draft.primary_guardian.phone)) {
+      errors.guardianPhone = { key: "studentUi.validation.guardianPhone" };
     }
     if (!draft.primary_guardian.email.trim() && !draft.primary_guardian.phone.trim()) {
       errors.guardianContact = { key: "studentUi.validation.guardianContact" };
@@ -1053,7 +1054,7 @@ export function validateStudentProfileDraft(draft: StudentProfileDraft): Profile
   if (email && (email.length > 320 || !isValidEmail(email))) {
     errors.email = { key: "studentUi.validation.studentEmail" };
   }
-  if (phone.length > 64) errors.phone = { key: "studentUi.validation.studentPhoneLength" };
+  if (phone && !isValidPhone(phone)) errors.phone = { key: "studentUi.validation.studentPhone" };
   if (!Number.isSafeInteger(draft.expected_record_version) || draft.expected_record_version < 1) {
     throw new TypeError("Invalid Student profile record version.");
   }
@@ -1071,7 +1072,7 @@ export function validateGuardianProfileDraft(draft: GuardianProfileDraft): Profi
   if (email && (email.length > 320 || !isValidEmail(email))) {
     errors.email = { key: "studentUi.validation.guardianEmail" };
   }
-  if (phone.length > 64) errors.phone = { key: "studentUi.validation.guardianPhoneLength" };
+  if (phone && !isValidPhone(phone)) errors.phone = { key: "studentUi.validation.guardianPhone" };
   if (!email && !phone) errors.contact = { key: "studentUi.validation.guardianContact" };
   if (!Number.isSafeInteger(draft.expected_record_version) || draft.expected_record_version < 1) {
     throw new TypeError("Invalid Guardian profile record version.");
@@ -2391,10 +2392,6 @@ function isValidDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function isValidEmail(value: string, maximumLength = Number.POSITIVE_INFINITY): boolean {
-  const trimmed = value.trim();
-  return trimmed.length <= maximumLength && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
-}
 
 function isRelationshipType(value: string): value is RelationshipType {
   return (RELATIONSHIP_TYPES as readonly string[]).includes(value);

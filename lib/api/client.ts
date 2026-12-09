@@ -32,12 +32,18 @@ export class ApiClientError extends Error {
   readonly status: number;
   readonly retryable: boolean;
   readonly requestId: string | null;
+  /** Server-stated cause (`error.details.reason`, a lowercase slug), e.g. why a CONFLICT happened. */
+  readonly reason: string | null;
+  /** Per-field causes from `error.details.field_errors` on VALIDATION_FAILED: request field → slug. */
+  readonly fieldErrors: Readonly<Record<string, string>>;
 
   constructor(input: {
     readonly code: string;
     readonly status: number;
     readonly retryable: boolean;
     readonly requestId: string | null;
+    readonly reason?: string | null;
+    readonly fieldErrors?: Readonly<Record<string, string>>;
   }) {
     super("API request failed.");
     this.name = "ApiClientError";
@@ -45,8 +51,14 @@ export class ApiClientError extends Error {
     this.status = Number.isInteger(input.status) && input.status >= 0 ? input.status : 0;
     this.retryable = input.retryable;
     this.requestId = safeRequestId(input.requestId) ? input.requestId : null;
+    this.reason = typeof input.reason === "string" && SAFE_SLUG.test(input.reason) ? input.reason : null;
+    this.fieldErrors = Object.freeze(Object.fromEntries(Object.entries(input.fieldErrors ?? {})
+      .filter(([field, value]) => SAFE_FIELD.test(field) && typeof value === "string" && SAFE_SLUG.test(value))));
   }
 }
+
+const SAFE_SLUG = /^[a-z][a-z0-9_.:-]{0,63}$/;
+const SAFE_FIELD = /^[a-z][a-z0-9_.]{0,63}$/;
 
 export interface ApiReceipt {
   readonly id?: string;
@@ -275,7 +287,14 @@ function decodeApiError(payload: unknown, status: number, fallbackRequestId: str
   const code = typeof record.code === "string" && safeCode(record.code) ? record.code : statusCode(status);
   const retryable = typeof record.retryable === "boolean" ? record.retryable : status === 429 || status >= 500;
   const requestId = typeof record.request_id === "string" ? readRequestId(record.request_id) : fallbackRequestId;
-  return new ApiClientError({ code, status, retryable, requestId });
+  const details = typeof record.details === "object" && record.details !== null && !Array.isArray(record.details)
+    ? record.details as Readonly<Record<string, unknown>> : {};
+  const reason = typeof details.reason === "string" ? details.reason : null;
+  const rawFields = details.field_errors;
+  const fieldErrors = typeof rawFields === "object" && rawFields !== null && !Array.isArray(rawFields)
+    ? Object.fromEntries(Object.entries(rawFields).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
+    : {};
+  return new ApiClientError({ code, status, retryable, requestId, reason, fieldErrors });
 }
 
 function statusCode(status: number): string {

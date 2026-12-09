@@ -209,7 +209,7 @@ test("creation validation enforces names, date and at least one guardian contact
   assert.deepEqual(zhOfAll(validateStudentCreateDraft(invalid)), {
     studentDisplayName: "請輸入學生姓名。",
     studentDateOfBirth: "請輸入有效的出生日期。",
-    studentEmail: "請輸入有效的學生 Email。",
+    studentEmail: "學生 Email 格式不正確，例如 name@example.com（請用半形 @ 和 .，不要有空格或逗號）。",
     guardianDisplayName: "請輸入主要監護人姓名。",
     guardianContact: "監護人 Email 和電話至少填寫一項。",
   });

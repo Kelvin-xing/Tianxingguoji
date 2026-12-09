@@ -109,8 +109,8 @@ test("profile validation enforces the frozen field constraints", () => {
   })), {
     displayName: "學生姓名必須為 1 至 512 個字元。",
     dateOfBirth: "請輸入有效的出生日期。",
-    email: "請輸入有效的學生 Email。",
-    phone: "學生電話不可超過 64 個字元。",
+    email: "學生 Email 格式不正確，例如 name@example.com（請用半形 @ 和 .，不要有空格或逗號）。",
+    phone: "學生電話格式不正確：只可輸入數字、空格、+、-、括號，共 6 至 20 位數字，例如 9123 4567 或 +852 9123 4567。",
   });
   assert.deepEqual(zhOfAll(validateGuardianProfileDraft({
     display_name: " ",

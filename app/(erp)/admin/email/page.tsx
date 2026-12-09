@@ -1,4 +1,5 @@
 'use client';
+import { isValidEmail } from "@/modules/shared/client";
 import { copy, copyText, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useCallback, useEffect, useState } from 'react';
@@ -78,7 +79,15 @@ export default function EmailSettingsPage() {
         return () => controller.abort();
     }, []);
     async function save() {
-        if (!attempt && (!settings || !/^re_[A-Za-z0-9_-]{8,252}$/.test(apiKey.trim()) || !/^\S+@\S+\.\S+$/.test(fromEmail.trim()))) {
+        if (!attempt && settings) {
+            const problem = !/^re_[A-Za-z0-9_-]{8,252}$/.test(apiKey.trim()) ? "emailUi.settings.apiKeyInvalid"
+                : !isValidEmail(fromEmail) ? "emailUi.settings.fromEmailInvalid" : null;
+            if (problem) {
+                setMessage(copy(problem));
+                return;
+            }
+        }
+        if (!attempt && !settings) {
             setMessage(copy("emailUi.settings.validation"));
             return;
         }

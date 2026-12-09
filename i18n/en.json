@@ -654,7 +654,16 @@
       "stale": "Another action updated this record. Reload the latest version and confirm again.",
       "conflict": "This record may already be in deletion review, or its status conflicts with this request. Reload to check.",
       "forbidden": "Your account cannot request deletion review for this record.",
-      "unavailable": "The request result could not be confirmed. Try again later; the same request will not be created twice."
+      "unavailable": "The request result could not be confirmed. Try again later; the same request will not be created twice.",
+      "conflictReason": {
+        "open_case": "This student still has an open case, so it cannot go to deletion review. Close or withdraw the case first, then request again.",
+        "guardian_linked": "This guardian is still linked to a student, so it cannot go to deletion review. End that relationship on the student's guardian page first, then request again.",
+        "not_active": "This {{entity}} is already in deletion review; no need to request again. Reload to see the latest status."
+      },
+      "entity": {
+        "student": "student",
+        "guardian": "guardian"
+      }
     },
     "guardianPanel": {
       "stale": "The data was updated. Reload before continuing.",
@@ -696,7 +705,7 @@
       "endWith": "End relationship with {{name}}"
     },
     "newGuardian": {
-      "validation": "Enter a name and either an email or a phone.",
+      "validation": "Some fields need correcting; see the red notes.",
       "stale": "The details or duplicate warnings changed. Check again before submitting.",
       "invalid": "The details did not pass checks. Please review them.",
       "unavailable": "The save could not be confirmed; retrying with the same content will not create a duplicate.",
@@ -727,17 +736,19 @@
     "validation": {
       "studentName": "Enter the student's name.",
       "dateOfBirth": "Enter a valid date of birth.",
-      "studentEmail": "Enter a valid student email.",
+      "studentEmail": "Student email format is invalid, e.g. name@example.com (no spaces or commas).",
       "existingGuardian": "Choose a valid existing guardian again.",
       "guardianName": "Enter the primary guardian's name.",
-      "guardianEmail": "Enter a valid guardian email.",
+      "guardianEmail": "Guardian email format is invalid, e.g. name@example.com (no spaces or commas).",
       "guardianContact": "Enter at least the guardian's email or phone.",
       "studentNameLength": "The student's name must be 1 to 512 characters.",
       "studentPhoneLength": "The student's phone cannot exceed 64 characters.",
       "guardianNameLength": "The guardian's name must be 1 to 512 characters.",
       "guardianPhoneLength": "The guardian's phone cannot exceed 64 characters.",
       "relationshipType": "Choose the relationship to the student.",
-      "relationshipDescription": "When choosing \"Other\", describe the relationship in 1 to 200 characters."
+      "relationshipDescription": "When choosing \"Other\", describe the relationship in 1 to 200 characters.",
+      "studentPhone": "Student phone format is invalid: use digits, spaces, +, - or brackets, 6 to 20 digits, e.g. 9123 4567 or +852 9123 4567.",
+      "guardianPhone": "Guardian phone format is invalid: use digits, spaces, +, - or brackets, 6 to 20 digits, e.g. 9123 4567 or +852 9123 4567."
     }
   },
   "todayTrial": {
@@ -1372,7 +1383,19 @@
     "cancel": "Cancel",
     "notFilled": "Not filled in",
     "invalidFormat": "Invalid format",
-    "preview": "Preview: "
+    "preview": "Preview: ",
+    "problem": {
+      "title": "Please correct the following:",
+      "category": "Choose a business category.",
+      "student": "Choose a student.",
+      "advisor": "Choose the advisor.",
+      "intakeYear": "Intake year must be a 4-digit year from 2000 to 2200, e.g. 2027.",
+      "signedAt": "Enter a valid signing date and time.",
+      "serverField": "\"{{field}}\" did not pass the server check; choose or change it again.",
+      "intakeYearLabel": "Intake year",
+      "admissionTypeLabel": "Admission type",
+      "signedAtLabel": "Signed at"
+    }
   },
   "referralUi": {
     "loading": "Loading referral sources",
@@ -1799,7 +1822,8 @@
       "fullTimeNoContractor": "Full-time staff cannot be assigned Contractor.",
       "partTimeLimits": "Part-time staff cannot be assigned Founder or Advisor.",
       "editNamed": "Edit {{name}}",
-      "total": "{{count}} users"
+      "total": "{{count}} users",
+      "emailInvalid": "Email format is invalid, e.g. name@example.com (no spaces)."
     },
     "employment": {
       "FULL_TIME": "Full-time",
@@ -1842,7 +1866,9 @@
       "keyHint": "The API key is sent only when saving and is never shown back.",
       "apiKey": "Resend API key",
       "apiKeyPlaceholder": "Enter a new key to rotate the current one",
-      "keyHidden": "For security, the saved key is not shown."
+      "keyHidden": "For security, the saved key is not shown.",
+      "apiKeyInvalid": "API key format is invalid: Resend keys start with re_. Copy the full key from Resend again.",
+      "fromEmailInvalid": "Sender email format is invalid, e.g. accounts@your-domain.com."
     },
     "template": {
       "validation": "Enter a valid subject and body text.",

@@ -87,6 +87,7 @@ export const MODULE_REGISTRY = Object.freeze({
     releaseOneState: "active",
     sourceRoots: ["modules/shared"],
     publicEntrypoints: [
+      "modules/shared/client.ts",
       "modules/shared/public.ts",
       "modules/shared/server.ts",
     ],

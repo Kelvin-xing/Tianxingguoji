@@ -67,9 +67,32 @@ test("normalizes API errors without retaining messages or response bodies", asyn
       );
       assert.equal(error.message, "API request failed.");
       assert.equal("details" in error, false);
+      assert.equal(error.reason, null);
+      assert.deepEqual(error.fieldErrors, {});
       return true;
     },
   );
+});
+
+test("keeps only slug-shaped conflict reasons and field errors from details", async (context) => {
+  const originalFetch = globalThis.fetch;
+  context.after(() => { globalThis.fetch = originalFetch; });
+  let details: Record<string, unknown> = {};
+  globalThis.fetch = async () => Response.json({
+    error: { code: "VALIDATION_FAILED", message: "x", request_id: "request-safe-2", retryable: false, details },
+  }, { status: 422 });
+  const capture = async () => {
+    try { await requestApi({ path: "/api/v1/example", responseMode: "raw" }, expectRecord); } catch (error) { return error as ApiClientError; }
+    throw new Error("expected rejection");
+  };
+  details = { reason: "open_case", field_errors: { "primary_guardian.email": "invalid_format", intake_year: "out_of_range" } };
+  let error = await capture();
+  assert.equal(error.reason, "open_case");
+  assert.deepEqual(error.fieldErrors, { "primary_guardian.email": "invalid_format", intake_year: "out_of_range" });
+  details = { reason: "SELECT * FROM users", field_errors: { email: "has spaces in it", "<b>": "x", ok_field: 3 } };
+  error = await capture();
+  assert.equal(error.reason, null);
+  assert.deepEqual(error.fieldErrors, {});
 });
 
 test("maps non-JSON, network, timeout, and caller cancellation safely", async (context) => {

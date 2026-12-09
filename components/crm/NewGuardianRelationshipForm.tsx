@@ -1,4 +1,5 @@
 'use client';
+import { isValidEmail, isValidPhone } from "@/modules/shared/client";
 import { copy, type Copy } from "@/components/ui/copy";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
@@ -20,6 +21,7 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
     const [warning, setWarning] = useState<PotentialDuplicateResult | null>(null);
     const [confirmed, setConfirmed] = useState(false);
     const [message, setMessage] = useState<Copy | null>(null);
+    const [errors, setErrors] = useState<FieldErrors>({});
     const lock = useRef(false);
     const attempt = useRef<{
         fingerprint: string;
@@ -31,13 +33,16 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
         setWarning(null);
         setConfirmed(false);
         setMessage(null);
+        setErrors({});
         attempt.current = null;
     }
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (lock.current || busy)
             return;
-        if (!draft.name.trim() || (!draft.email.trim() && !draft.phone.trim())) {
+        const found = validateNewGuardian(draft);
+        setErrors(found);
+        if (Object.keys(found).length > 0) {
             setMessage(copy("studentUi.newGuardian.validation"));
             return;
         }
@@ -87,14 +92,14 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
         }
     }
     return <Card editing={editing} title={i18n.t("studentUi.newGuardian.title")} action={<Button type="button" variant="text" disabled={busy} onClick={() => setEditing(value => !value)}>{i18n.t("studentUi.newGuardian.title")}</Button>}><p className="ui-muted">{i18n.t("studentUi.newGuardian.hint")}</p>
-    {editing && <form className="mt-4" onSubmit={submit}><fieldset disabled={busy} className="grid gap-3">
-      <label className="ui-field">{i18n.t("studentUi.newGuardian.name")}<FieldInput required maxLength={200} value={draft.name} onChange={e => change('name', e.target.value)}/></label>
-      <label className="ui-field">{i18n.t("studentUi.newGuardian.email")}<FieldInput type="email" maxLength={254} value={draft.email} onChange={e => change('email', e.target.value)}/></label>
-      <label className="ui-field">{i18n.t("studentUi.newGuardian.phone")}<FieldInput type="tel" maxLength={40} value={draft.phone} onChange={e => change('phone', e.target.value)}/></label>
+    {editing && <form className="mt-4" onSubmit={submit} noValidate><fieldset disabled={busy} className="grid gap-3">
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.name")}<FieldInput required maxLength={200} value={draft.name} onChange={e => change('name', e.target.value)} aria-invalid={Boolean(errors.name)}/><FieldError text={errors.name}/></label>
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.email")}<FieldInput type="email" maxLength={254} value={draft.email} onChange={e => change('email', e.target.value)} autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(errors.email ?? errors.contact)}/><FieldError text={errors.email ?? errors.contact}/></label>
+      <label className="ui-field">{i18n.t("studentUi.newGuardian.phone")}<FieldInput type="tel" maxLength={40} value={draft.phone} onChange={e => change('phone', e.target.value)} aria-invalid={Boolean(errors.phone)}/><FieldError text={errors.phone}/></label>
       <label className="ui-field">{i18n.t("studentUi.newGuardian.dateOfBirth")}<FieldInput type="date" value={draft.birth} onChange={e => change('birth', e.target.value)}/></label>
       <label className="ui-field">{i18n.t("studentUi.newGuardian.gender")}<FieldSelect aria-label={i18n.t("studentUi.newGuardian.gender")} value={draft.gender} onChange={e => change('gender', e.target.value as CrmGender | '')}><option value="">{i18n.t("studentUi.newGuardian.genderUnknown")}</option><option value="male">{i18n.t("studentUi.newGuardian.male")}</option><option value="female">{i18n.t("studentUi.newGuardian.female")}</option><option value="other">{i18n.t("studentUi.newGuardian.otherGender")}</option><option value="not_disclosed">{i18n.t("studentUi.newGuardian.notDisclosed")}</option></FieldSelect></label>
       <label className="ui-field">{i18n.t("studentUi.newGuardian.relationshipType")}<FieldSelect aria-label={i18n.t("studentUi.newGuardian.relationshipType")} value={draft.type} onChange={e => change('type', e.target.value as RelationshipType)}>{RELATIONSHIP_TYPES.map(type => <option key={type} value={type}>{relationshipLabels[type]}</option>)}</FieldSelect></label>
-      {draft.type === 'other' ? <label className="ui-field">{i18n.t("studentUi.newGuardian.relationshipDescription")}<FieldInput required maxLength={200} value={draft.description} onChange={e => change('description', e.target.value)}/></label> : null}
+      {draft.type === 'other' ? <label className="ui-field">{i18n.t("studentUi.newGuardian.relationshipDescription")}<FieldInput required maxLength={200} value={draft.description} onChange={e => change('description', e.target.value)} aria-invalid={Boolean(errors.description)}/><FieldError text={errors.description}/></label> : null}
       <label><FieldInput type="checkbox" checked={draft.legal} onChange={e => change('legal', e.target.checked)}/> {i18n.t("studentUi.newGuardian.legal")}</label>
       <label><FieldInput type="checkbox" checked={draft.emergency} onChange={e => change('emergency', e.target.checked)}/> {i18n.t("studentUi.newGuardian.emergency")}</label>
       <label><FieldInput type="checkbox" checked={draft.billing} onChange={e => change('billing', e.target.checked)}/> {i18n.t("studentUi.newGuardian.billing")}</label>
@@ -104,4 +109,22 @@ export function NewGuardianRelationshipForm({ studentId, busy, relationshipLabel
       <Button type="submit" variant="secondary" className="ui-fit" disabled={busy || Boolean(warning?.warnings.length && !confirmed)}>{busy ? i18n.t("studentUi.newGuardian.processing") : i18n.t("studentUi.newGuardian.submit")}</Button>
     </fieldset></form>}
   </Card>;
+}
+type FieldErrors = Partial<Record<'name' | 'email' | 'phone' | 'contact' | 'description', string>>;
+function validateNewGuardian(draft: typeof empty): FieldErrors {
+    const errors: FieldErrors = {};
+    if (!draft.name.trim())
+        errors.name = i18n.t("studentUi.validation.guardianName");
+    if (draft.email.trim() && !isValidEmail(draft.email))
+        errors.email = i18n.t("studentUi.validation.guardianEmail");
+    if (draft.phone.trim() && !isValidPhone(draft.phone))
+        errors.phone = i18n.t("studentUi.validation.guardianPhone");
+    if (!draft.email.trim() && !draft.phone.trim())
+        errors.contact = i18n.t("studentUi.validation.guardianContact");
+    if (draft.type === 'other' && !draft.description.trim())
+        errors.description = i18n.t("studentUi.validation.relationshipDescription");
+    return errors;
+}
+function FieldError({ text }: { readonly text?: string }) {
+    return text ? <span role="alert" className="ui-muted font-normal text-red-700">{text}</span> : null;
 }

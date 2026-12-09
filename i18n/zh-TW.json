@@ -654,7 +654,16 @@
       "stale": "資料已被其他操作更新，請重新載入最新版本後再確認。",
       "conflict": "這筆資料可能已進入待刪除審查，或目前狀態與本次申請衝突。請重新載入確認。",
       "forbidden": "你的帳號目前無法提交這筆資料的待刪除申請。",
-      "unavailable": "申請結果暫時無法確認，請稍後重試；相同申請不會重複建立。"
+      "unavailable": "申請結果暫時無法確認，請稍後重試；相同申請不會重複建立。",
+      "conflictReason": {
+        "open_case": "這位學生還有未結束的案件，不能送交待刪除審查。請先到案件頁把案件結案或撤回，再回來申請。",
+        "guardian_linked": "這位監護人仍關聯著學生，不能送交待刪除審查。請先在學生的監護人頁結束這段關係，再回來申請。",
+        "not_active": "這筆{{entity}}資料已在待刪除審查中，不需要再次申請。請重新載入查看最新狀態。"
+      },
+      "entity": {
+        "student": "學生",
+        "guardian": "監護人"
+      }
     },
     "guardianPanel": {
       "stale": "資料版本已更新，請重新載入後操作。",
@@ -696,7 +705,7 @@
       "endWith": "解除與 {{name}} 的關係"
     },
     "newGuardian": {
-      "validation": "請填寫姓名，以及電郵或電話其中一項。",
+      "validation": "部分欄位需要修正，請查看紅字提示。",
       "stale": "資料或重複提示已變更，請再次檢查後提交。",
       "invalid": "資料未通過檢查，請確認內容。",
       "unavailable": "暫時無法確認保存結果；保留原內容重試不會重複建立。",
@@ -727,17 +736,19 @@
     "validation": {
       "studentName": "請輸入學生姓名。",
       "dateOfBirth": "請輸入有效的出生日期。",
-      "studentEmail": "請輸入有效的學生 Email。",
+      "studentEmail": "學生 Email 格式不正確，例如 name@example.com（請用半形 @ 和 .，不要有空格或逗號）。",
       "existingGuardian": "請重新選擇有效的已有監護人。",
       "guardianName": "請輸入主要監護人姓名。",
-      "guardianEmail": "請輸入有效的監護人 Email。",
+      "guardianEmail": "監護人 Email 格式不正確，例如 name@example.com（請用半形 @ 和 .，不要有空格或逗號）。",
       "guardianContact": "監護人 Email 和電話至少填寫一項。",
       "studentNameLength": "學生姓名必須為 1 至 512 個字元。",
       "studentPhoneLength": "學生電話不可超過 64 個字元。",
       "guardianNameLength": "監護人姓名必須為 1 至 512 個字元。",
       "guardianPhoneLength": "監護人電話不可超過 64 個字元。",
       "relationshipType": "請選擇與學生的關係。",
-      "relationshipDescription": "選擇「其他」時，請填寫 1 至 200 字的關係說明。"
+      "relationshipDescription": "選擇「其他」時，請填寫 1 至 200 字的關係說明。",
+      "studentPhone": "學生電話格式不正確：只可輸入數字、空格、+、-、括號，共 6 至 20 位數字，例如 9123 4567 或 +852 9123 4567。",
+      "guardianPhone": "監護人電話格式不正確：只可輸入數字、空格、+、-、括號，共 6 至 20 位數字，例如 9123 4567 或 +852 9123 4567。"
     }
   },
   "todayTrial": {
@@ -1372,7 +1383,19 @@
     "cancel": "取消",
     "notFilled": "未填寫",
     "invalidFormat": "格式無效",
-    "preview": "資料預覽："
+    "preview": "資料預覽：",
+    "problem": {
+      "title": "以下資料需要修正：",
+      "category": "請選擇業務類別。",
+      "student": "請選擇學生。",
+      "advisor": "請選擇負責顧問。",
+      "intakeYear": "入學年份需為 2000 至 2200 之間的四位數字，例如 2027。",
+      "signedAt": "請填寫有效的簽約時間（日期和時間都要填）。",
+      "serverField": "「{{field}}」未通過伺服器檢查，請重新選擇或修改。",
+      "intakeYearLabel": "入學年份",
+      "admissionTypeLabel": "入學類型",
+      "signedAtLabel": "簽約時間"
+    }
   },
   "referralUi": {
     "loading": "正在載入推薦來源",
@@ -1799,7 +1822,8 @@
       "fullTimeNoContractor": "正式員工不能分配 Contractor。",
       "partTimeLimits": "兼職不能分配 Founder 或 Advisor。",
       "editNamed": "編輯 {{name}}",
-      "total": "共 {{count}} 位使用者"
+      "total": "共 {{count}} 位使用者",
+      "emailInvalid": "Email 格式不正確，例如 name@example.com（請用半形 @ 和 .，不要有空格）。"
     },
     "employment": {
       "FULL_TIME": "正式員工",
@@ -1842,7 +1866,9 @@
       "keyHint": "API 密鑰只會在儲存時傳送，系統不會回顯原文。",
       "apiKey": "Resend API 密鑰",
       "apiKeyPlaceholder": "輸入新密鑰以輪換目前設定",
-      "keyHidden": "為安全起見，已儲存的密鑰不會顯示。"
+      "keyHidden": "為安全起見，已儲存的密鑰不會顯示。",
+      "apiKeyInvalid": "API Key 格式不正確：Resend 的 Key 以 re_ 開頭，請到 Resend 後台重新複製完整的 Key。",
+      "fromEmailInvalid": "寄件 Email 格式不正確，例如 accounts@你的網域.com（請用半形 @ 和 .）。"
     },
     "template": {
       "validation": "請填寫有效的郵件主旨和正文說明。",

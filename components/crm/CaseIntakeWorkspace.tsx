@@ -44,6 +44,7 @@ export function CaseIntakeWorkspace() {
   const [signedAt, setSignedAt] = useState('')
   const signedAtInput = useRef<HTMLInputElement>(null)
   const [errorCode, setErrorCode] = useState<string | null>(null)
+  const [problems, setProblems] = useState<readonly string[]>([])
   const [receipt, setReceipt] = useState<{ readonly case_id: string; readonly assessment_url: string } | null>(null)
 
   useEffect(() => {
@@ -84,7 +85,9 @@ export function CaseIntakeWorkspace() {
     if (inFlight.current) return
     setErrorCode(null)
     const submittedSignedAt = signedAtInput.current?.value || signedAt
-    if (!businessCategory || !selectedStudent || !selectedAdvisor || !intakeYear || !submittedSignedAt) { setState('error'); setErrorCode('VALIDATION_FAILED'); return }
+    const found = intakeProblems({ businessCategory, student: Boolean(selectedStudent), advisor: Boolean(selectedAdvisor), intakeYear, signedAt: submittedSignedAt })
+    setProblems(found)
+    if (found.length > 0) return
     inFlight.current = true
     setState('loading')
     try {
@@ -95,7 +98,12 @@ export function CaseIntakeWorkspace() {
       setReceipt({ case_id: result.case_id, assessment_url: result.assessment_url }); setState('success')
     } catch (error: unknown) {
       setErrorCode(error instanceof ApiClientError ? error.code : 'CREATE_FAILED')
-      if (error instanceof ApiClientError && error.code === 'FORBIDDEN') setState('denied')
+      if (error instanceof ApiClientError && error.code === 'VALIDATION_FAILED') {
+        // Stay on the form and name the fields the server rejected.
+        const fields = Object.keys(error.fieldErrors).map(field => FIELD_LABELS[field]).filter((key): key is string => Boolean(key)).map(key => i18n.t(key))
+        setProblems(fields.length > 0 ? fields.map(label => i18n.t("caseIntakeUi.problem.serverField", { field: label })) : [i18n.t("caseIntakeUi.incompleteDetail")])
+        setState('ready')
+      } else if (error instanceof ApiClientError && error.code === 'FORBIDDEN') setState('denied')
       else if (error instanceof ApiClientError && error.code === 'STALE_VERSION') setState('stale')
       else setState(error instanceof ApiClientError && error.code === 'SERVICE_UNAVAILABLE' ? 'unavailable' : 'error')
     } finally { inFlight.current = false }
@@ -121,6 +129,7 @@ export function CaseIntakeWorkspace() {
     </div>
     <label className="ui-field"><span>{i18n.t("caseIntakeUi.signedAtRequired")}</span><FieldInput ref={signedAtInput} type="datetime-local" value={signedAt} onChange={(event) => setSignedAt(event.target.value)} onInput={(event) => setSignedAt(event.currentTarget.value)} onBlur={(event) => setSignedAt(event.currentTarget.value)} /></label>
     <div className="ui-inset">{i18n.t("caseIntakeUi.preview")}{selectedStudent?.display_name ?? i18n.t("caseIntakeUi.noStudent")} · {selectedAdvisor?.display_name ?? i18n.t("caseIntakeUi.noAdvisor")} · {selectedSource?.display_name ?? i18n.t("caseIntakeUi.noSource")} · {intakeYear} · {admissionType === 'entry' ? i18n.t("caseIntakeUi.entry") : i18n.t("caseIntakeUi.transfer")} · {formatHongKong(signedAt)}</div>
+    {problems.length > 0 ? <Notice warning><strong>{i18n.t("caseIntakeUi.problem.title")}</strong><ul className="mt-1">{problems.map(problem => <li key={problem}>{problem}</li>)}</ul></Notice> : null}
     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
       <Link href={studentId ? `/students/${studentId}` : '/cases'} className="ui-button ui-secondary">{i18n.t("caseIntakeUi.cancel")}</Link>
       <Button type="button" variant="primary" onClick={() => void submit()} disabled={state === 'loading' || !businessCategory || !selectedStudent || !selectedAdvisor}>{i18n.t("caseIntakeUi.create")}</Button>
@@ -133,4 +142,24 @@ function formatHongKong(value: string) {
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return i18n.t("caseIntakeUi.invalidFormat")
   return formatHkDateTime(parsed)
+}
+
+/** Request field → form label key, for the server's `field_errors`. */
+const FIELD_LABELS: Readonly<Record<string, string>> = {
+  student_id: "caseIntakeUi.student",
+  primary_advisor_role_binding_id: "caseIntakeUi.advisor",
+  referral_source_id: "caseIntakeUi.source",
+  intake_year: "caseIntakeUi.problem.intakeYearLabel",
+  admission_type: "caseIntakeUi.problem.admissionTypeLabel",
+  signed_at: "caseIntakeUi.problem.signedAtLabel",
+}
+
+function intakeProblems(input: { businessCategory: string; student: boolean; advisor: boolean; intakeYear: string; signedAt: string }): readonly string[] {
+  const problems: string[] = []
+  if (!input.businessCategory) problems.push(i18n.t("caseIntakeUi.problem.category"))
+  if (!input.student) problems.push(i18n.t("caseIntakeUi.problem.student"))
+  if (!input.advisor) problems.push(i18n.t("caseIntakeUi.problem.advisor"))
+  if (!/^\d{4}$/.test(input.intakeYear.trim()) || Number(input.intakeYear) < 2000 || Number(input.intakeYear) > 2200) problems.push(i18n.t("caseIntakeUi.problem.intakeYear"))
+  if (!input.signedAt || Number.isNaN(new Date(`${input.signedAt}+08:00`).getTime())) problems.push(i18n.t("caseIntakeUi.problem.signedAt"))
+  return problems
 }
